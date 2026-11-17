@@ -2,12 +2,16 @@
   "draft": true,
   "title": "上游",
   "englishTitle": "UPSTREAM",
-  "chapter": "第一幕 · 水",
-  "tagline": "你喝的水，从哪里来？",
+  "chapter": "第一幕 · 水 · 四十三道门槛",
+  "tagline": "水往下流，钱往上流，人往远看。",
   "enter": "走进山谷",
   "previewLabel": "基座预览",
   "returnToTitle": "返回标题",
-  "controls": "拖动环顾山谷 · 滚轮拉近",
+  "controls": "点一户人家，听听他们的故事 · 拖动环顾 · 滚轮拉近",
   "competition": "Qoder 高校创造大赛",
-  "fictionNotice": "基于公开报道的虚构创作"
+  "fictionNotice": "基于公开报道的虚构创作",
+  "householdPreview": "人物与信物 · 内容预览",
+  "keepsakeLabel": "随身信物",
+  "needLabel": "眼前急需",
+  "closeHousehold": "回到山谷"
 }

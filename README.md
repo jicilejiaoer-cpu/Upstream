@@ -2,20 +2,20 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-当前交付为 T01 基座，包含 Godot 项目、标题页、可旋转缩放的测试山谷、GameStore 流程入口、无窗口测试和 Web 导出预设。玩法与任务编号见 [开发规格](docs/spec.md)，已知缺项见 [TODO](TODO.md)。
+当前交付为 T01 基座，包含 Godot 项目、标题页、可旋转缩放的八户测试山谷、人物与信物内容预览、GameStore 流程入口、无窗口测试和 Web 导出预设。玩法与任务编号见 [开发规格](docs/spec.md)，已知缺项见 [TODO](TODO.md)。
 
 ## 首次启动
 
 1. 安装 **Godot 4.7.2 标准版**。版本记录在根目录 `.godot-version`，脚本语言为 GDScript。
-2. 克隆仓库并切换到基座分支。
+2. 克隆仓库。基座已合入 `main`，队员从最新主分支建立任务分支。
 
    ```sh
-   git clone --branch codex/bootstrap https://github.com/jicilejiaoer-cpu/Upstream.git
+   git clone https://github.com/jicilejiaoer-cpu/Upstream.git
    cd Upstream
    ```
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
-4. 按 **F5** 运行主场景。点击“走进山谷”进入预览，鼠标左键拖动旋转，滚轮缩放，点击“返回标题”或按 Esc 返回。
+4. 按 **F5** 运行主场景。点击“走进山谷”进入预览，鼠标左键拖动旋转，滚轮缩放。点击任意房屋查看该户背景、信物、急需与台词，点击“回到山谷”或按 Esc 关闭。山谷中点击“返回标题”或按 Esc 回标题。
 
 项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。测试模型及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
@@ -23,10 +23,11 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 ```sh
 git fetch origin
-git switch --track origin/codex/bootstrap
+git switch main
+git pull --ff-only
 ```
 
-若本地已有同名分支，使用 `git switch codex/bootstrap`，再执行 `git pull --ff-only`。
+切换分支前先提交自己的任务改动。更新后的内容基座位于本地 `codex/content-refresh` 分支，评审合并后可从 `main` 获取。
 
 ## 三人协作建议
 
@@ -45,7 +46,7 @@ A 的 T02、B 的 T07、C 的 T05 可以同时开始。后续衔接按规格中�
 推荐每个任务一个分支，从同一基座开始。
 
 ```sh
-git switch codex/bootstrap
+git switch main
 git pull --ff-only
 git switch -c codex/t02-sim-core
 # B 可使用 codex/t07-scene，C 可使用 codex/t05-content
@@ -55,7 +56,7 @@ git commit -m "feat(sim): implement T02 simulation core"
 git push -u origin codex/t02-sim-core
 ```
 
-基座合入 `main` 后，新任务从最新的 `main` 建分支。通过 Pull Request 合并任务，提交说明包含任务编号、验证结果和涉及的公共接口。二进制美术文件由负责该资产的成员维护，可以把复杂场景拆成独立子场景后集成。
+新任务从最新的 `main` 建分支。通过 Pull Request 合并任务，提交说明包含任务编号、验证结果和涉及的公共接口。二进制美术文件由负责该资产的成员维护，可以把复杂场景拆成独立子场景后集成。
 
 ## 目录与模块入口
 
@@ -76,16 +77,28 @@ game/
   src/content/              C 的内容加载与校验
   assets/                   models、textures、audio、fonts
   data/ui.json              当前界面文案
+  data/households.json      八户人物、急需、信物、台词与弧光草稿
   tests/smoke_test.gd        基座测试入口
   screenshots/              实际运行截图
 content/source/             CSV 原稿
 tools/                      后续内容构建和平衡脚本
-docs/spec.md                规格及任务验收条件
+docs/spec.md                规格、内容差异与任务验收条件
+docs/design-content.md      用户提供的 Gemini 润色稿原文
 ```
 
 当前信号链为 `UIRoot.enter_requested → main.gd → GameStore.set_phase → phase_changed → UI/CameraRig`。T01 中“走进山谷”直接进入 LOOK 预览，T06/T12 接入正式流程后改为序章入口。T02 的规则以独立于场景树的 GDScript 实现，T06 由 GameStore 的 `dispatch()` 调用 `step()`，画面与 UI 读取结果。
 
 `test_valley.glb` 用于验证本地模型导入，正式 `scene.glb` 和 `scene_contract.json` 在 T07 接入。空目录通过 `.gitkeep` 保留，后续在对应目录添加实现。
+
+## 内容接入方式
+
+润色稿归档于 `docs/design-content.md`。当前内容表沿用 h01—h08 的固定 ID，新增 `keepsake`、`quote`、`arc` 字段。`arc` 是内容组的跨幕线索，人物面板显示背景、信物、急需和台词。所有记录保持 `draft: true`。
+
+`Valley` 复用测试 GLB 的房屋网格，按 `house_markers.tscn` 的八个位置创建拾取节点。点击路径为 `house_hotspot.selected → Valley.household_selected → GameStore.inspect_household → DIALOG → HouseholdPanel`。当前是可检查文案的内容预览，T06/T10 接入脚力、知识等级、正式对话和谈判后，再按游戏规则限制信息可见范围。
+
+C 可直接编辑 `game/data/households.json`，B 可在 Godot 中修改 `house_markers.tscn` 的位置。正式相邻关系与镜头飞行在 T07/T08 实现。启动校验会定位缺失字段、重复 ID 和错误 draft 类型，错误内容会阻止进入预览。
+
+章节名、人物关系与信物线索已同步到规格。润色稿中的时长、金额、岗位触发时机和结局扩展，详见 `docs/spec.md` 开头的差异表。
 
 ## 命令行验证
 
@@ -98,9 +111,9 @@ godot --headless --path game --script res://tests/smoke_test.gd
 godot --path game
 ```
 
-首次克隆后先导入再运行测试。测试加载真实主场景，检查中文文案、GLB 房屋与溪流节点、标题/预览切换、返回操作和镜头缩放边界。通过时输出 `PASS: Godot foundation smoke checks`，失败返回非零退出码。
+首次克隆后先导入再运行测试。测试加载真实主场景，检查八户内容与校验失败用例、GLB 节点、八户输入信号到人物面板的连接、拖动防误触、Esc/返回操作和镜头缩放边界。通过时输出 `PASS: Godot foundation smoke checks`，失败返回非零退出码。
 
-在有图形桌面的环境运行下方命令，可同时生成标题与山谷的验收截图，保存到 `game/screenshots/`。
+在有图形桌面的环境运行下方命令，会生成标题、山谷与小林家人物面板的验收截图，保存到 `game/screenshots/`。实际鼠标拾取需在运行窗口中点击房屋检查，再验证 Esc 返回。
 
 ```sh
 godot --path game --script res://tests/smoke_test.gd -- --screenshots
