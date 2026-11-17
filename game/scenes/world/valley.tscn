@@ -1,0 +1,36 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/test_valley.glb" id="1_model"]
+[ext_resource type="Script" path="res://src/world/camera_rig.gd" id="2_camera"]
+
+[sub_resource type="Environment" id="Environment_paper"]
+background_mode = 1
+background_color = Color(0.933, 0.933, 0.886, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.93, 0.96, 0.88, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.933, 0.933, 0.886, 1)
+fog_density = 0.002
+
+[node name="Valley" type="Node3D"]
+
+[node name="TestValley" parent="." instance=ExtResource("1_model")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_paper")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+light_color = Color(1, 0.96, 0.87, 1)
+light_energy = 1.5
+
+[node name="CameraRig" type="Node3D" parent="."]
+position = Vector3(0, 3, 0)
+script = ExtResource("2_camera")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
+fov = 38.0
+far = 300.0

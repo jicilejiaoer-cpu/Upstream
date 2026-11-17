@@ -1,0 +1,1 @@
+以 docs/spec.md 为准
