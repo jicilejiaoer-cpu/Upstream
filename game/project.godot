@@ -1,0 +1,34 @@
+; Open this file with the Godot Project Manager.
+config_version=5
+
+[application]
+
+config/name="上游 · Upstream"
+config/description="青山村生态模拟与叙事探索"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+GameStore="*res://src/store/game_store.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/window_width_override=1280
+window/size/window_height_override=800
+window/size/min_width=960
+window/size/min_height=600
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.933, 0.933, 0.886, 1)
+textures/default_filters/use_nearest_mipmap_filter=false
+
+[filesystem]
+
+import/blender/enabled=false

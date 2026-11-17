@@ -1,0 +1,164 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/ui/ui_root.gd" id="1_script"]
+[ext_resource type="Theme" path="res://scenes/ui/base_theme.tres" id="2_theme"]
+[ext_resource type="Shader" path="res://src/ui/paper_overlay.gdshader" id="3_shader"]
+
+[sub_resource type="SystemFont" id="Font_title"]
+font_names = PackedStringArray("Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun")
+
+[sub_resource type="ShaderMaterial" id="Material_paper"]
+shader = ExtResource("3_shader")
+
+[node name="UIRoot" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Title" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Paper" type="ColorRect" parent="Title"]
+material = SubResource("Material_paper")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TitleBox" type="VBoxContainer" parent="Title"]
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.5
+anchor_right = 0.1
+anchor_bottom = 0.5
+offset_top = -190.0
+offset_right = 400.0
+offset_bottom = 220.0
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Chapter" type="Label" parent="Title/TitleBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font_title")
+theme_override_font_sizes/font_size = 20
+
+[node name="Heading" type="Label" parent="Title/TitleBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font_title")
+theme_override_font_sizes/font_size = 128
+
+[node name="English" type="Label" parent="Title/TitleBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Tagline" type="Label" parent="Title/TitleBox"]
+custom_minimum_size = Vector2(0, 65)
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font_title")
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+
+[node name="Entry" type="HBoxContainer" parent="Title/TitleBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Enter" type="Button" parent="Title/TitleBox/Entry"]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+
+[node name="Note" type="Label" parent="Title/TitleBox/Entry"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.41, 0.36, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Preview" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Return" type="Button" parent="Preview"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -224.0
+offset_top = 88.0
+offset_right = -64.0
+offset_bottom = 144.0
+grow_horizontal = 0
+mouse_default_cursor_shape = 2
+
+[node name="Hint" type="Label" parent="Preview"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -110.0
+offset_right = 240.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 64.0
+offset_top = 30.0
+offset_right = -64.0
+offset_bottom = 60.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Wordmark" type="Label" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="PreviewLabel" type="Label" parent="Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Footer" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 64.0
+offset_top = -58.0
+offset_right = -64.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Competition" type="Label" parent="Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="Notice" type="Label" parent="Footer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16

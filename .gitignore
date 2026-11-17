@@ -1,0 +1,26 @@
+# Godot generated caches and exports
+.godot/
+build/
+exports/
+*.translation
+*.log
+export_credentials.cfg
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Blender backup files (source .blend files can be committed)
+*.blend1
+*.blend2
