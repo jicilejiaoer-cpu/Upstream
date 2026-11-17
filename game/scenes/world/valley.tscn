@@ -1,7 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/test_valley.glb" id="1_model"]
 [ext_resource type="Script" path="res://src/world/camera_rig.gd" id="2_camera"]
+[ext_resource type="Script" path="res://src/world/valley.gd" id="3_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/house_markers.tscn" id="4_markers"]
 
 [sub_resource type="Environment" id="Environment_paper"]
 background_mode = 1
@@ -15,6 +17,11 @@ fog_light_color = Color(0.933, 0.933, 0.886, 1)
 fog_density = 0.002
 
 [node name="Valley" type="Node3D"]
+script = ExtResource("3_script")
+
+[node name="HouseMarkers" parent="." instance=ExtResource("4_markers")]
+
+[node name="Houses" type="Node3D" parent="."]
 
 [node name="TestValley" parent="." instance=ExtResource("1_model")]
 

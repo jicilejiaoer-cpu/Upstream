@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[node name="HouseMarkers" type="Node3D"]
+
+[node name="h01" type="Marker3D" parent="."]
+position = Vector3(19, 0, 5)
+
+[node name="h02" type="Marker3D" parent="."]
+position = Vector3(28, 0, 6)
+
+[node name="h03" type="Marker3D" parent="."]
+position = Vector3(24, 0, 14)
+
+[node name="h04" type="Marker3D" parent="."]
+position = Vector3(33, 0, 16)
+
+[node name="h05" type="Marker3D" parent="."]
+position = Vector3(-6, 0, 7)
+
+[node name="h06" type="Marker3D" parent="."]
+position = Vector3(-17, 0, 10)
+
+[node name="h07" type="Marker3D" parent="."]
+position = Vector3(-20, 0, 20)
+
+[node name="h08" type="Marker3D" parent="."]
+position = Vector3(-9, 0, 24)

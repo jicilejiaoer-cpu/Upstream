@@ -7,6 +7,8 @@ extends Node3D
 func _ready() -> void:
 	ui.enter_requested.connect(_enter_preview)
 	ui.return_requested.connect(_return_to_title)
+	ui.close_household_requested.connect(_enter_preview)
+	$Valley.household_selected.connect(GameStore.inspect_household)
 	GameStore.phase_changed.connect(_on_phase_changed)
 	GameStore.set_phase(GameStore.Phase.TITLE)
 	_on_phase_changed(GameStore.phase)
@@ -14,8 +16,11 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and GameStore.phase == GameStore.Phase.LOOK:
-		_return_to_title()
+	if event.is_action_pressed("ui_cancel"):
+		if GameStore.phase == GameStore.Phase.DIALOG:
+			_enter_preview()
+		elif GameStore.phase == GameStore.Phase.LOOK:
+			_return_to_title()
 		get_viewport().set_input_as_handled()
 
 
@@ -30,4 +35,5 @@ func _return_to_title() -> void:
 
 func _on_phase_changed(phase: int) -> void:
 	camera_rig.orbit_enabled = phase == GameStore.Phase.LOOK
-	camera_rig.reset_view()
+	if phase == GameStore.Phase.TITLE:
+		camera_rig.reset_view()

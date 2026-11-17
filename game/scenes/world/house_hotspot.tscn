@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/world/house_hotspot.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="Shape_house"]
+size = Vector3(5.5, 5.5, 5.5)
+
+[sub_resource type="SystemFont" id="Font_name"]
+font_names = PackedStringArray("Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei")
+
+[node name="House" type="Area3D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.5, 0)
+shape = SubResource("Shape_house")
+
+[node name="Name" type="Label3D" parent="."]
+visible = false
+position = Vector3(0, 6.5, 0)
+pixel_size = 0.035
+billboard = 1
+no_depth_test = true
+modulate = Color(0.15, 0.31, 0.27, 1)
+outline_modulate = Color(0.933, 0.933, 0.886, 1)
+font = SubResource("Font_name")
+font_size = 40
+outline_size = 8
