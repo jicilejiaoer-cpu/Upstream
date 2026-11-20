@@ -6,21 +6,27 @@ signal selected(id: String)
 
 var _press_position := Vector2.ZERO
 var _pressed := false
+var _marked := false
 
 
 func _ready() -> void:
 	$Name.text = GameStore.content.households[household_id]["name"]
 	GameStore.phase_changed.connect(_on_phase_changed)
 	_on_phase_changed(GameStore.phase)
-	mouse_entered.connect(func() -> void: $Name.show())
-	mouse_exited.connect(func() -> void: $Name.hide())
+	mouse_entered.connect(func() -> void: $Name.visible = input_ray_pickable)
+	mouse_exited.connect(func() -> void: show_marker(_marked))
 	input_event.connect(_on_input_event)
 
 
 func _on_phase_changed(phase: int) -> void:
 	input_ray_pickable = phase == GameStore.Phase.LOOK
 	_pressed = false
-	$Name.hide()
+	show_marker(_marked)
+
+
+func show_marker(marked: bool) -> void:
+	_marked = marked
+	$Name.visible = marked and input_ray_pickable
 
 
 func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape: int) -> void:

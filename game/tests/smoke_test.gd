@@ -1,5 +1,5 @@
 extends SceneTree
-## 使用真实主场景验收 GLB、中文文案、标题/预览切换和镜头边界。
+## Exercise the real game scene, survey locations, picking and navigation.
 
 var failures: Array[String] = []
 const ContentCatalog = preload("res://src/content/content_catalog.gd")
@@ -35,8 +35,15 @@ func _run() -> void:
 	_check(store.phase == store.Phase.TITLE, "Initial phase is TITLE")
 	_check(ui.title_screen.visible, "Title screen is visible")
 	_check(ui.enter_button.text == "走进山谷", "Chinese content is loaded from JSON")
-	_check(main.find_child("test_house_1", true, false) != null, "The bundled GLB house is imported")
-	_check(main.find_child("test_creek", true, false) != null, "The bundled GLB creek is imported")
+	var valley = main.get_node("Valley")
+	for landmark in ["school","market","library","visitor","nature","hall"]:
+		_check(valley.get_node("Civic").find_child("Landmark_"+landmark+"_*",true,false) != null, "Imported " + landmark)
+	_check(valley.has_node("Civic/Reservoir_Longwu") and valley.has_node("Civic/Roads_stream"), "Reservoir and streams use survey meshes")
+	var water: ShaderMaterial = valley.get_node("Civic/Reservoir_Longwu").mesh.surface_get_material(0)
+	_check(water.get_shader_parameter("reflect_shore") and water.get_shader_parameter("shore") != null, "Reservoir uses the local shoreline capture")
+	var facade: MeshInstance3D = valley.get_node("Civic/Landmark_library_libMiddle")
+	_check(facade.mesh.surface_get_material(0).albedo_texture != null, "Library retains its calibrated facade")
+	_check(valley.get_node("Landscape/Groves").get_child_count() > 0, "Tree instances are tiled")
 	_check(not rig.orbit_enabled, "Title camera is fixed")
 	await _capture_if_requested("title")
 
@@ -46,17 +53,54 @@ func _run() -> void:
 	_check(ui.preview_screen.visible and not ui.title_screen.visible, "Preview UI replaces title")
 	_check(rig.orbit_enabled, "Preview camera accepts input")
 	await _capture_if_requested("valley")
-	# 通过节点的输入信号检查全部八户到 GameStore、UI 的真实连接。
+	var guide = ui.guide
+	guide.get_node("Actions/Map").pressed.emit()
+	_check(rig.modal_open and guide.map.locations.size() == 10, "Map opens with nine survey stops and the household cluster")
+	await _capture_if_requested("map")
+	guide.map.site_chosen.emit(4)
+	_check(not rig.modal_open and rig.sites[rig.site_index].id == "library", "Map pin selects the library")
+	guide.get_node("Actions/Walk").pressed.emit()
+	_check(rig.walking and rig.fieldworker.visible and rig.gait.has_animation("walk"), "First-person fieldworker and walking cycle are available")
+	var before: Vector3 = rig.position
+	Input.action_press("walk_forward")
+	for i in 4:
+		await physics_frame
+	Input.action_release("walk_forward")
+	_check(rig.position.distance_to(before) > .01, "Walking moves along the ground")
+	await _capture_if_requested("library")
+	guide.get_node("Actions/Photo").pressed.emit()
+	_check(rig.modal_open and guide.photo_image.texture != null, "Reference photo opens")
+	var first_image: Texture2D = guide.photo_image.texture
+	guide.photo.get_node("Credit/Next").pressed.emit()
+	_check(guide.photo_image.texture != first_image, "Photo carousel changes the field reference")
+	var cancel := InputEventAction.new()
+	cancel.action = "ui_cancel"
+	cancel.pressed = true
+	main._unhandled_key_input(cancel)
+	_check(not rig.modal_open and store.phase == store.Phase.LOOK, "Escape closes the guide before leaving the valley")
+	for i in rig.sites.size():
+		rig.show_site(i)
+		var feet := Vector2(rig.position.x,rig.position.z)
+		_check(rig.surface.walkable(feet), "Survey stop has a walkable spawn: "+str(rig.sites[i].id))
+		_check(absf(rig.position.y-rig.surface.floor_height(feet)-1.66) < .015, "Eye follows ground or deck")
+	_check(not rig.surface.walkable(Vector2(1386.,-437.)), "Open reservoir is impassable")
+	_check(not rig.surface.walkable(Vector2(130.47,11.0)), "Library walls block first-person movement")
+	await _capture_if_requested("reservoir")
+	for i in 4:
+		guide.get_node("Actions/Mood").pressed.emit()
+		_check(valley.mood == (i+1)%4, "Cycle the four lighting conditions")
+	guide.get_node("Actions/Families").pressed.emit()
+	if rig._flight and rig._flight.is_running():
+		await rig._flight.finished
+	_check(not rig.walking, "Household overview restores orbit mode")
+	await physics_frame
+	await _capture_if_requested("families")
 	for id in store.content.households:
 		var house = main.get_node("Valley/Houses/" + id)
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.position = Vector2(400, 300)
-		click.pressed = true
-		house.input_event.emit(rig.camera, click, Vector3.ZERO, Vector3.UP, 0)
-		click.pressed = false
-		house.input_event.emit(rig.camera, click, Vector3.ZERO, Vector3.UP, 0)
-		await process_frame
+		var shape: CollisionShape3D = house.get_node("CollisionShape3D")
+		var screen: Vector2 = rig.camera.unproject_position(shape.global_position)
+		_check(root.get_visible_rect().has_point(screen), "Household lies inside the overview: " + id)
+		await _click_at(screen)
 		_check(store.phase == store.Phase.DIALOG and store.focus == id, "House input opens " + id)
 		_check(ui.household_panel.visible and not rig.orbit_enabled, "Reading locks camera input")
 		_check(ui.household_panel.get_node("Paper/Content/Body/Person/Keepsake").text == store.content.households[id]["keepsake"], "Keepsake matches selected household " + id)
@@ -82,11 +126,11 @@ func _run() -> void:
 	wheel.pressed = true
 	for index in 40:
 		rig._unhandled_input(wheel)
-	_check(is_equal_approx(rig.camera.position.z, rig.min_distance), "Zoom stops at the near limit")
+	_check(is_equal_approx(rig._distance, rig.min_distance), "Zoom stops at the near limit")
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	for index in 40:
 		rig._unhandled_input(wheel)
-	_check(is_equal_approx(rig.camera.position.z, rig.max_distance), "Zoom stops at the far limit")
+	_check(is_equal_approx(rig._distance, rig.max_distance), "Zoom stops at the far limit")
 
 	ui.return_button.pressed.emit()
 	await process_frame
@@ -109,6 +153,25 @@ func _run() -> void:
 		for failure in failures:
 			push_error(failure)
 		quit(1)
+
+
+func _click_at(screen: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = screen
+	move.global_position = screen
+	root.push_input(move, true)
+	await physics_frame
+	await process_frame
+	for down in [true,false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = screen
+		click.global_position = screen
+		click.pressed = down
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		root.push_input(click,true)
+		await physics_frame
+		await process_frame
 
 
 func _check(condition: bool, description: String) -> void:

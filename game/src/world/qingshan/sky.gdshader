@@ -1,0 +1,19 @@
+shader_type sky;
+
+uniform sampler2D panorama : source_color, filter_linear_mipmap, repeat_enable;
+uniform float sunset : hint_range(0.,1.) = 0.;
+uniform float dusk : hint_range(0.,1.) = 0.;
+uniform float mist : hint_range(0.,1.) = 0.;
+
+void sky() {
+	vec3 day = texture(panorama, SKY_COORDS).rgb;
+	float horizon = pow(1.0 - clamp(EYEDIR.y, 0., 1.), 2.5);
+	day = mix(day,vec3(.74,.81,.83),.53*pow(1.-clamp(EYEDIR.y*1.7,0.,1.),4.));
+	float cloud = dot(day, vec3(.25,.62,.13));
+	vec3 evening = mix(vec3(.22,.32,.47), vec3(.93,.66,.44), horizon);
+	vec3 afterglow = mix(vec3(.12,.17,.28), vec3(.60,.46,.48), horizon);
+	vec3 overcast = mix(vec3(.46,.53,.55), vec3(.72,.77,.75), horizon);
+	day = mix(day, evening*(.60+.49*cloud), sunset*.70);
+	day = mix(day, afterglow*(.68+.35*cloud), dusk*.92);
+	COLOR = mix(day, overcast*(.81+.23*cloud), mist*.92);
+}

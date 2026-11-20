@@ -5,7 +5,7 @@
   "chapter": "第一幕 · 水 · 四十三道门槛",
   "tagline": "水往下流，钱往上流，人往远看。",
   "enter": "走进山谷",
-  "previewLabel": "基座预览",
+  "previewLabel": "青山村 · 地景走访",
   "returnToTitle": "返回标题",
   "controls": "点一户人家，听听他们的故事 · 拖动环顾 · 滚轮拉近",
   "competition": "Qoder 高校创造大赛",
@@ -13,5 +13,37 @@
   "householdPreview": "人物与信物 · 内容预览",
   "keepsakeLabel": "随身信物",
   "needLabel": "眼前急需",
-  "closeHousehold": "回到山谷"
+  "closeHousehold": "回到山谷",
+  "guide": {
+    "locality": "上游   /   余杭 · 青山村",
+    "families": "八户人家",
+    "map": "全村地图",
+    "photo": "实景对照",
+    "close": "返回场景",
+    "previous": "上一张",
+    "next": "下一张",
+    "map_key": "M · 全村地图",
+    "walk_key": "V · 切换步行与鸟瞰",
+    "mood_key": "T · 切换光影",
+    "photo_key": "E · 实景对照",
+    "moods": [
+      "清朗晴日",
+      "金色午后",
+      "暮色灯火",
+      "江南烟雨"
+    ],
+    "to_walk": "步行",
+    "to_orbit": "鸟瞰",
+    "orbit_controls": "拖动环顾 · 滚轮缩放 · 右键平移",
+    "family_controls": "点选屋顶，拜访这一户人家",
+    "walk_controls": "WASD 移动 · Shift 快走 · 拖动环顾",
+    "touch_walk": "左侧滑动行走 · 右侧滑动环顾",
+    "map_hint": "选择地点或点选地图前往。金色圆点为当前镜头位置。",
+    "no_ground": "这里无法落脚，请选择附近的村道或栈道。",
+    "overhead": "全域俯视",
+    "custom_walk": "村中步行",
+    "custom_orbit": "村落鸟瞰",
+    "touch_orbit": "单指环顾 · 双指缩放",
+    "restore": "显示界面"
+  }
 }

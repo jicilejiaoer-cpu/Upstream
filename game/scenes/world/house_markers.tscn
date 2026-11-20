@@ -3,25 +3,41 @@
 [node name="HouseMarkers" type="Node3D"]
 
 [node name="h01" type="Marker3D" parent="."]
-position = Vector3(19, 0, 5)
+position = Vector3(-471.373, 60.114, 284.872)
+rotation = Vector3(0, -0.523, 0)
+metadata/house_size = Vector3(18.98, 7.54, 18.35)
 
 [node name="h02" type="Marker3D" parent="."]
-position = Vector3(28, 0, 6)
+position = Vector3(-455.095, 60.247, 295.749)
+rotation = Vector3(0, -0.523, 0)
+metadata/house_size = Vector3(18.14, 10.62, 15.74)
 
 [node name="h03" type="Marker3D" parent="."]
-position = Vector3(24, 0, 14)
+position = Vector3(-443.696, 59.847, 319.264)
+rotation = Vector3(0, 3.074, 0)
+metadata/house_size = Vector3(7.13, 8.04, 7.01)
 
 [node name="h04" type="Marker3D" parent="."]
-position = Vector3(33, 0, 16)
+position = Vector3(-398.771, 60.487, 325.292)
+rotation = Vector3(0, 0.996, 0)
+metadata/house_size = Vector3(10.48, 8.09, 9.09)
 
 [node name="h05" type="Marker3D" parent="."]
-position = Vector3(-6, 0, 7)
+position = Vector3(-512.21, 61.326, 271.09)
+rotation = Vector3(0, 0, 0)
+metadata/house_size = Vector3(43.14, 10.39, 34.2)
 
 [node name="h06" type="Marker3D" parent="."]
-position = Vector3(-17, 0, 10)
+position = Vector3(-477.571, 61.022, 253.797)
+rotation = Vector3(0, 0.064, 0)
+metadata/house_size = Vector3(32.8, 9.36, 18.71)
 
 [node name="h07" type="Marker3D" parent="."]
-position = Vector3(-20, 0, 20)
+position = Vector3(-447.421, 62.493, 251.961)
+rotation = Vector3(0, 0.064, 0)
+metadata/house_size = Vector3(26.68, 9.22, 18.53)
 
 [node name="h08" type="Marker3D" parent="."]
-position = Vector3(-9, 0, 24)
+position = Vector3(-426.794, 62.638, 259.369)
+rotation = Vector3(0, -1.504, 0)
+metadata/house_size = Vector3(13.46, 9.27, 8.21)

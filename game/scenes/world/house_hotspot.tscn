@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/world/house_hotspot.gd" id="1_script"]
 
 [sub_resource type="BoxShape3D" id="Shape_house"]
+resource_local_to_scene = true
 size = Vector3(5.5, 5.5, 5.5)
 
 [sub_resource type="SystemFont" id="Font_name"]
@@ -20,11 +21,11 @@ shape = SubResource("Shape_house")
 [node name="Name" type="Label3D" parent="."]
 visible = false
 position = Vector3(0, 6.5, 0)
-pixel_size = 0.035
+pixel_size = 0.073
 billboard = 1
 no_depth_test = true
-modulate = Color(0.15, 0.31, 0.27, 1)
-outline_modulate = Color(0.933, 0.933, 0.886, 1)
+modulate = Color(1, 0.985, 0.89, 1)
+outline_modulate = Color(0.105, 0.19, 0.16, 1)
 font = SubResource("Font_name")
 font_size = 40
-outline_size = 8
+outline_size = 9

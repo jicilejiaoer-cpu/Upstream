@@ -5,6 +5,7 @@ signal return_requested
 signal close_household_requested
 
 @onready var title_screen: Control = $Title
+@onready var guide = $Preview/Guide
 @onready var preview_screen: Control = $Preview
 @onready var enter_button: Button = $Title/TitleBox/Entry/Enter
 @onready var return_button: Button = $Preview/Return
@@ -38,6 +39,10 @@ func show_phase(phase: int) -> void:
 	title_screen.visible = is_title
 	preview_screen.visible = phase == GameStore.Phase.LOOK
 	household_panel.visible = phase == GameStore.Phase.DIALOG
+	$Header.visible = is_title
+	$Footer.visible = is_title
+	if not preview_screen.visible:
+		guide.close_modal()
 	if household_panel.visible:
 		household_panel.show_household(GameStore.content.households[GameStore.focus], _copy)
 	if is_title:
@@ -53,8 +58,6 @@ func _apply_copy(copy: Dictionary) -> void:
 	$Title/TitleBox/Heading.text = copy["title"]
 	$Title/TitleBox/English.text = copy["englishTitle"]
 	$Title/TitleBox/Tagline.text = copy["tagline"]
-	$Title/TitleBox/Entry/Note.text = copy["previewLabel"]
-	$Preview/Hint.text = copy["controls"]
 	$Footer/Competition.text = copy["competition"]
 	$Footer/Notice.text = copy["fictionNotice"]
 	enter_button.text = copy["enter"]

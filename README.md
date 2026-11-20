@@ -2,7 +2,7 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-当前交付为 T01 基座，包含 Godot 项目、标题页、可旋转缩放的八户测试山谷、人物与信物内容预览、GameStore 流程入口、无窗口测试和 Web 导出预设。玩法与任务编号见 [开发规格](docs/spec.md)，已知缺项见 [TODO](TODO.md)。
+当前分支在 T01 基座上接入了青山村实地走访场景。地形、850 栋民居的轮廓和屋顶、公共建筑、田地、溪流与水库沿用三维全景原稿，游戏保留八户人物与信物预览。玩法与任务编号见 [开发规格](docs/spec.md)，已知缺项见 [TODO](TODO.md)。
 
 ## 首次启动
 
@@ -15,9 +15,11 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
    ```
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
-4. 按 **F5** 运行主场景。点击“走进山谷”进入预览，鼠标左键拖动旋转，滚轮缩放。点击任意房屋查看该户背景、信物、急需与台词，点击“回到山谷”或按 Esc 关闭。山谷中点击“返回标题”或按 Esc 回标题。
+4. 按 **F5** 运行主场景，点击「走进山谷」。开场从高处看村落，左键拖动环顾、滚轮缩放、右键平移。「八户人家」会飞到学堂旁的村舍，点屋顶打开人物与信物面板。
+5. 「全村地图」或 **M** 可选择九个原稿视点，也可以点地图空白处前往该处。「步行」或 **V** 切换地面视角，使用 **WASD / 方向键** 移动、**Shift** 快走、拖动环顾。双击鸟瞰画面中的地面也能落脚。触屏步行时，左侧滑动行走，右侧滑动环顾。
+6. **T** 轮换晴日、午后、暮色和烟雨，**E** 打开当前地点的实景照片与来源，**H** 可收起操作栏。**Esc** 先关闭地图、照片或人物面板，在山谷中再次按下会回到标题。
 
-项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。测试模型及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
+项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。村落模型、贴图及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
 已克隆仓库的队友可以执行以下命令获取基座。
 
@@ -88,15 +90,32 @@ docs/design-content.md      用户提供的 Gemini 润色稿原文
 
 当前信号链为 `UIRoot.enter_requested → main.gd → GameStore.set_phase → phase_changed → UI/CameraRig`。T01 中“走进山谷”直接进入 LOOK 预览，T06/T12 接入正式流程后改为序章入口。T02 的规则以独立于场景树的 GDScript 实现，T06 由 GameStore 的 `dispatch()` 调用 `step()`，画面与 UI 读取结果。
 
-`test_valley.glb` 用于验证本地模型导入，正式 `scene.glb` 和 `scene_contract.json` 在 T07 接入。空目录通过 `.gitkeep` 保留，后续在对应目录添加实现。
+### 青山村场景
+
+`game/scenes/world/valley.tscn` 组合了可编辑的公共建筑与道路 `game/assets/models/qingshan/scene.glb`，以及 Godot 原生的 `landscape.scn`。后者按地区组织高程网格、远近两级民居、实例化树木、田间作物和街道设施。镜头、雾、光照、水面材质和拾取逻辑均在 Godot 中运行。龙坞水库的倒影取自在场景水面采集的四向岸线。原基座资产 `test_valley.glb` 仍可单独打开。
+
+`game/data/qingshan_sites.json` 保存观察点、步行落点与实景对照图来源。`qingshan_walk.json` 与 `heightmap.res` 提供建筑和水面边界、地面高程、院坪和栈道高度。九处观察点采用三维全景原稿的位置，游戏八户则分配在学堂附近的现有建筑中，供虚构叙事使用。素材出处及使用范围见 [CREDITS.md](CREDITS.md)。
+
+已提交的场景可直接运行。需要用修改后的原稿重建时，使用原始 `场景源码` 的 Three.js r170、Node.js、带 Pillow 的 Python 3 与项目指定 Godot。走访手册封面的中文字体会从系统宋体或 Noto 宋体中读取，也可通过 `QINGSHAN_FONT` 指定本机字体文件。以下命令在仓库根目录执行，将原稿路径换成本机位置。烘焙会更新生成的模型、地形、定位数据和对应的八户标记。
+
+```sh
+stage="$(mktemp -d)"
+node --max-old-space-size=4096 tools/qingshan/convert.mjs "/path/to/Qingshan_village/场景源码" "$stage"
+godot --headless --path game --editor --import
+godot --headless --path game --script "$PWD/tools/qingshan/bake.gd" -- "$stage"
+godot --path game --script "$PWD/tools/qingshan/capture_reflection.gd"
+godot --headless --path game --editor --import
+```
+
+T07 的完整玩法场景契约仍按规格推进。
 
 ## 内容接入方式
 
 润色稿归档于 `docs/design-content.md`。当前内容表沿用 h01—h08 的固定 ID，新增 `keepsake`、`quote`、`arc` 字段。`arc` 是内容组的跨幕线索，人物面板显示背景、信物、急需和台词。所有记录保持 `draft: true`。
 
-`Valley` 复用测试 GLB 的房屋网格，按 `house_markers.tscn` 的八个位置创建拾取节点。点击路径为 `house_hotspot.selected → Valley.household_selected → GameStore.inspect_household → DIALOG → HouseholdPanel`。当前是可检查文案的内容预览，T06/T10 接入脚力、知识等级、正式对话和谈判后，再按游戏规则限制信息可见范围。
+`Valley` 按 `house_markers.tscn` 的朝向与屋顶尺寸为八栋现有民居创建拾取节点。点击路径为 `house_hotspot.selected → Valley.household_selected → GameStore.inspect_household → DIALOG → HouseholdPanel`。当前是可检查文案的内容预览，T06/T10 接入脚力、知识等级、正式对话和谈判后，再按游戏规则限制信息可见范围。
 
-C 可直接编辑 `game/data/households.json`，B 可在 Godot 中修改 `house_markers.tscn` 的位置。正式相邻关系与镜头飞行在 T07/T08 实现。启动校验会定位缺失字段、重复 ID 和错误 draft 类型，错误内容会阻止进入预览。
+C 可直接编辑 `game/data/households.json`，B 可在 Godot 中预览八户定位，重烘焙时使用 `convert.mjs` 里的八个源建筑索引。正式相邻关系和入户剧情镜头在 T07/T08 实现。启动校验会定位缺失字段、重复 ID 和错误 draft 类型，错误内容会阻止进入预览。
 
 章节名、人物关系与信物线索已同步到规格。润色稿中的时长、金额、岗位触发时机和结局扩展，详见 `docs/spec.md` 开头的差异表。
 
@@ -111,9 +130,9 @@ godot --headless --path game --script res://tests/smoke_test.gd
 godot --path game
 ```
 
-首次克隆后先导入再运行测试。测试加载真实主场景，检查八户内容与校验失败用例、GLB 节点、八户输入信号到人物面板的连接、拖动防误触、Esc/返回操作和镜头缩放边界。通过时输出 `PASS: Godot foundation smoke checks`，失败返回非零退出码。
+首次克隆后先导入再运行测试。测试加载真实主场景，检查公共建筑与水面、九个步行落点、地图、实景对照、光影切换、八户屋顶的屏幕坐标拾取、拖动防误触、Esc 返回及镜头缩放边界。通过时输出 `PASS: Godot foundation smoke checks`，失败返回非零退出码。
 
-在有图形桌面的环境运行下方命令，会生成标题、山谷与小林家人物面板的验收截图，保存到 `game/screenshots/`。实际鼠标拾取需在运行窗口中点击房屋检查，再验证 Esc 返回。
+在有图形桌面的环境运行下方命令，会生成标题、鸟瞰、全村地图、图书馆街景、水库栈道、八户定位和小林家人物面板的实机截图，保存到 `game/screenshots/`。
 
 ```sh
 godot --path game --script res://tests/smoke_test.gd -- --screenshots
