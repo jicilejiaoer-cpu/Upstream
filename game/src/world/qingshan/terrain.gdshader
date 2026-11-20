@@ -39,18 +39,30 @@ void fragment() {
 	vec3 paddy = texture(rice, rows / vec2(9.4, 15.5)).rgb;
 	vec3 grass = texture(meadow, land / 5.7).rgb;
 	vec3 earth = texture(soil, land / 2.8).rgb;
+	vec3 stone = texture(paving, land / 3.3).rgb;
 	vec3 close = mix(earth, grass, .55);
 	close = mix(close, mix(earth, woodland, .70), mask.r);
 	close = mix(close, paddy, mask.g);
 	close = mix(close, grass, mask.b);
-	close = mix(close, texture(paving, land / 3.3).rgb, courtyard);
+	close = mix(close, stone, courtyard);
 	base = mix(base, woodland, mask.r * .47);
 	vec2 wide_margin = min(wide_uv,1.-wide_uv);
 	float wide_weight = smoothstep(0.,.055,min(wide_margin.x,wide_margin.y))*(.07+.60*far_mix);
 	base = mix(base,texture(wide_map,wide_uv).rgb*vec3(.90,.94,.88),wide_weight);
 	base = mix(base, aerial.rgb, aerial.a * smoothstep(0., 64., min(margin.x,margin.y)) * (.19 + .67*far_mix));
 	base = mix(base, close, (1.-far_mix)*edge*.88);
-	vec2 ao = texture(ground_ao, uv).rg * edge;
-	ALBEDO = base * vec3(.84,.85,.84) * (1. - ao.r*.73) * (1. - ao.g*.42);
+	vec3 ao = texture(ground_ao, uv).rgb * edge;
+	// The blue survey channel follows buildings. Replace the roofs visible in the
+	// aerial photograph with the lane paving beneath the actual 3D houses.
+	float block = textureLod(ground_ao,uv,3.2).b * edge;
+	float built = max(smoothstep(.015,.28,block),smoothstep(.035,.54,courtyard));
+	vec3 verge = mix(grass,earth,.46+ .29*courtyard);
+	// Break up repeating slabs between houses with a second, rotated paving scale.
+	vec2 cross_lane = mat2(vec2(.80,.60),vec2(-.60,.80)) * land;
+	vec3 worn_stone = mix(stone,texture(paving,cross_lane/5.9).rgb,.46);
+	vec3 lane = mix(verge,worn_stone,.18+.72*courtyard);
+	base = mix(base,lane,built*.97);
+	base = mix(base, paddy, mask.g * far_mix * .15);
+	ALBEDO = base * vec3(.86,.90,.89) * (1. - ao.r*.57) * (1. - ao.g*.35);
 	ROUGHNESS = .95;
 }

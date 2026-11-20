@@ -1,6 +1,7 @@
 // Offline bridge from the supplied Three.js r170 authoring folder. No JS ships in the game.
 import fs from 'node:fs';
 import {exportFieldworker} from './fieldworker.mjs';
+import {finishCivicEdges, finishDeckLights} from './civic_edges.mjs';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -16,7 +17,7 @@ const moduleAt = name => import(pathToFileURL(path.join(src, name)));
 const requireSource = createRequire(path.join(src, 'package.json'));
 const T = await import(pathToFileURL(requireSource.resolve('three').replace(/three\.cjs$/, 'three.module.js')));
 const {GLTFExporter} = await import(pathToFileURL(requireSource.resolve('three/addons/exporters/GLTFExporter.js')));
-const {mergeVertices} = await import(pathToFileURL(requireSource.resolve('three/addons/utils/BufferGeometryUtils.js')));
+const {mergeGeometries, mergeVertices, toCreasedNormals} = await import(pathToFileURL(requireSource.resolve('three/addons/utils/BufferGeometryUtils.js')));
 const {Builder, atSite, tint} = await moduleAt('geometry.js');
 const {Furnishings} = await moduleAt('instances.js');
 const {terrain, paths} = await moduleAt('landscape.js');
@@ -76,7 +77,7 @@ function surface(geometry, material, indexMesh = true) {
     for (let i = 1; i < coords.length; i += 2) coords[i] = 1 - coords[i];
     row.uv = write(coords);
   }
-  if (uv && g.index && ['roof','stoneBlock','brick','plaster','timber'].includes(material)) {
+  if (uv && g.index && ['roof','clay','stoneBlock','brick','plaster','timber'].includes(material)) {
     g.computeTangents();
     const tangent = Float32Array.from(g.attributes.tangent.array);
     // Flipping V reverses the tangent frame's handedness.
@@ -144,21 +145,85 @@ for (const node of houses.children) {
 }
 houses.clear();
 const shells = new Builder(materials);
+const fascia = new Builder(materials);
+const limewash = ['#eee9dc', '#e5e2d6', '#dcd7c8', '#eae3d0', '#e5e1d7', '#dcdcd3', '#ece6da'].map(tint);
+// Along a straight wall the eave follows the lowest of the roof planes. Split
+// only where that plane changes, including shortened ridges on hipped roofs.
+function eaveProfile(roof, a, b) {
+  const [u0,v0,u1,v1,hip,pitch] = roof;
+  const hipSlope = hip ? (v1-v0)/(2*hip) : 0;
+  const planes = ([u,v]) => hip
+    ? [v-v0, v1-v, (u-u0)*hipSlope, (u1-u)*hipSlope] : [v-v0, v1-v];
+  const start = planes(a), end = planes(b);
+  const at = t => start.map((v,i) => v + (end[i]-v)*t);
+  const cuts = [0,1];
+  for (let i = 1; i < start.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const left = start[i]-start[j], right = end[i]-end[j];
+      if (left*right >= 0) continue;
+      const t = left/(left-right), heights = at(t);
+      if (heights[i] <= Math.min(...heights)+.0001) cuts.push(t);
+    }
+  }
+  return cuts.sort((s,t) => s-t).filter((t,i,sorted) => !i || t-sorted[i-1] > .0001)
+    .map(t => [t, Math.max(0,Math.min(...at(t)))*pitch]);
+}
 for (const h of geo.homes) {
   const [x,z] = h.p;
   shells.district = Math.floor(x/150) + ',' + Math.floor(z/150);
-  const F = atSite(x,z,h.a,height(x,z)+0.12);
+  fascia.district = shells.district;
+  const floor = height(x,z)+0.12, F = atSite(x,z,h.a,floor);
   const mat = h.style % 13 === 2 ? 'brick' : h.style % 11 === 3 ? 'earth' : 'plaster';
-  const colour = tint(mat === 'brick' ? '#d9cbb8' : '#f2eee4');
-  for (let i = 0; i < h.outline.length; i++) {
-    const a = h.outline[i], b = h.outline[(i+1)%h.outline.length];
-    const verts = [F(a[0],-0.75,a[1]), F(b[0],-0.75,b[1]), F(b[0],h.e+0.31,b[1]), F(a[0],h.e+0.31,a[1])];
+  const colour = mat === 'brick' ? tint('#d9cbb8') : limewash[h.style % limewash.length];
+  const outline = h.outline;
+  const area = outline.reduce((sum,[u,v],i) => {
+    const [s,t] = outline[(i+1)%outline.length];
+    return sum + u*t - v*s;
+  }, 0);
+  const loop = area <= 0 ? outline : [...outline].reverse();
+  for (let i = 0; i < loop.length; i++) {
+    const a = loop[i], b = loop[(i+1)%loop.length];
+    const baseA = F(a[0],0,a[1]), baseB = F(b[0],0,b[1]);
+    baseA[1] = Math.min(floor-.11, height(baseA[0],baseA[2])-.32);
+    baseB[1] = Math.min(floor-.11, height(baseB[0],baseB[2])-.32);
     const w = Math.hypot(b[0]-a[0],b[1]-a[1]);
-    shells.quad(mat, verts, colour, [[0,0],[w/4,0],[w/4,h.e/4],[0,h.e/4]]);
-    const ridge = (h.r[1]+h.r[3])/2;
-    if ((a[1]-ridge)*(b[1]-ridge)<0 && !h.r[4]) {
-      const t = (ridge-a[1])/(b[1]-a[1]);
-      shells.triangle(mat,[verts[3],verts[2],F(a[0]+(b[0]-a[0])*t,h.e+(ridge-h.r[1])*h.r[5]+0.31,ridge)],[[0,0],[w/4,0],[w*t/4,1]],colour);
+    const wallPoint = (t,y) => F(a[0]+(b[0]-a[0])*t,y,a[1]+(b[1]-a[1])*t);
+    shells.quad('stoneBlock', [baseA,baseB,wallPoint(1,.50),wallPoint(0,.50)], tint('#b4b3a8'),
+      [[0,(baseA[1]-floor)/2],[w/2,(baseB[1]-floor)/2],[w/2,.25],[0,.25]]);
+    const top = eaveProfile(h.r,a,b);
+    for (let j = 1; j < top.length; j++) {
+      const [s,hs] = top[j-1], [t,ht] = top[j];
+      const y0 = h.e+hs+.25, y1 = h.e+ht+.25;
+      shells.quad(mat,[wallPoint(s,.50),wallPoint(t,.50),wallPoint(t,y1),wallPoint(s,y0)],colour,
+        [[s*w/4,.125],[t*w/4,.125],[t*w/4,y1/4],[s*w/4,y0/4]]);
+    }
+  }
+  // Roll the exposed tile edges along the measured roof polygon. Shared edges are
+  // internal triangulation seams and must not leave a stripe across a roof.
+  const edges = new Map();
+  for (const tri of h.f) {
+    for (let i = 0; i < 3; i++) {
+      const a = tri[i], b = tri[(i+1)%3], inside = tri[(i+2)%3];
+      const key = [a.join(','), b.join(',')].sort().join('|');
+      if (edges.has(key)) edges.delete(key);
+      else edges.set(key, [a,b,inside]);
+    }
+  }
+  const clay = h.style % 15 === 1;
+  const edgeColor = tint(clay ? '#a67660' : '#818986');
+  for (const [a,b,inside] of edges.values()) {
+    const dx = b[0]-a[0], dz = b[2]-a[2], length = Math.hypot(dx,dz);
+    if (length < .12) continue;
+    const sign = dz*(inside[0]-a[0])-dx*(inside[2]-a[2]) > 0 ? -1 : 1;
+    const u = sign*dz/length, v = -sign*dx/length;
+    const profile = (p,offset,drop) => F(p[0]+u*offset, h.e+p[1]+.29-drop, p[2]+v*offset);
+    let topA = profile(a,-.025,-.010), topB = profile(b,-.025,-.010);
+    for (const [offset,drop] of [[.034,.006],[.052,.050],[.030,.125]]) {
+      const endA = profile(a,offset,drop), endB = profile(b,offset,drop);
+      const corners = sign > 0 ? [topA, topB, endB, endA] : [topB, topA, endA, endB];
+      fascia.quad('tileEdge', corners, edgeColor);
+      topA = endA;
+      topB = endB;
     }
   }
 }
@@ -166,6 +231,14 @@ shells.finish(houses);
 for (const node of houses.children) {
   const [cell, mat] = node.name.split('|');
   district(cell).far.push(surface(node.geometry, mat));
+}
+houses.clear();
+fascia.finish(houses);
+for (const node of houses.children) {
+  const [cell, mat] = node.name.split('|');
+  const edge = surface(node.geometry, mat);
+  district(cell).near.push(edge);
+  district(cell).far.push(edge);
 }
 for (const [cell, d] of districts) {
   const center = d.bounds.getCenter(new T.Vector3()).toArray();
@@ -319,13 +392,17 @@ for (const [i,idx] of [261,262,265,266,269,270,271,268].entries()) {
 fs.writeFileSync(path.join(game,'scenes/world/house_markers.tscn'),marks.join('\n')+'\n');
 
 // GLB is the editable civic/roads interchange. The import hook binds the shared Godot materials.
+finishDeckLights(T,mergeGeometries,civic,materials);
 for (const node of civic.children) {
   if (node.isLineSegments) { node.material.name='wire'; continue; }
+  const [district,mat]=node.name.split('|');
+  if (/^(landmark |公共建筑细部 |reservoir deck|水库上岸木栈道)/.test(district)) {
+    node.geometry = finishCivicEdges(T, toCreasedNormals, node.geometry, mat);
+  }
   const g=node.geometry;
   const uv=g.getAttribute('uv');
   if (uv) for (let i=0;i<uv.count;i++) uv.setY(i,1-uv.getY(i));
   if (!g.index) node.geometry=mergeVertices(g,0.0001);
-  const [district,mat]=node.name.split('|');
   const tidy=district.replace('landmark ', 'Landmark_').replace('公共建筑细部 ', 'Details_')
     .replace('village roads','Roads').replace('reservoir deck','LakeDeck').replace('水库上岸木栈道','Gangway')
     .replace('院落 ','Yard_').replace(/,/g,'_');

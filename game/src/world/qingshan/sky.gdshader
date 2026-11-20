@@ -8,7 +8,7 @@ uniform float mist : hint_range(0.,1.) = 0.;
 void sky() {
 	vec3 day = texture(panorama, SKY_COORDS).rgb;
 	float horizon = pow(1.0 - clamp(EYEDIR.y, 0., 1.), 2.5);
-	day = mix(day,vec3(.74,.81,.83),.53*pow(1.-clamp(EYEDIR.y*1.7,0.,1.),4.));
+	day = mix(day,vec3(.87,.90,.91),.78*pow(1.-clamp(EYEDIR.y*1.55,0.,1.),3.));
 	float cloud = dot(day, vec3(.25,.62,.13));
 	vec3 evening = mix(vec3(.22,.32,.47), vec3(.93,.66,.44), horizon);
 	vec3 afterglow = mix(vec3(.12,.17,.28), vec3(.60,.46,.48), horizon);
