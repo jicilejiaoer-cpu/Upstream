@@ -11,6 +11,26 @@
 
 人物与信物草稿取自用户提供的 Gemini 润色设计稿，原文见 `docs/design-content.md`。人物为虚构设定，外部报道链接尚需按规格核对后进入正式真实档案。
 
+## 溪口赶集
+
+溪口岔路和四类来客是本项目使用内置 ImageGen 创作的游戏插画。Godot 将人物的正面、背面姿态放入现场，绘制行走、落叶、白鹭和水纹。收摊锣声由项目的 GDScript 音源合成。
+
+- 场景原画保存在 [creek-market.webp](game/assets/textures/qingshan/creek-market.webp)。
+- 透明人物图集保存在 [market-visitors.webp](game/assets/textures/qingshan/market-visitors.webp)。
+
+<details>
+<summary>两张原画的生成提示词</summary>
+
+**溪口岔路**
+
+> Use case: stylized-concept. A single landscape 16:10 background plate for a playable hand-painted Chinese village management game, no interface, text or characters. Fixed three-quarter overhead view of a fork in the village footpath at Qingshan in Jiangnan. At left a glowing ochre bamboo craft shelter with indigo awning, stacked woven baskets, trestle tables and yellow cloth, its open forecourt at 24% across and 53% down. Upper right a short market street, whitewashed houses, charcoal tile roofs, persimmon-red striped market awnings, a produce cart, open forecourt at 72% across and 45% down. A clear jade stream on the far right falls diagonally toward lower right; an old timber return footbridge crosses it at 84% across and 70% down. Broad warm pale stone and packed-earth clearing in the lower middle at 48% across and 69% down, connected unobstructed walkable paths to both venues and bridge. The people will be drawn by the game, leave all paths empty. Early autumn, long painterly honey light with cool shadow masses, bamboo canopy framing the outer corners, small richly observed details, dry gouache, fine lively sepia ink contours, tactile pigment grain, clean elegant silhouette design, flat blocks of color. A beautifully art-directed indie management game environment with an elevated map-like composition. Whole image full bleed, no border, no typography, no human figures, no UI or markers.
+
+**四位来客**
+
+> Use case: stylized-concept. Production sprite atlas for a small painted Chinese village management game. A wide 3:2 canvas on a TRULY TRANSPARENT background containing EIGHT separate full-body figures on a rigid grid, four columns and two rows. One figure strictly centered in each equal cell, generous completely transparent margin between every figure, entire silhouette from head to shoes visible, no ground or shadows. Columns are the same four present-day Chinese visitors: column 1 a cheerful black-haired adult woman in an indigo work jacket and mustard skirt holding a small bamboo market basket; column 2 a young Chinese hiker in a moss-green jacket, sunhat, brown trousers, vermilion rucksack; column 3 a Chinese design student in an ochre coat with sketchbook, dark blue pants and short black hair; column 4 a child with two short dark pigtails, terracotta-red short coat and blue trousers. Top row three-quarter front view angled slightly toward the viewer's left in a standing or walking pose. Bottom row three-quarter REAR view of exactly the same four outfits, slightly walking away with legs parted. Faces simple but expressive and warm. Cohesive hand-painted dry gouache and fine lively dark sepia contours, clean slightly chunky silhouette, pleasing 3.8-head-tall figure proportions for legibility, matte pigment, warm daylight and cool undershadows. Camera slightly elevated looking down to suit a three-quarter village street adventure game. Draw at equally consistent scale (child shorter), feet aligned at same baseline in each row, keep each body inside its own grid cell, empty transparent background, no ground, no cast shadows, no titles, no words, no grid lines, no labels, no framing.
+
+</details>
+
 
 ## 青山村三维走访
 

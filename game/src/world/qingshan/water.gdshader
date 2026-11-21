@@ -7,6 +7,8 @@ uniform vec4 sky_color : source_color = vec4(.54,.69,.68,1.);
 uniform sampler2D shore : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool reflect_shore = false;
 uniform vec4 reflection_light : source_color = vec4(1.);
+uniform float pollution : hint_range(0.0, 1.0) = 0.0;
+uniform float brightness_boost : hint_range(0.0, 0.35) = 0.0;
 varying vec2 shoreline;
 
 // Four compass faces captured from the reservoir. This keeps the water local to
@@ -29,6 +31,7 @@ vec3 reflected_bank(vec3 ray, float lod) {
 void vertex() {
 	shoreline = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz;
 }
+
 void fragment() {
 	vec2 a = texture(ripples, shoreline*vec2(.055,.082) + TIME*vec2(.005,.002)).rg*2.-1.;
 	vec2 b = texture(ripples, shoreline.yx*vec2(.103,.074) - TIME*vec2(.003,.005)).rg*2.-1.;
@@ -37,19 +40,32 @@ void fragment() {
 	vec3 to_eye = normalize(mat3(INV_VIEW_MATRIX)*VIEW);
 	vec3 wave_normal = normalize(vec3(wave.x,1.,wave.y));
 	float fresnel = pow(1.-clamp(dot(wave_normal,to_eye),0.,1.), 3.);
-	vec3 water = mix(deep_color.rgb, sky_color.rgb, .06 + .18*fresnel);
+
+	// Blend clean jade water toward turbid algae yellow-green according to pollution k.
+	vec3 clean_deep = deep_color.rgb;
+	vec3 clean_sky = sky_color.rgb;
+	vec3 turbid_deep = vec3(.28, .35, .13);
+	vec3 turbid_sky = vec3(.48, .54, .30);
+	vec3 cur_deep = mix(clean_deep, turbid_deep, pollution);
+	vec3 cur_sky = mix(clean_sky, turbid_sky, pollution);
+	vec3 water = mix(cur_deep, cur_sky, .06 + .18*fresnel);
+
+	// Subtle drifting algae scum patches at higher pollution levels.
+	float scum = smoothstep(0.25, 0.85, (a.x + b.y) * 0.5 + 0.5) * smoothstep(0.35, 1.0, pollution);
+	water = mix(water, vec3(.46, .55, .18), scum * 0.42);
+	water *= (1.0 + brightness_boost);
+
 	ALBEDO = water;
-	SPECULAR = .08;
+	SPECULAR = mix(.14, .03, pollution);
 	if (reflect_shore) {
 		vec3 reflected = reflect(-to_eye, wave_normal);
 		vec3 bank = reflected_bank(reflected, mix(1.25,2.75,distance_fade));
-		float reflection = .24+.53*fresnel;
-		ALBEDO *= 1.-reflection;
-		// The four shoreline views already include daylight. Keep their reflection
-		// out of the diffuse term so the sun does not light the image twice.
+		float refl_scale = clamp(1.0 - pollution * 0.85, 0.12, 1.0);
+		float reflection = (.24 + .53*fresnel) * refl_scale;
+		ALBEDO *= 1. - reflection;
 		EMISSION = bank * reflection_light.rgb * reflection * vec3(.79,.92,.90);
-		SPECULAR = .18;
+		SPECULAR = mix(.18, .04, pollution);
 	}
 	NORMAL = normalize(mat3(VIEW_MATRIX)*wave_normal);
-	ROUGHNESS = mix(.43,.54,distance_fade);
+	ROUGHNESS = mix(mix(.36,.52,distance_fade), .78, pollution);
 }

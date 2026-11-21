@@ -35,6 +35,7 @@ var _touch_id := -1
 var _stick_id := -1
 var _stick_origin := Vector2.ZERO
 var _stick_axis := Vector2.ZERO
+var _external_drive := false
 @onready var camera: Camera3D = $Camera3D
 @onready var fieldworker: Node3D = $Fieldworker
 @onready var gait: AnimationPlayer = fieldworker.find_child("AnimationPlayer",true,false)
@@ -46,10 +47,115 @@ func _ready() -> void:
 
 
 func reset_view() -> void:
+	_external_drive = false
 	walking = false
 	modal_open = false
 	clear_touch()
 	show_site(0)
+
+
+func fly_to_families() -> void:
+	_external_drive = false
+	walking = false
+	fly_to_site(sites.size())
+
+
+func fly_to_household_door(house_node: Node3D) -> void:
+	if house_node == null:
+		return
+	_stop_flight()
+	_external_drive = false
+	walking = false
+	clear_touch()
+	var size: Vector3 = house_node.get_meta("house_size", Vector3(14.0, 8.0, 14.0))
+	var house_pos := house_node.global_position
+	var front_dir := Vector3(sin(house_node.rotation.y), 0.0, cos(house_node.rotation.y)).normalized()
+	if front_dir.length_squared() < 0.01:
+		front_dir = Vector3.BACK
+	var dist := maxf(14.0, maxf(size.x, size.z) * 0.72 + 7.5)
+	var target_focus := house_pos + Vector3(0.0, clampf(size.y * 0.42, 2.5, 5.0), 0.0)
+	var end_yaw := atan2(front_dir.x, front_dir.z)
+	var end_pitch := 0.24
+	_fly_orbit_to(target_focus, end_yaw, end_pitch, dist, 1.15)
+
+
+func fly_to_interlude_door(h02_node: Node3D) -> void:
+	if h02_node == null:
+		return
+	_stop_flight()
+	_external_drive = true
+	walking = false
+	fieldworker.visible = false
+	var hpos := h02_node.global_position
+	var front := Vector3(sin(h02_node.rotation.y), 0.0, cos(h02_node.rotation.y)).normalized()
+	var eye_xz := Vector2(hpos.x + front.x * 16.0, hpos.z + front.z * 16.0)
+	var eye_y: float = surface.floor_height(eye_xz) + 1.72
+	var eye := Vector3(eye_xz.x, eye_y, eye_xz.y)
+	var look := hpos + Vector3(0.0, 3.0, 0.0)
+	set_external_camera_pose(eye, look, 58.0)
+
+
+func fly_to_flow_overview() -> void:
+	_external_drive = false
+	walking = false
+	_fly_orbit_to(Vector3(-255.0, 68.0, 145.0), -0.68, 0.34, 520.0, 1.1)
+
+
+func fly_to_ending_shot(ending_id: String) -> void:
+	_external_drive = false
+	walking = false
+	match ending_id:
+		"green":
+			show_reservoir_water()
+		"island":
+			# Clear but quiet reservoir & distant village
+			_fly_orbit_to(Vector3(1446.0, 132.0, -422.0), -1.58, 0.24, 185.0, 1.4)
+		"crisis":
+			# Low gloomy view toward village road & murky water
+			_fly_orbit_to(Vector3(-455.0, 65.0, 295.0), 0.42, 0.26, 175.0, 1.4)
+		_:
+			# Half-cleared valley view
+			_fly_orbit_to(Vector3(-238.0, 66.775, 122.0), -0.72, 0.30, 560.0, 1.4)
+
+
+func show_reservoir_water() -> void:
+	set_external_camera_pose(Vector3(1346.0, 132.4, -419.0), Vector3(1485.0, 131.5, -398.0), 52.0)
+
+
+func set_external_camera_pose(cam_pos: Vector3, look_target: Vector3, fov_deg: float = 52.0) -> void:
+	_stop_flight()
+	_external_drive = true
+	walking = false
+	fieldworker.visible = false
+	position = cam_pos
+	rotation = Vector3.ZERO
+	camera.position = Vector3.ZERO
+	camera.fov = fov_deg
+	camera.near = 0.2
+	if cam_pos.distance_squared_to(look_target) > 0.01:
+		camera.look_at(look_target, Vector3.UP)
+
+
+func release_external_drive() -> void:
+	_external_drive = false
+
+
+func _fly_orbit_to(target: Vector3, end_yaw: float, end_pitch: float, end_distance: float, duration: float = 1.05) -> void:
+	_stop_flight()
+	var start := position
+	var start_yaw := _yaw
+	var start_pitch := _pitch
+	var start_distance := _distance
+	var lift := minf(90.0, start.distance_to(target) * 0.08)
+	var move := func(t: float) -> void:
+		position = start.lerp(target, t) + Vector3.UP * lift * sin(PI * t)
+		_yaw = lerp_angle(start_yaw, end_yaw, t)
+		_pitch = lerpf(start_pitch, end_pitch, t)
+		_distance = lerpf(start_distance, end_distance, t)
+		_update_camera()
+	move.call(0.0)
+	_flight = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_flight.tween_method(move, 0.0, 1.0, duration)
 
 
 func show_site(index: int) -> void:
@@ -118,7 +224,7 @@ func _set_orbit(pose: Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not orbit_enabled or modal_open:
+	if not orbit_enabled or modal_open or _external_drive:
 		return
 	if event is InputEventMouseMotion:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -200,7 +306,7 @@ func _pan(delta: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not orbit_enabled or modal_open:
+	if not orbit_enabled or modal_open or _external_drive:
 		clear_touch()
 		return
 	if not walking:

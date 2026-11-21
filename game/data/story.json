@@ -1,0 +1,1321 @@
+{
+  "compiler": "upstream-ink-py-1.0",
+  "externals": [
+    "horizon(id)",
+    "knowledge(id)",
+    "needResolved(id)",
+    "signed(id)",
+    "guard(id)",
+    "evicted(id)"
+  ],
+  "knots": {
+    "h01_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h01\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "康伯背对着门坐在竹椅上，裂纹茶盏扣在案头，一句话也不肯说。"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h01\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "康伯端起那只金缮补好的粗陶茶盏，朝你点点头：“后生，水库的事急不得，得一步步走稳。”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h01\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "康伯抬眼打量了你一阵，给你倒了一碗微浊的苦茶：“后生，你能把这碗水变甜，我那两亩祖传竹山白给你管。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "康伯听见脚步声，招手让你在门槛边坐下：“又在村里跑呢？茶刚温好。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h01_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [
+          "action: resolveNeed"
+        ],
+        "divert": "h01_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h01_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h01\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“前阵子在坝上跟陈家拌嘴，也是急糊涂了。我老了，就盼着后生们把龙坞水护住，别叫先人寒心。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“树老根多，人老话多。我不是舍不得那两亩毛竹的几千块钱，我是怕城里来的人只认纸面合同，根本不听这山谷的来历。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h01_visit_choices"
+      }
+    ],
+    "h01_family": [
+      {
+        "op": "text",
+        "text": "“1968 年那会儿，全村男女老少肩挑背扛，一扁担泥一扁担石修起水库、架起东坞礼堂的大梁。这只粗陶盏前阵子摔裂了，我拿生漆金缮补好——就像这库水，裂了口子也能补，可人心不能凉。”"
+      },
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h01\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "康伯长长舒了口气，眉头的皱纹松开了不少：“肯坐下来听老头子说完这番话，你这后生，是真心替村里想的。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "你静静喝完那碗微苦的茶，听康伯讲完了半个世纪前全村修坝建礼堂的往事。老人眼里渐渐有了光亮。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h01_visit_choices"
+      }
+    ],
+    "h01_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h02_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h02\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "小林蹲在屋檐下擦着雨靴，听见你来只低声说：“地都收回去了，专员还来做什么。”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h02\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "小林从堂屋迎出来，语气缓和了许多：“春笋今年长得慢些，可心里总算踏实点。闺女昨天还问起溪里的螃蟹呢。”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h02\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "小林搓着手站在门缝后，没让你进屋：“签什么？地是我的，竹子也是我的。前头水厂贴条子，你也是来罚款的？”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“又是你。”小林叹了口气，手指摩挲着衣袋里揉皱的纸角，“坐吧，屋里乱。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h02_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h02_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h02_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h02\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“学费和爹的药费垫上了，家里那块大石头总算落了地。专员，这份情我记着。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“我也知道化肥伤地、伤水。可竹子停肥得缓三年，我闺女九月开学交学费、我爹抓药，等得起三年吗？眼下差着三千块周转呢。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h02_visit_choices"
+      }
+    ],
+    "h02_family": [
+      {
+        "op": "text",
+        "text": "桌上压着一张揉得起毛的学费催缴单，翻到背面，是一幅歪歪扭扭的水彩画：清澈的溪水边，一大一小两个人影正弯腰抓螃蟹。"
+      },
+      {
+        "op": "text",
+        "text": "“大妞画的。那天她端着茶问爷爷怎么有化肥味，我心里像被针扎了一样……可我是一个当爹的，先得让一家人活过今年啊。”"
+      },
+      {
+        "op": "divert",
+        "target": "h02_visit_choices"
+      }
+    ],
+    "h02_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h03_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h03\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "陈家院门紧闭，柴油三轮车蒙上了塑料布，门缝里只传出一声冷哼。"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h03\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "陈家大哥靠在三轮车旁抽烟，见你来扬了扬手：“账我都记清楚了，只要款按时到，我这块四十亩山头绝不掉链子。”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h03\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "院子里的黄狗汪汪叫个不停。陈家大哥拎着扳手走出来：“别跟我谈情怀！我承包这四十亩竹山是背着信用社利息的，没好价钱免谈！”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "陈家大哥拨了两下铜算盘，抬眼看你：“专员，今天带了新账本过来？”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h03_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h03_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h03_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h03\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“信用社那笔到期贷款周转过去了，压在心口的石头轻了一大半。你说话算数，我也讲信用。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“大户有大户的难处。农机和包山贷款下个月就到期，眼下紧缺两万元周转。你要我停肥减产，先把这笔账怎么平给我算明白！”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h03_visit_choices"
+      }
+    ],
+    "h03_family": [
+      {
+        "op": "text",
+        "text": "堂屋八仙桌上放着一把磨得铮亮的铜算盘，底下压着信用社的借款合同。"
+      },
+      {
+        "op": "text",
+        "text": "“村里人都说我嗓门大、只认钱。可全村谁家包山有我这么多？万一今年春笋歉收还不上息，银行可不会听我讲什么绿水青山。”"
+      },
+      {
+        "op": "divert",
+        "target": "h03_visit_choices"
+      }
+    ],
+    "h03_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h04_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h04\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿芬站在院门边收起木牌，轻轻叹气：“这样强硬的做法，乡亲们心里会寒的。”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h04\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿芬正指挥木工丈量老宅窗框，笑着招呼你：“水清了，我这老房子就能改出几间看得见竹海的客房！”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h04\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿芬利落地擦干净木凳请你坐：“我在城里开过二十年饭店，知道客人进山图什么。水要是臭的，房子装得像皇宫也没人住第二晚。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“专员来得正好，我正琢磨后院隔油池和排水管怎么改，才不让一点脏水流进溪里。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h04_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h04_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h04_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h04\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“老屋化粪池和客房改造的启动金凑齐了。等民宿一开张，我一定带头签那份反哺善水池的约定！”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“我想把老宅翻修成生态民宿，可改造环保化粪池和客房还差三万元启动周转金。钱卡在这儿，心有余力不足啊。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h04_visit_choices"
+      }
+    ],
+    "h04_family": [
+      {
+        "op": "text",
+        "text": "墙角靠着一块刨得光洁的杉木牌匾，上头用铅笔淡淡勾着五个字：“自然好邻居”。"
+      },
+      {
+        "op": "text",
+        "text": "“我回青山村不是养老的。外头人老说环保是贴钱买卖，我想做给村里看——只要水清了，咱们靠好山好水一样能体面挣钱。”"
+      },
+      {
+        "op": "divert",
+        "target": "h04_visit_choices"
+      }
+    ],
+    "h04_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h05_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h05\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "丽萍低头整理着竹篾，眼里红红的：“连家里的地都没了，我只能回镇上厂里继续熬夜班了。”"
+              }
+            ]
+          },
+          {
+            "cond": "guard(\"h05\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "丽萍刚巡完山回来，手里提着一盏防风提灯，眉眼间满是笑意：“能在家门口巡山护水、晚上陪娃写作业，这比厂里三千五强多了！”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h05\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "丽萍一边剖着细匀的竹丝，一边朝你微笑：“地托给善水基金以后，心里稳当不少。就是还得琢磨着找份不离家的活计。”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h05\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "屋檐下，丽萍正低头编着一只半成品蔑竹花篮：“专员，我常年在镇上纺织厂上夜班，家里这一亩竹林平时全靠抽空照看。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "丽萍倒了杯热开水递给你：“娃刚睡着。专员，村里护水的事，最近有新动静吗？”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h05_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h05_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h05_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h05\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“有了护水员这份正经工钱，我把纺织厂夜班辞了！白天巡山捡垃圾，晚上给孩子做热饭，心里踏实得很。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“在厂里熬夜挡车，一个月三千五，回来看见娃连娘都不认得。只要村里能给份不用离开孩子的活计——比如护水员，我哪怕天天巡山都干！”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h05_visit_choices"
+      }
+    ],
+    "h05_family": [
+      {
+        "op": "text",
+        "text": "她手里的蔑竹花篮针脚细密匀称，竹丝薄得几乎透光。"
+      },
+      {
+        "op": "text",
+        "text": "“小时候跟外婆学的手艺，如今卖不上价，只能闲下来编着解闷。要是村子真能好起来，说不定哪天这双编竹的手，也能在青山村里吃上饭。”"
+      },
+      {
+        "op": "divert",
+        "target": "h05_visit_choices"
+      }
+    ],
+    "h05_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h06_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h06\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "老蒋抚摸着木工刨子，头也不抬：“强扭的瓜不甜，强收的竹山也留不住魂。”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h06\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "老蒋正拿细砂纸打磨一根老杉木榫头，笑道：“竹林交给你们管我放心。哪天水清了，咱们也得想想怎么把东坞老礼堂修起来。”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h06\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "木屑铺满院地。七十岁的老蒋放下凿子，皱着眉：“现在的年轻人干什么都求快，水泥钢筋一盖了事——你们搞环保，不会也是刮一阵风吧？”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "老蒋坐在木凳上敲了敲烟袋锅：“又来看我这老木匠？进屋坐，别嫌木花沾鞋。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h06_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [
+          "action: resolveNeed"
+        ],
+        "divert": "h06_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h06_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h06\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“你懂老木头的心思，也尊重这村子的老底子。竹林停肥的事，老头子信得过你。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“我老蒋不缺那三瓜两枣。愁的是这身不用铁钉的榫卯手艺没人肯学，东坞礼堂那根主梁天天在淋雨，我听着像自己骨头在响。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h06_visit_choices"
+      }
+    ],
+    "h06_family": [
+      {
+        "op": "text",
+        "text": "老蒋从门后取出那杆包浆温润的百年鲁班木杖，上面刻着只有老木匠才认得的密密符号。"
+      },
+      {
+        "op": "text",
+        "text": "“当年架东坞礼堂，没用过一把洋卷尺，全凭这根杖杆合榫。慢工才出细活——就像养竹子、养水库，急不得，也糊弄不得。”"
+      },
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h06\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "老蒋欣慰地拍拍木杖：“难得外头来的后生肯认真听老手艺的门道，我这口气顺了。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "你仔细端详杖杆上的尺寸刻痕，听老蒋讲了一整套穿斗木架的讲究。老人眉梢舒展，对你卸下了防备。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h06_visit_choices"
+      }
+    ],
+    "h06_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h07_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h07\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "周嫂把红皮账本啪地合上：“村口大伙儿可都看着呢，这么办事以后谁还敢跟你们签字？”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h07\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "周嫂在小卖部门口招呼着过路乡亲，朝你眨眨眼：“放心，谁家夜里扛东西上山，都躲不过我这扇窗！”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h07\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "村口小卖部里摆满山货。周嫂一边拨拉算珠一边笑：“哎哟，城里来的专员！听说你要挨家挨户谈竹林？这村里的账，可比你想的绕弯子。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“来坐来坐，尝尝刚晒好的野生笋干。今天打算去敲哪户的门呀？”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h07_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h07_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h07_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h07\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“那批积压的笋干和土蜂蜜销出去了，手里活络多了！专员，往后村里有啥风吹草动，嫂子提前给你透个气。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“小卖部压了一屋子干笋和土蜂蜜卖不动，外头货款还差着一万元周转。你要是能搭把手帮嫂子渡过这关，合同的事好商量！”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h07_visit_choices"
+      }
+    ],
+    "h07_family": [
+      {
+        "op": "text",
+        "text": "柜台里摊着一本翻烂了边角的红皮账本，密密麻麻记着半个村子的油盐赊账与人情往来。"
+      },
+      {
+        "op": "text",
+        "text": "“别看大伙儿嘴上硬，其实哪家不是凑合着过日子？谁家孩子要交学费、谁家老人住院，全在这本子里头。人情不是用来逼人的，是用来搭把手的。”"
+      },
+      {
+        "op": "divert",
+        "target": "h07_visit_choices"
+      }
+    ],
+    "h07_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h08_visit": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "evicted(\"h08\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿杰把手机塞回兜里，苦笑道：“得，连家里的竹林都没了，我看我还是回杭州继续跑外卖吧。”"
+              }
+            ]
+          },
+          {
+            "cond": "guard(\"h08\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿杰举着云台冲你晃了晃：“哥，巡山护水顺便拍溪流延时，这活儿比在城里跟外卖算法赛跑强一百倍！”"
+              }
+            ]
+          },
+          {
+            "cond": "signed(\"h08\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿杰坐在石阶上剪辑视频：“竹林签给善水基金了。哥，等水库真变清了，我拍一条大片让城里人都看看青山！”"
+              }
+            ]
+          },
+          {
+            "cond": "knowledge(\"h08\") == 0",
+            "body": [
+              {
+                "op": "text",
+                "text": "院门外，95 后青年阿杰正把摔裂屏的手机架在便宜云台上拍竹林：“哥，在城里送三年外卖摔伤了腿，回村除了砍竹子还是砍竹子，你说这山沟能有啥出息？”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "阿杰收起手机站起身：“专员哥，今天又来村里转悠？我刚在溪边拍了段素材。”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "问问近况",
+        "extra": "",
+        "tags": [
+          "action: ask"
+        ],
+        "divert": "h08_ask"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "聊聊家里",
+        "extra": "",
+        "tags": [],
+        "divert": "h08_family"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "h08_ask": [
+      {
+        "op": "branch",
+        "branches": [
+          {
+            "cond": "needResolved(\"h08\")",
+            "body": [
+              {
+                "op": "text",
+                "text": "“当上护水员有了稳定收入，家里长辈终于不再骂我不务正业了！这片山谷，我也算找着落脚点啦。”"
+              }
+            ]
+          },
+          {
+            "cond": "else",
+            "body": [
+              {
+                "op": "text",
+                "text": "“腿养得差不多了，可留在村里没正经活干，天天挨长辈骂。要是村里护水巡山缺人手，给我个正经岗位，我就踏实留下不走了！”"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "divert",
+        "target": "h08_visit_choices"
+      }
+    ],
+    "h08_family": [
+      {
+        "op": "text",
+        "text": "手机裂开的屏幕里，存着上百段清晨雾气漫过青山村的延时镜头。"
+      },
+      {
+        "op": "text",
+        "text": "“送外卖那三年，每天盯着手机里倒计时的红字，连抬头看天的时间都没有。我其实挺喜欢这儿的风声……只是得先证明，留下来也能养活自己。”"
+      },
+      {
+        "op": "divert",
+        "target": "h08_visit_choices"
+      }
+    ],
+    "h08_visit_choices": [
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "谈条件",
+        "extra": "",
+        "tags": [
+          "action: offer"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "告辞",
+        "extra": "",
+        "tags": [
+          "action: leave"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "interlude_signed": [
+      {
+        "op": "text",
+        "text": "窗外春雷滚过竹海，雨点砸在瓦片上噼啪作响。"
+      },
+      {
+        "op": "text",
+        "text": "屋里只有一盏昏黄的灯泡。桌上压着大女儿明日截止的 800 元学费通知单，背面画着她在清溪边抓螃蟹的蜡笔画。"
+      },
+      {
+        "op": "text",
+        "text": "墙角蛇皮袋里，还剩着半袋去年没用完的高氮尿素——趁今夜春雨撒下去，三天后雷笋蹿高一截，能多卖一千多块。"
+      },
+      {
+        "op": "text",
+        "text": "白天你刚在专员的红纸合同上按下手印，可补偿款要下个月才到账。门闩冰凉，提灯还是摸黑？"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "背起半袋尿素，摸黑上山",
+        "extra": "",
+        "tags": [
+          "action: interlude:go"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "吹灯回屋，明天再另想办法",
+        "extra": "",
+        "tags": [
+          "action: interlude:stay"
+        ],
+        "divert": "DONE"
+      }
+    ],
+    "interlude_unsigned": [
+      {
+        "op": "text",
+        "text": "窗外春雷滚过竹海，雨点砸在瓦片上噼啪作响。"
+      },
+      {
+        "op": "text",
+        "text": "屋里只有一盏昏黄的灯泡。桌上压着大女儿明日截止的 800 元学费通知单，背面画着她在清溪边抓螃蟹的蜡笔画。"
+      },
+      {
+        "op": "text",
+        "text": "墙角还立着半袋高氮尿素。你还没跟村委签合同，按往年照常上山撒肥，谁也说不出你违约。"
+      },
+      {
+        "op": "text",
+        "text": "可脑海里又闪过冬末那天——女儿端着苦茶问阿爷，为什么茶里有阿爸雨靴上的怪味。今夜，你打算怎么走？"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "照常扛起化肥袋上山",
+        "extra": "",
+        "tags": [
+          "action: interlude:go"
+        ],
+        "divert": "DONE"
+      },
+      {
+        "op": "choice",
+        "sticky": true,
+        "text": "放下袋子，明早去敲专员的门",
+        "extra": "",
+        "tags": [
+          "action: interlude:knock"
+        ],
+        "divert": "DONE"
+      }
+    ]
+  }
+}
