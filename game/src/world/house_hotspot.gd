@@ -6,21 +6,59 @@ signal selected(id: String)
 
 var _press_position := Vector2.ZERO
 var _pressed := false
+var _marked := false
+var _hovered := false
+var _base_name := ""
 
 
 func _ready() -> void:
-	$Name.text = GameStore.content.households[household_id]["name"]
+	_base_name = String(GameStore.content.households[household_id]["name"])
+	$Name.text = _base_name
 	GameStore.phase_changed.connect(_on_phase_changed)
+	GameStore.state_changed.connect(_on_state_changed)
 	_on_phase_changed(GameStore.phase)
-	mouse_entered.connect(func() -> void: $Name.show())
-	mouse_exited.connect(func() -> void: $Name.hide())
+	_on_state_changed(GameStore.sim)
+	mouse_entered.connect(func() -> void:
+		_hovered = true
+		_refresh_label_visibility()
+	)
+	mouse_exited.connect(func() -> void:
+		_hovered = false
+		_refresh_label_visibility()
+	)
 	input_event.connect(_on_input_event)
 
 
 func _on_phase_changed(phase: int) -> void:
-	input_ray_pickable = phase == GameStore.Phase.LOOK
+	input_ray_pickable = (phase == GameStore.Phase.LOOK or phase == GameStore.Phase.WALK)
 	_pressed = false
-	$Name.hide()
+	_refresh_label_visibility()
+
+
+func _on_state_changed(sim: Dictionary) -> void:
+	if not sim.has("households") or not sim["households"].has(household_id):
+		return
+	var h: Dictionary = sim["households"][household_id]
+	if bool(h.get("evicted", false)):
+		$Name.text = _base_name + "  [封]"
+		$Name.modulate = Color(0.82, 0.80, 0.76, 1.0)
+	elif h["signed"] != null:
+		# Red seal marker beside signed household name per spec.
+		$Name.text = _base_name + "  印"
+		$Name.modulate = Color(1.0, 0.96, 0.86, 1.0)
+	else:
+		$Name.text = _base_name
+		$Name.modulate = Color(1.0, 0.985, 0.89, 1.0)
+
+
+func show_marker(marked: bool) -> void:
+	_marked = marked
+	_refresh_label_visibility()
+
+
+func _refresh_label_visibility() -> void:
+	var in_walk := GameStore.phase == GameStore.Phase.WALK
+	$Name.visible = input_ray_pickable and (_marked or _hovered or in_walk)
 
 
 func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape: int) -> void:
@@ -32,5 +70,5 @@ func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _norm
 	else:
 		var is_click := _pressed and _press_position.distance_to(event.position) < 6.0
 		_pressed = false
-		if is_click and GameStore.phase == GameStore.Phase.LOOK:
+		if is_click and (GameStore.phase == GameStore.Phase.LOOK or GameStore.phase == GameStore.Phase.WALK):
 			selected.emit(household_id)

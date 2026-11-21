@@ -1,0 +1,174 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/village_guide.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/village_map.gd" id="2"]
+[ext_resource type="Shader" path="res://src/ui/guide_shade.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Shade"]
+shader = ExtResource("3")
+
+[sub_resource type="SystemFont" id="Serif"]
+font_names = PackedStringArray("Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun")
+
+[node name="Guide" type="Control"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("Shade")
+
+[node name="Locality" type="Label" parent="."]
+offset_left = 38.0
+offset_top = 27.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.97, 0.91, 1)
+theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.08, 0.16, 0.13, 0.36)
+theme_override_font_sizes/font_size = 18
+
+[node name="Site" type="Label" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = -112.0
+offset_bottom = -62.0
+theme_override_fonts/font = SubResource("Serif")
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1, 0.98, 0.90, 1)
+mouse_filter = 2
+
+[node name="Controls" type="Label" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -55.0
+offset_bottom = -26.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.93, 0.94, 0.88, 1)
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -510.0
+offset_top = -78.0
+offset_right = -38.0
+offset_bottom = -38.0
+alignment = 2
+theme_override_constants/separation = 7
+mouse_filter = 2
+
+[node name="Families" type="Button" parent="Actions"]
+theme_type_variation = &"GuideButton"
+mouse_default_cursor_shape = 2
+
+[node name="Map" type="Button" parent="Actions"]
+theme_type_variation = &"GuideButton"
+mouse_default_cursor_shape = 2
+
+[node name="Walk" type="Button" parent="Actions"]
+theme_type_variation = &"GuideButton"
+mouse_default_cursor_shape = 2
+
+[node name="Mood" type="Button" parent="Actions"]
+theme_type_variation = &"GuideButton"
+mouse_default_cursor_shape = 2
+
+[node name="Photo" type="Button" parent="Actions"]
+theme_type_variation = &"GuideButton"
+mouse_default_cursor_shape = 2
+
+[node name="Restore" type="Button" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144.0
+offset_top = 26.0
+offset_right = -38.0
+offset_bottom = 62.0
+theme_type_variation = &"GuideButton"
+
+[node name="Modal" type="ColorRect" parent="."]
+visible = false
+z_index = 3
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.10, 0.08, 0.59)
+
+[node name="Panel" type="PanelContainer" parent="Modal"]
+anchor_left = 0.12
+anchor_top = 0.10
+anchor_right = 0.88
+anchor_bottom = 0.90
+theme_type_variation = &"GuidePanel"
+
+[node name="Content" type="VBoxContainer" parent="Modal/Panel"]
+theme_override_constants/separation = 9
+
+[node name="Header" type="HBoxContainer" parent="Modal/Panel/Content"]
+
+[node name="Title" type="Label" parent="Modal/Panel/Content/Header"]
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Serif")
+theme_override_font_sizes/font_size = 26
+
+[node name="Close" type="Button" parent="Modal/Panel/Content/Header"]
+theme_type_variation = &"PaperButton"
+
+[node name="MapBody" type="HBoxContainer" parent="Modal/Panel/Content"]
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Map" type="Control" parent="Modal/Panel/Content/MapBody"]
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+[node name="Scroll" type="ScrollContainer" parent="Modal/Panel/Content/MapBody"]
+custom_minimum_size = Vector2(166, 0)
+horizontal_scroll_mode = 0
+
+[node name="Locations" type="VBoxContainer" parent="Modal/Panel/Content/MapBody/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="PhotoBody" type="VBoxContainer" parent="Modal/Panel/Content"]
+visible = false
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Image" type="TextureRect" parent="Modal/Panel/Content/PhotoBody"]
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Credit" type="HBoxContainer" parent="Modal/Panel/Content/PhotoBody"]
+theme_override_constants/separation = 10
+
+[node name="Source" type="LinkButton" parent="Modal/Panel/Content/PhotoBody/Credit"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.18, 0.34, 0.28, 1)
+theme_override_colors/font_hover_color = Color(0.41, 0.22, 0.14, 1)
+theme_override_font_sizes/font_size = 14
+underline = 1
+
+[node name="Back" type="Button" parent="Modal/Panel/Content/PhotoBody/Credit"]
+theme_type_variation = &"PaperButton"
+
+[node name="Count" type="Label" parent="Modal/Panel/Content/PhotoBody/Credit"]
+theme_override_font_sizes/font_size = 15
+
+[node name="Next" type="Button" parent="Modal/Panel/Content/PhotoBody/Credit"]
+theme_type_variation = &"PaperButton"
+
+[node name="MapHint" type="Label" parent="Modal/Panel/Content"]
+theme_override_font_sizes/font_size = 14

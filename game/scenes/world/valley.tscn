@@ -1,20 +1,42 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/test_valley.glb" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/models/qingshan/scene.glb" id="1_model"]
 [ext_resource type="Script" path="res://src/world/camera_rig.gd" id="2_camera"]
 [ext_resource type="Script" path="res://src/world/valley.gd" id="3_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/house_markers.tscn" id="4_markers"]
+[ext_resource type="PackedScene" path="res://assets/models/qingshan/landscape.scn" id="5_land"]
+[ext_resource type="Texture2D" path="res://assets/textures/qingshan/sky.webp" id="6_sky"]
 
-[sub_resource type="Environment" id="Environment_paper"]
-background_mode = 1
-background_color = Color(0.933, 0.933, 0.886, 1)
-ambient_light_source = 3
-ambient_light_color = Color(0.93, 0.96, 0.88, 1)
-ambient_light_energy = 0.7
-tonemap_mode = 0
+[ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="7_shader"]
+
+[ext_resource type="Script" path="res://src/world/qingshan/air.gd" id="8_air"]
+[ext_resource type="PackedScene" path="res://assets/models/qingshan/fieldworker.glb" id="9_walker"]
+
+[sub_resource type="ShaderMaterial" id="SkyPhoto"]
+shader = ExtResource("7_shader")
+shader_parameter/panorama = ExtResource("6_sky")
+
+[sub_resource type="Sky" id="Sky"]
+radiance_size = 2
+sky_material = SubResource("SkyPhoto")
+
+[sub_resource type="Environment" id="Daylight"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+background_energy_multiplier = 0.96
+ambient_light_color = Color(0.7686, 0.8235, 0.8667, 1)
+ambient_light_sky_contribution = 0.25
+ambient_light_energy = 0.61
+reflected_light_source = 2
 fog_enabled = true
-fog_light_color = Color(0.933, 0.933, 0.886, 1)
-fog_density = 0.002
+fog_light_color = Color(0.5882, 0.6863, 0.7373, 1)
+fog_light_energy = 0.82
+fog_sun_scatter = 0.04
+fog_density = 0.00021
+fog_sky_affect = 0.12
+tonemap_mode = 3
+tonemap_white = 3.5
 
 [node name="Valley" type="Node3D"]
 script = ExtResource("3_script")
@@ -23,21 +45,38 @@ script = ExtResource("3_script")
 
 [node name="Houses" type="Node3D" parent="."]
 
-[node name="TestValley" parent="." instance=ExtResource("1_model")]
+[node name="Civic" parent="." instance=ExtResource("1_model")]
+
+[node name="Landscape" parent="." instance=ExtResource("5_land")]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_paper")
+environment = SubResource("Daylight")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, -35, 0)
-light_color = Color(1, 0.96, 0.87, 1)
-light_energy = 1.5
+rotation_degrees = Vector3(-39, -79, 0)
+light_color = Color(1, 0.9529, 0.8902, 1)
+light_energy = 0.70
+shadow_enabled = true
+shadow_opacity = 0.78
+shadow_bias = 0.042
+directional_shadow_mode = 2
+directional_shadow_max_distance = 1050.0
+directional_shadow_blend_splits = true
+
+[node name="Air" type="Node3D" parent="."]
+script = ExtResource("8_air")
 
 [node name="CameraRig" type="Node3D" parent="."]
-position = Vector3(0, 3, 0)
+position = Vector3(-238, 66.775, 122)
+rotation = Vector3(-0.296706, -0.72, 0)
 script = ExtResource("2_camera")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(0, 0, 608)
 current = true
-fov = 38.0
-far = 300.0
+fov = 44.0
+far = 16000.0
+
+[node name="Fieldworker" parent="CameraRig" instance=ExtResource("9_walker")]
+top_level = true
+visible = false

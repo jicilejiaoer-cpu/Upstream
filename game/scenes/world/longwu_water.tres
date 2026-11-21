@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/world/qingshan/water.gdshader" id="water"]
+[ext_resource type="Texture2D" path="res://assets/textures/qingshan/water.png" id="ripple"]
+[ext_resource type="Texture2D" path="res://assets/textures/qingshan/lake-shore.webp" id="shore"]
+
+[resource]
+shader = ExtResource("water")
+shader_parameter/ripples = ExtResource("ripple")
+shader_parameter/shore = ExtResource("shore")
+shader_parameter/reflect_shore = true

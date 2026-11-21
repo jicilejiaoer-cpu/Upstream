@@ -1,9 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/ui_root.gd" id="1_script"]
 [ext_resource type="Theme" path="res://scenes/ui/base_theme.tres" id="2_theme"]
 [ext_resource type="Shader" path="res://src/ui/paper_overlay.gdshader" id="3_shader"]
 [ext_resource type="PackedScene" path="res://scenes/ui/household_panel.tscn" id="4_household"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/village_guide.tscn" id="5_guide"]
 
 [sub_resource type="SystemFont" id="Font_title"]
 font_names = PackedStringArray("Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun")
@@ -48,7 +50,7 @@ anchor_top = 0.5
 anchor_right = 0.1
 anchor_bottom = 0.5
 offset_top = -190.0
-offset_right = 400.0
+offset_right = 600.0
 offset_bottom = 220.0
 grow_vertical = 2
 theme_override_constants/separation = 16
@@ -82,11 +84,6 @@ theme_override_constants/separation = 24
 layout_mode = 2
 mouse_default_cursor_shape = 2
 
-[node name="Note" type="Label" parent="Title/TitleBox/Entry"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.41, 0.36, 1)
-theme_override_font_sizes/font_size = 16
-
 [node name="Preview" type="Control" parent="."]
 visible = false
 layout_mode = 1
@@ -97,31 +94,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="Guide" parent="Preview" instance=ExtResource("5_guide")]
+
 [node name="Return" type="Button" parent="Preview"]
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -224.0
-offset_top = 88.0
-offset_right = -64.0
-offset_bottom = 144.0
-grow_horizontal = 0
+offset_left = -144.0
+offset_top = 26.0
+offset_right = -38.0
+offset_bottom = 62.0
+theme_type_variation = &"GuideButton"
 mouse_default_cursor_shape = 2
-
-[node name="Hint" type="Label" parent="Preview"]
-layout_mode = 1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -360.0
-offset_top = -110.0
-offset_right = 360.0
-offset_bottom = -72.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
 
 [node name="Header" type="HBoxContainer" parent="."]
 layout_mode = 1
