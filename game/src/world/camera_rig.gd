@@ -110,8 +110,9 @@ func fly_to_ending_shot(ending_id: String) -> void:
 		"green":
 			show_reservoir_water()
 		"island":
-			# Clear but quiet reservoir & distant village
-			_fly_orbit_to(Vector3(1446.0, 132.0, -422.0), -1.58, 0.24, 185.0, 1.4)
+			# Clear but quiet reservoir and distant village.
+			var bay: Array = sites.back().orbit
+			_fly_orbit_to(Vector3(bay[0],bay[1],bay[2]), bay[5], deg_to_rad(bay[4]), bay[3], 1.4)
 		"crisis":
 			# Low gloomy view toward village road & murky water
 			_fly_orbit_to(Vector3(-455.0, 65.0, 295.0), 0.42, 0.26, 175.0, 1.4)
@@ -121,7 +122,11 @@ func fly_to_ending_shot(ending_id: String) -> void:
 
 
 func show_reservoir_water() -> void:
-	set_external_camera_pose(Vector3(1346.0, 132.4, -419.0), Vector3(1485.0, 131.5, -398.0), 52.0)
+	var stop: Array = sites.back().walk
+	var deck := Vector2(stop[0], stop[1])
+	var eye := Vector3(deck.x, surface.floor_height(deck) + EYE_HEIGHT, deck.y)
+	var bank := Vector3(stop[2], eye.y + 2.0, stop[3])
+	set_external_camera_pose(eye, bank, 58.0)
 
 
 func _take_external_camera() -> void:

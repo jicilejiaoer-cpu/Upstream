@@ -8,6 +8,10 @@ func _initialize() -> void:
 func _capture() -> void:
 	var world := load("res://scenes/world/valley.tscn").instantiate() as Node3D
 	root.add_child(world)
+	world.set_mood(0)
+	world.set_process(false)
+	world.get_node("Waterfront").planar_enabled = false
+	world.get_node("EcoVisuals").hide()
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(512,512)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -15,7 +19,7 @@ func _capture() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 90.
 	camera.far = 12000.
-	camera.position = Vector3(1386.,130.0,-437.)
+	camera.position = Vector3(1380.10,130.40,-484.62)
 	viewport.add_child(camera)
 	camera.current = true
 	world.get_node("Civic/Reservoir_Longwu").hide()
@@ -23,7 +27,8 @@ func _capture() -> void:
 	var directions := [Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT]
 	for i in directions.size():
 		camera.look_at(camera.position+directions[i],Vector3.UP)
-		await process_frame
+		for frame in 3:
+			await process_frame
 		await RenderingServer.frame_post_draw
 		var face := viewport.get_texture().get_image()
 		face.convert(Image.FORMAT_RGB8)

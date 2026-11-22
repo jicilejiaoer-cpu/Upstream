@@ -6,7 +6,7 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 **直接试玩「溪口赶集」**。用 Godot 打开 `game/project.godot`，按 F5，在标题选「试玩旺季」，或运行 `godot --path game -- --market-day`。把岔口的客人拖到竹编棚、老街面摊或回程桥，点路牌或按 1／2／3 也能指路。给上游凑够钱就能按 G 提前收摊，也能再接一拨。敲锣后到库岸点水样瓶。再过两个半年，瓶签会写出这场集留下的负荷。试玩独立于主存档。
 
-选「走进山谷」，镜头会从龙坞水库上空落到水面，越过村舍，沿村道进入「一滴雨」序章。[观看入村实机预览](game/screenshots/village_arrival.mp4)
+选「走进山谷」，可以从空中看清树岛和弧形库岸，再贴水穿过库湾，越过临水展馆的屋檐，沿村道进入「一滴雨」序章。[观看入村实机预览](game/screenshots/village_arrival.mp4) · [查看水库同机位对比](game/screenshots/reservoir_comparison.jpg)
 
 第一幕有六个走访季，后三幕各用一次调查和一场圆桌推进。圆桌表决、溪口指路和回访都会自动保存。每次回访都可亲自开市，或交给村里按号接客。「手记与放号」可查看本局的办事经验。第一幕之后可继续玩到 2036 年交班。
 
@@ -98,9 +98,9 @@ docs/design-content.md      用户提供的 Gemini 润色稿原文
 
 ### 青山村场景
 
-`game/scenes/world/valley.tscn` 组合了可编辑的公共建筑与道路 `game/assets/models/qingshan/scene.glb`，以及 Godot 原生的 `landscape.scn`。后者按地区组织高程网格、远近两级民居、实例化树木、田间作物和街道设施。镜头、雾、光照、水面材质和拾取逻辑均在 Godot 中运行。龙坞水库的倒影取自在场景水面采集的四向岸线。原基座资产 `test_valley.glb` 仍可单独打开。
+`game/scenes/world/valley.tscn` 组合了可编辑的公共建筑与道路 `game/assets/models/qingshan/scene.glb`，以及 Godot 原生的 `landscape.scn`。后者按地区组织高程网格、远近两级民居、实例化树木、田间作物和街道设施。镜头、雾、光照、水面材质和拾取逻辑均在 Godot 中运行。龙坞水库另有原生场景 `longwu_waterfront.scn`，包含调整后的库湾地形、两座树岛、阶梯岸线、两处木栈桥和正对湖面的展馆。展馆分为带铜色百叶的双翼、中央门廊和后排叠檐。水面在近处映出展馆和植被，低帧率时使用同一库湾采集的四向倒影。原基座资产 `test_valley.glb` 仍可单独打开。
 
-`game/data/qingshan_sites.json` 保存观察点、步行落点与实景对照图来源。`qingshan_walk.json` 与 `heightmap.res` 提供建筑和水面边界、地面高程、院坪和栈道高度。九处观察点采用三维全景原稿的位置，游戏八户则分配在学堂附近的现有建筑中，供虚构叙事使用。素材出处及使用范围见 [CREDITS.md](CREDITS.md)。
+`game/data/qingshan_sites.json` 保存观察点、步行落点与实景对照图来源。`qingshan_walk.json` 与 `heightmap.res` 提供建筑和水面边界、地面高程、院坪和栈道高度。重建库湾的岸线、步行面与地形修订保存在 `longwu_waterfront.json`。巡库和采样共用右岸栈桥的落点，其余八处观察点沿用三维全景原稿的位置。游戏八户分配在学堂附近的现有建筑中，供虚构叙事使用。素材出处及使用范围见 [CREDITS.md](CREDITS.md)。
 
 已提交的场景可直接运行。需要用修改后的原稿重建时，使用原始 `场景源码` 的 Three.js r170、Node.js、带 Pillow 的 Python 3 与项目指定 Godot。走访手册封面的中文字体会从系统宋体或 Noto 宋体中读取，也可通过 `QINGSHAN_FONT` 指定本机字体文件。以下命令在仓库根目录执行，将原稿路径换成本机位置。烘焙会更新生成的模型、地形、定位数据和对应的八户标记。
 
@@ -109,6 +109,7 @@ stage="$(mktemp -d)"
 node --max-old-space-size=4096 tools/qingshan/convert.mjs "/path/to/Qingshan_village/场景源码" "$stage"
 godot --headless --path game --editor --import
 godot --headless --path game --script "$PWD/tools/qingshan/bake.gd" -- "$stage"
+godot --headless --path game --script "$PWD/tools/qingshan/build_waterfront.gd"
 godot --path game --script "$PWD/tools/qingshan/capture_reflection.gd"
 godot --headless --path game --editor --import
 ```

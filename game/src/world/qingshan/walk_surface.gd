@@ -5,13 +5,27 @@ const DEM = preload("res://assets/models/qingshan/heightmap.res")
 const CELL := 40.0
 const RADIUS := 0.28
 
-var _height: PackedFloat32Array = DEM.map_data
+var _height: PackedFloat32Array = DEM.map_data.duplicate()
 var _bounds: Rect2
 var _cells: Dictionary = {}
 
 
 func _init() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_walk.json"))
+	var shore: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/longwu_waterfront.json"))
+	for row: Array in shore.heightRows:
+		var start := int(row[0])
+		var centimetres: Array = row[1]
+		for i in centimetres.size():
+			_height[start+i] = float(centimetres[i]) * .01
+	# The baked replacement indices refer to the same survey used to build the new shore.
+	for key: String in ["walls","pads"]:
+		var removed: Array = shore.oldWalls if key == "walls" else shore.oldPads
+		for i in range(removed.size()-1,-1,-1):
+			data[key].remove_at(int(removed[i]))
+		data[key].append_array(shore[key])
+	data.lakes.append(shore.water)
+	_insert_polygon("bank", shore.gradedBank, 128.82, 0.)
 	var b: Array = data.bounds
 	_bounds = Rect2(b[0], b[1], b[2]-b[0], b[3]-b[1])
 	for wall: Array in data.walls:
@@ -65,6 +79,7 @@ func walkable(p: Vector2) -> bool:
 	if not _bounds.grow(-40).has_point(p):
 		return false
 	var wet := false
+	var dry_land := false
 	var deck := false
 	for part: Dictionary in _near(p):
 		match part.kind:
@@ -74,11 +89,13 @@ func walkable(p: Vector2) -> bool:
 			"post":
 				if p.distance_squared_to(part.p) < part.r2:
 					return false
+			"bank":
+				dry_land = Geometry2D.is_point_in_polygon(p, part.poly) and terrain_height(p) > part.level + .12
 			"lake":
 				wet = wet or Geometry2D.is_point_in_polygon(p, part.poly)
 			"pad":
 				deck = deck or Geometry2D.is_point_in_polygon(p, part.poly)
-	return not wet or deck
+	return not wet or deck or dry_land
 
 
 func can_step(from: Vector2, to: Vector2) -> bool:

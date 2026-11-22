@@ -248,7 +248,7 @@ func _build_reservoir_fish() -> void:
 	mm.mesh = mesh
 	mm.instance_count = MAX_FISH
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(1320, 120, -640), Vector3(340, 20, 460))
+	mm.custom_aabb = AABB(Vector3(1293, 126, -483), Vector3(34, 5, 34))
 
 	_fish_mm.name = "ReservoirFish"
 	_fish_mm.multimesh = mm
@@ -407,14 +407,14 @@ func _update_fish(_delta: float) -> void:
 	if _fish_count <= 0:
 		return
 	var mm := _fish_mm.multimesh
-	# Swim gracefully near the Longwu Reservoir wooden deck (1360..1465, -445..-375)
+	# The school circles in open water immediately in front of the sampling deck.
 	for i in _fish_count:
 		var fi := float(i)
-		var radius := 8.0 + fmod(fi * 5.7, 26.0)
+		var radius := 3.5 + fmod(fi * 2.7, 6.5)
 		var angle := _time * (0.28 + fmod(fi * 0.07, 0.22)) + fi * 1.35
-		var cx := 1392.0 + cos(fi * 2.1) * 18.0
-		var cz := -412.0 + sin(fi * 1.7) * 18.0
-		var pos := Vector3(cx + cos(angle) * radius, 128.42, cz + sin(angle) * radius)
+		var cx := 1310.0 + cos(fi * 2.1) * 5.0
+		var cz := -466.0 + sin(fi * 1.7) * 5.0
+		var pos := Vector3(cx + cos(angle) * radius, 128.64 + .09*sin(angle*1.7+fi), cz + sin(angle) * radius)
 		var heading := -angle
 		var basis := Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, PI * 0.5)
 		mm.set_instance_transform(i, Transform3D(basis, pos))

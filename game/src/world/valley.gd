@@ -10,7 +10,7 @@ const PrologueDirectorScript = preload("res://src/world/prologue_director.gd")
 
 # Sun elevation, bearing, colour and energy, ambient colour/energy, sky energy, haze, reflection tint.
 const LIGHT := [
-	[-39., -79., Color("#fff3e3"), .70, Color("#c4d2dd"), .61, .96, Color("#96afbc"), .00021, Color("#edf7f4")],
+	[-42., 112., Color("#fff1d9"), 1.05, Color("#bfcedf"), .54, 1.0, Color("#91adbf"), .00018, Color("#f4f9ff")],
 	[-21., -82., Color("#ffd8b2"), .88, Color("#d6d7cd"), .66, .89, Color("#dbcbbd"), .00043, Color("#e8cdb4")],
 	[-8., 72., Color("#ecb49a"), .41, Color("#aab9cf"), .46, .30, Color("#8796ac"), .00049, Color("#79889f")],
 	[-60., -35., Color("#d4e3e6"), .36, Color("#d4e1df"), .82, .70, Color("#b4c7c5"), .00088, Color("#b6c6c7")],
@@ -59,8 +59,10 @@ func _ready() -> void:
 		$Houses.add_child(house)
 
 	rig.view_changed.connect(_on_view_changed)
+	$Waterfront.fit_to_survey($Landscape, $Civic)
 	_reservoir_mat = reservoir.mesh.surface_get_material(0).duplicate() as ShaderMaterial
 	reservoir.material_override = _reservoir_mat
+	$Waterfront.setup_reflection(rig.camera, _reservoir_mat)
 	if stream_mesh != null and stream_mesh.mesh != null:
 		var base_s := stream_mesh.mesh.surface_get_material(0)
 		if base_s is ShaderMaterial:
@@ -91,7 +93,8 @@ func get_house_node(id: String) -> Node3D:
 
 
 func get_reservoir_anchor() -> Vector3:
-	return Vector3(1446.0, 134.0, -422.0)
+	var bay: Array = rig.sites.back().orbit
+	return Vector3(bay[0], bay[1], bay[2])
 
 
 func _on_view_changed(index: int, walking: bool) -> void:
@@ -235,7 +238,7 @@ func _monitor_performance(delta: float) -> void:
 			_degrade_level += 1
 			match _degrade_level:
 				1:
-					_reservoir_mat.set_shader_parameter("reflect_shore", false)
+					$Waterfront.planar_enabled = false
 				2:
 					$Sun.shadow_enabled = false
 				3:

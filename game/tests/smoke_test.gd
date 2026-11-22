@@ -99,12 +99,21 @@ func _run() -> void:
 	var wide_eye: Vector3 = rig.camera.global_position
 	var drop: Node3D = director.get_node("PrologueRaindrop")
 	var water_y: float = valley.reservoir.get_aabb().position.y
+	var waterfront: Node3D = valley.get_node("Waterfront/WestBank")
+	var entrance := waterfront.to_global(Vector3(0,10.,2.))
+	var central_frame := Rect2(.31,.24,.38,.46)
+	_check(central_frame.has_point(rig.camera.unproject_position(entrance)/root.get_visible_rect().size), "The opening frames the reservoir hall across the bay")
 	_check(wide_eye.y > water_y + 50.0 and not drop.visible, "Arrival opens above Longwu before the raindrop appears")
-	director._process(4.4)
+	director._process(.8)
+	await _capture_if_requested("arrival_reservoir")
+	director._process(3.6)
 	var skim: Vector3 = rig.camera.global_position
 	_check(skim.y > water_y and skim.y < water_y + 6.0 and wide_eye.distance_to(skim) > 80.0, "Camera descends and advances over the water")
+	_check(central_frame.has_point(rig.camera.unproject_position(entrance)/root.get_visible_rect().size), "Water-level approach holds the entrance in frame")
 	await _capture_if_requested("arrival_water")
-	director._process(3.9)
+	director._process(1.7)
+	await _capture_if_requested("reservoir_pavilion")
+	director._process(2.2)
 	_check(rig.camera.rotation_degrees.z < -5.0 and rig.camera.global_position.y > skim.y, "Camera climbs and banks toward the village")
 	director._process(1.2)
 	await _capture_if_requested("arrival_roofs")
@@ -167,6 +176,15 @@ func _run() -> void:
 		_check(rig.surface.walkable(feet), "Walkable stop: " + str(rig.sites[i].id))
 		_check(absf(rig.position.y - rig.surface.floor_height(feet) - 1.66) < 0.015, "Eye follows ground/deck")
 	_check(not rig.surface.walkable(Vector2(1386.0, -437.0)), "Open reservoir is impassable")
+	for point in [[0,99,false],[-36,151,true],[0,24,true],[0,-7,false],[0,16,false]]:
+		var location := waterfront.to_global(Vector3(point[0],0,point[1]))
+		_check(rig.surface.walkable(Vector2(location.x,location.z)) == point[2], "Waterfront walking surface at " + str(point))
+	var deck_eye: Vector3 = rig.camera.global_position
+	rig.show_reservoir_water()
+	_check(rig.camera.global_position.distance_to(deck_eye) < .03, "Sampling and walking share the deck grade")
+	rig.release_external_drive()
+	rig.walking = true
+	rig.show_site(rig.site_index)
 	_check(not rig.surface.walkable(Vector2(130.47, 11.0)), "Library walls block movement")
 	await _capture_if_requested("reservoir")
 	for i in 4:

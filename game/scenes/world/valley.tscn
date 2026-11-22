@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://src/world/qingshan/air.gd" id="8_air"]
 [ext_resource type="PackedScene" path="res://assets/models/qingshan/fieldworker.glb" id="9_walker"]
 [ext_resource type="Animation" path="res://scenes/world/village_arrival.tres" id="10_arrival"]
+[ext_resource type="PackedScene" path="res://assets/models/qingshan/longwu_waterfront.scn" id="11_shore"]
+[ext_resource type="Script" path="res://src/world/qingshan/reservoir_waterfront.gd" id="12_shore_script"]
 
 [sub_resource type="AnimationLibrary" id="ArrivalLibrary"]
 _data = {&"fly_in": ExtResource("10_arrival")}
@@ -28,16 +30,16 @@ sky_material = SubResource("SkyPhoto")
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
-background_energy_multiplier = 0.96
-ambient_light_color = Color(0.7686, 0.8235, 0.8667, 1)
+background_energy_multiplier = 1.0
+ambient_light_color = Color(0.7490, 0.8078, 0.8745, 1)
 ambient_light_sky_contribution = 0.25
-ambient_light_energy = 0.61
+ambient_light_energy = 0.54
 reflected_light_source = 2
 fog_enabled = true
-fog_light_color = Color(0.5882, 0.6863, 0.7373, 1)
+fog_light_color = Color(0.5686, 0.6784, 0.7490, 1)
 fog_light_energy = 0.82
 fog_sun_scatter = 0.04
-fog_density = 0.00021
+fog_density = 0.00018
 fog_sky_affect = 0.12
 tonemap_mode = 3
 tonemap_white = 3.5
@@ -53,13 +55,16 @@ script = ExtResource("3_script")
 
 [node name="Landscape" parent="." instance=ExtResource("5_land")]
 
+[node name="Waterfront" parent="." instance=ExtResource("11_shore")]
+script = ExtResource("12_shore_script")
+
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Daylight")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-39, -79, 0)
-light_color = Color(1, 0.9529, 0.8902, 1)
-light_energy = 0.70
+rotation_degrees = Vector3(-42, 112, 0)
+light_color = Color(1, 0.9451, 0.8510, 1)
+light_energy = 1.05
 shadow_enabled = true
 shadow_opacity = 0.78
 shadow_bias = 0.042
