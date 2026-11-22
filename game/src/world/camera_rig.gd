@@ -37,12 +37,14 @@ var _stick_origin := Vector2.ZERO
 var _stick_axis := Vector2.ZERO
 var _external_drive := false
 @onready var camera: Camera3D = $Camera3D
+@onready var arrival_player: AnimationPlayer = $ArrivalFlight
 @onready var fieldworker: Node3D = $Fieldworker
 @onready var gait: AnimationPlayer = fieldworker.find_child("AnimationPlayer",true,false)
 
 
 func _ready() -> void:
 	sites = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_sites.json")).sites
+	arrival_player.assigned_animation = &"fly_in"
 	reset_view()
 
 
@@ -122,16 +124,26 @@ func show_reservoir_water() -> void:
 	set_external_camera_pose(Vector3(1346.0, 132.4, -419.0), Vector3(1485.0, 131.5, -398.0), 52.0)
 
 
-func set_external_camera_pose(cam_pos: Vector3, look_target: Vector3, fov_deg: float = 52.0) -> void:
+func _take_external_camera() -> void:
 	_stop_flight()
 	_external_drive = true
 	walking = false
 	fieldworker.visible = false
-	position = cam_pos
 	rotation = Vector3.ZERO
 	camera.position = Vector3.ZERO
-	camera.fov = fov_deg
 	camera.near = 0.2
+
+
+func show_arrival_frame(fraction: float) -> void:
+	_take_external_camera()
+	# The prologue clock owns playback, including cuts, replay and skip.
+	arrival_player.seek(fraction * arrival_player.current_animation_length, true)
+
+
+func set_external_camera_pose(cam_pos: Vector3, look_target: Vector3, fov_deg: float = 52.0) -> void:
+	_take_external_camera()
+	position = cam_pos
+	camera.fov = fov_deg
 	if cam_pos.distance_squared_to(look_target) > 0.01:
 		camera.look_at(look_target, Vector3.UP)
 

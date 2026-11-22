@@ -76,6 +76,9 @@ func _ready() -> void:
 	pd.beat_changed.connect(ui.prologue_overlay.on_beat_changed)
 	pd.subtitle_changed.connect(ui.prologue_overlay.on_subtitle_changed)
 	pd.prologue_ready_to_continue.connect(ui.prologue_overlay.on_ready_to_continue)
+	pd.mist_cut_changed.connect(func(opacity: float) -> void:
+		post_process_mat.set_shader_parameter("mist_cut", opacity)
+	)
 	pd.ink_splash_changed.connect(func(p: float) -> void:
 		if post_process_mat != null:
 			post_process_mat.set_shader_parameter("ink_splash", p)

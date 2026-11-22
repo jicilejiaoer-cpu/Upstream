@@ -6,6 +6,7 @@ extends Node3D
 signal beat_changed(beat_id: String, steerable: bool)
 signal subtitle_changed(speaker: String, text: String)
 signal ink_splash_changed(progress: float)
+signal mist_cut_changed(opacity: float)
 signal prologue_ready_to_continue
 
 const MAX_OFFSET_M: float = 3.0
@@ -37,25 +38,33 @@ func setup(surface: RefCounted, camera_rig: Node3D) -> void:
 
 func start_prologue(prologue_data: Dictionary) -> void:
 	_beats = prologue_data.get("beats", [])
-	_beat_index = 0
-	_beat_elapsed = 0.0
-	_shown_line_indices.clear()
 	_lateral_offset = 0.0
+	_drag_active = false
 	ready_to_continue = false
-	active = true
-	_droplet.visible = true
+	active = not _beats.is_empty()
 	_set_droplet_contamination(0.0)
 	ink_splash_changed.emit(0.0)
-	if not _beats.is_empty():
-		var first: Dictionary = _beats[0]
-		beat_changed.emit(String(first["id"]), bool(first.get("steerable", false)))
-		subtitle_changed.emit("", "")
+	if active:
+		_enter_beat(0)
+
+
+func _enter_beat(index: int) -> void:
+	_beat_index = index
+	_beat_elapsed = 0.0
+	_shown_line_indices.clear()
+	var beat: Dictionary = _beats[index]
+	var beat_id := String(beat["id"])
+	mist_cut_changed.emit(0.0)
+	beat_changed.emit(beat_id, bool(beat.get("steerable", false)))
+	subtitle_changed.emit("", "")
+	_update_visuals(beat_id, 0.0)
 
 
 func stop_prologue() -> void:
 	active = false
 	ready_to_continue = false
 	_droplet.visible = false
+	mist_cut_changed.emit(0.0)
 	ink_splash_changed.emit(0.0)
 
 
@@ -66,12 +75,7 @@ func skip_current_beat() -> void:
 		GameStore.advance_from_prologue()
 		return
 	if _beat_index < _beats.size() - 1:
-		_beat_index += 1
-		_beat_elapsed = 0.0
-		_shown_line_indices.clear()
-		var b: Dictionary = _beats[_beat_index]
-		beat_changed.emit(String(b["id"]), bool(b.get("steerable", false)))
-		subtitle_changed.emit("", "")
+		_enter_beat(_beat_index + 1)
 	else:
 		_beat_elapsed = float(_beats[_beat_index].get("duration", 6.0))
 
@@ -120,11 +124,7 @@ func _process(delta: float) -> void:
 
 	if _beat_elapsed >= dur:
 		if _beat_index < _beats.size() - 1:
-			_beat_index += 1
-			_beat_elapsed = 0.0
-			_shown_line_indices.clear()
-			var nxt: Dictionary = _beats[_beat_index]
-			beat_changed.emit(String(nxt["id"]), bool(nxt.get("steerable", false)))
+			_enter_beat(_beat_index + 1)
 		elif not ready_to_continue:
 			ready_to_continue = true
 			prologue_ready_to_continue.emit()
@@ -138,12 +138,18 @@ func _is_current_steerable() -> bool:
 
 func _update_visuals(beat_id: String, t: float) -> void:
 	match beat_id:
+		"arrival":
+			_droplet.visible = false
+			_camera_rig.show_arrival_frame(t)
+			mist_cut_changed.emit(smoothstep(0.955, 1.0, t))
 		"fall":
+			mist_cut_changed.emit(1.0 - smoothstep(0.0, 0.10, t))
 			_droplet.visible = true
 			_set_droplet_contamination(0.0)
 			var pos := Vector3(lerpf(-535.0, -475.0, t), lerpf(210.0, 88.0, t * t), lerpf(255.0, 290.0, t))
 			_droplet.global_position = pos
-			_camera_rig.set_external_camera_pose(pos + Vector3(-8.0, 5.5, 11.0), pos + Vector3(14.0, -9.0, 6.0), 54.0)
+			# Hold the drop below centre as the village emerges behind it.
+			_camera_rig.set_external_camera_pose(pos + Vector3(-8.0, 5.5, 11.0), pos + Vector3(2.7, 1.4, -1.5), 54.0)
 		"bamboo":
 			_droplet.visible = true
 			# Turns toxic fluorescent yellow-green as it hits fertilizer near Xiaolin's plot

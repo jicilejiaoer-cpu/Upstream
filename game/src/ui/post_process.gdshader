@@ -7,6 +7,7 @@ uniform float paper_strength : hint_range(0.0, 0.35) = 0.13;
 uniform float grain_strength : hint_range(0.0, 0.1) = 0.018;
 uniform float vignette_strength : hint_range(0.0, 0.6) = 0.20;
 uniform float ink_splash : hint_range(0.0, 1.0) = 0.0;
+uniform float mist_cut : hint_range(0.0, 1.0) = 0.0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -53,5 +54,5 @@ void fragment() {
 		col = mix(col, ink_col, clamp(edge * smoothstep(0.0, 0.18, ink_splash), 0.0, 1.0));
 	}
 
-	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
+	COLOR = vec4(mix(clamp(col, 0.0, 1.0), vec3(.76, .79, .77), mist_cut), 1.0);
 }

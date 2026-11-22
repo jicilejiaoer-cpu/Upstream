@@ -1,0 +1,61 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "fly_in"
+length = 14.0
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.25, 2.9, 4, 5.25, 6.45, 7.2, 8.3, 9.35, 10.5, 11.5, 12.3, 13.1, 14),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1500, 207, -604),
+Vector3(1484, 194, -592),
+Vector3(1434, 146, -552),
+Vector3(1408, 133, -527),
+Vector3(1381, 132, -483),
+Vector3(1354, 134, -435),
+Vector3(1333, 138, -411),
+Vector3(1295, 140, -405),
+Vector3(1252, 124, -427),
+Vector3(1224, 115, -443),
+Vector3(1191, 108.4, -428),
+Vector3(1165, 106, -418),
+Vector3(1144, 105, -405),
+Vector3(1118, 104.8, -411.4)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Camera3D:rotation_degrees")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.25, 2.9, 4, 5.25, 6.45, 7.2, 8.3, 9.35, 10.5, 11.5, 12.3, 13.1, 14),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-16.961, 139.68, 0),
+Vector3(-15.287, 140.819, 0),
+Vector3(-4.612, 145.62, -1.3),
+Vector3(0, 148.958, 0),
+Vector3(0.77, 149.3, 0),
+Vector3(-2.726, 128.234, -2),
+Vector3(-17.182, 85.073, -5.5),
+Vector3(-23.164, 60.35, -11),
+Vector3(-23.047, 66.161, -7),
+Vector3(-12.356, 111.413, 3),
+Vector3(-5.952, 103.707, 3),
+Vector3(-3.007, 113.199, 2),
+Vector3(-3.331, 81.634, -2),
+Vector3(-3.102, 61.319, 0)]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Camera3D:fov")
+tracks/2/interp = 2
+tracks/2/loop_wrap = false
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.25, 2.9, 4, 5.25, 6.45, 7.2, 8.3, 9.35, 10.5, 11.5, 12.3, 13.1, 14),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [52.0, 52.0, 56.0, 58.0, 56.0, 53.0, 52.0, 53.0, 55.0, 58.0, 57.0, 56.0, 55.0, 54.0]
+}

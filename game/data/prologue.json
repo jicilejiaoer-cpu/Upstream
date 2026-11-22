@@ -5,6 +5,15 @@
     "year": "二零一四 · 冬末",
     "beats": [
       {
+        "id": "arrival",
+        "duration": 14.0,
+        "steerable": false,
+        "lines": [
+          {"at": 0.7, "speaker": "", "text": "余杭青山村 · 龙坞水库"},
+          {"at": 4.0, "speaker": "", "text": ""}
+        ]
+      },
+      {
         "id": "fall",
         "duration": 7.0,
         "steerable": false,

@@ -11,6 +11,10 @@
 
 [ext_resource type="Script" path="res://src/world/qingshan/air.gd" id="8_air"]
 [ext_resource type="PackedScene" path="res://assets/models/qingshan/fieldworker.glb" id="9_walker"]
+[ext_resource type="Animation" path="res://scenes/world/village_arrival.tres" id="10_arrival"]
+
+[sub_resource type="AnimationLibrary" id="ArrivalLibrary"]
+_data = {&"fly_in": ExtResource("10_arrival")}
 
 [sub_resource type="ShaderMaterial" id="SkyPhoto"]
 shader = ExtResource("7_shader")
@@ -76,6 +80,10 @@ position = Vector3(0, 0, 608)
 current = true
 fov = 44.0
 far = 16000.0
+
+[node name="ArrivalFlight" type="AnimationPlayer" parent="CameraRig"]
+libraries/ = SubResource("ArrivalLibrary")
+callback_mode_process = 2
 
 [node name="Fieldworker" parent="CameraRig" instance=ExtResource("9_walker")]
 top_level = true

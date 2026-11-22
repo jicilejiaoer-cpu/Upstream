@@ -34,6 +34,8 @@
 
 ## 青山村三维走访
 
+入村航拍的运镜参考了 Sac 的深圳 APEC 演示。游戏中的水库、栈道和民居均由青山村场景实时渲染。[小红书《Fable 5.2重现深圳APEC核心区》](https://xhslink.cn/o/3RhpIfwLFqB)
+
 村落由用户提供的《青山村三维全景》及其可编辑场景迁移。下列数据归属与许可沿用原稿「关于这片地景」中的记录。Godot 版本重新组织了网格、以距离分级的民居和植被，改编了地表、天空、水面和照明。下列来源适用于 `game/assets/models/qingshan/`、`game/assets/textures/qingshan/` 及 `game/data/qingshan_*.json`。
 
 | 素材 | 原稿记录的来源与使用范围 |

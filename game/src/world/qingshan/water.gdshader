@@ -6,6 +6,7 @@ uniform vec4 deep_color : source_color = vec4(.19,.39,.355,1.);
 uniform vec4 sky_color : source_color = vec4(.54,.69,.68,1.);
 uniform sampler2D shore : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool reflect_shore = false;
+uniform float grazing_reflection : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 reflection_light : source_color = vec4(1.);
 uniform float pollution : hint_range(0.0, 1.0) = 0.0;
 uniform float brightness_boost : hint_range(0.0, 0.35) = 0.0;
@@ -57,11 +58,16 @@ void fragment() {
 
 	ALBEDO = water;
 	SPECULAR = mix(.14, .03, pollution);
-	if (reflect_shore) {
+	if (reflect_shore || grazing_reflection > 0.0) {
 		vec3 reflected = reflect(-to_eye, wave_normal);
-		vec3 bank = reflected_bank(reflected, mix(1.25,2.75,distance_fade));
+		// Low detail keeps the sky reflection without sampling the four shore faces.
+		vec3 bank = mix(vec3(.58,.70,.75), vec3(.21,.39,.62), clamp(reflected.y, 0., 1.));
+		if (reflect_shore) {
+			bank = reflected_bank(reflected, mix(1.25,2.75,distance_fade));
+		}
 		float refl_scale = clamp(1.0 - pollution * 0.85, 0.12, 1.0);
 		float reflection = (.24 + .53*fresnel) * refl_scale;
+		reflection = mix(reflection, .54 + .42*fresnel, grazing_reflection);
 		ALBEDO *= 1. - reflection;
 		EMISSION = bank * reflection_light.rgb * reflection * vec3(.79,.92,.90);
 		SPECULAR = mix(.18, .04, pollution);

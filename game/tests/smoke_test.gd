@@ -91,18 +91,46 @@ func _run() -> void:
 
 	# 3. Title -> Prologue -> Round 1 Intro -> LOOK
 	ui.enter_button.pressed.emit()
+	var director = valley.prologue_director
+	director.set_process(false)
 	await process_frame
 	_check(store.phase == store.Phase.PROLOGUE, "Enter button launches Prologue")
 	_check(ui.prologue_overlay.visible and valley.prologue_director.active, "Prologue 3D director and overlay active")
-	# Advance prologue to bamboo beat to verify steering & screenshot
-	valley.prologue_director.skip_current_beat()
-	valley.prologue_director._beat_elapsed = 1.2
+	var wide_eye: Vector3 = rig.camera.global_position
+	var drop: Node3D = director.get_node("PrologueRaindrop")
+	var water_y: float = valley.reservoir.get_aabb().position.y
+	_check(wide_eye.y > water_y + 50.0 and not drop.visible, "Arrival opens above Longwu before the raindrop appears")
+	director._process(4.4)
+	var skim: Vector3 = rig.camera.global_position
+	_check(skim.y > water_y and skim.y < water_y + 6.0 and wide_eye.distance_to(skim) > 80.0, "Camera descends and advances over the water")
+	await _capture_if_requested("arrival_water")
+	director._process(3.9)
+	_check(rig.camera.rotation_degrees.z < -5.0 and rig.camera.global_position.y > skim.y, "Camera climbs and banks toward the village")
+	director._process(1.2)
+	await _capture_if_requested("arrival_roofs")
+	director._process(4.3)
+	_check(float(main.post_process_mat.get_shader_parameter("mist_cut")) > 0.0, "Arrival enters mist before the cut")
+	store.set_phase(store.Phase.TITLE)
+	_check(not director.active and is_zero_approx(float(main.post_process_mat.get_shader_parameter("mist_cut"))), "Returning to title releases the flight and clears its mist")
+	ui.enter_button.pressed.emit()
+	_check(rig.camera.global_position.distance_to(wide_eye) < 1.0, "Re-entering the valley restarts the shot")
+	director._process(float(store.content.prologue.beats[0].duration))
+	_check(drop.visible and valley.mood == 3 and valley.eco_visuals.visible, "Flight hands off to the rainy prologue")
+	var drop_uv: Vector2 = rig.camera.unproject_position(drop.global_position) / root.get_visible_rect().size
+	_check(Rect2(0.2, 0.2, 0.6, 0.6).has_point(drop_uv), "First raindrop is framed inside the shot")
+	director.skip_current_beat()
+	director._process(1.2)
+	director.set_process(true)
 	await process_frame
 	await process_frame
 	await _capture_if_requested("prologue")
 	store.advance_from_prologue()
 	await process_frame
 	_check(store.phase == store.Phase.ROUND_INTRO, "Prologue transitions into ROUND_INTRO")
+	store.set_phase(store.Phase.TITLE)
+	_check(ui.skip_prologue_button.visible, "Completing the prologue unlocks the title skip")
+	ui.skip_prologue_button.pressed.emit()
+	_check(store.phase == store.Phase.ROUND_INTRO and not director.active, "Title skip bypasses the arrival flight")
 	store.advance_from_round_intro()
 	await process_frame
 	_check(store.phase == store.Phase.LOOK, "ROUND_INTRO transitions into LOOK")

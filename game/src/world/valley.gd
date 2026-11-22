@@ -77,6 +77,7 @@ func _ready() -> void:
 	prologue_director.name = "PrologueDirector"
 	add_child(prologue_director)
 	prologue_director.setup(rig.surface, rig)
+	prologue_director.beat_changed.connect(_on_prologue_beat_changed)
 
 	GameStore.world_view_changed.connect(_on_world_view_changed)
 	GameStore.phase_changed.connect(_on_phase_changed)
@@ -103,7 +104,6 @@ func _on_view_changed(index: int, walking: bool) -> void:
 func _on_phase_changed(phase: int) -> void:
 	if phase == GameStore.Phase.PROLOGUE:
 		_eco_atmosphere_active = true
-		set_mood(3) # Rainy storm for prologue
 	elif phase == GameStore.Phase.INTERLUDE:
 		_eco_atmosphere_active = true
 		set_mood(3) # Rainy night for Xiaolin's interlude
@@ -124,6 +124,14 @@ func _on_phase_changed(phase: int) -> void:
 			set_mood(0)
 
 
+func _on_prologue_beat_changed(beat_id: String, _steerable: bool) -> void:
+	if beat_id == "arrival":
+		set_mood(0)
+		_cur_fog_density = _target_fog_density
+	elif mood != 3:
+		set_mood(3)
+
+
 func _on_world_view_changed(view: Dictionary) -> void:
 	eco_visuals.apply_world_view(view)
 	var c: float = float(view.get("c", 60.0))
@@ -138,9 +146,15 @@ func _on_world_view_changed(view: Dictionary) -> void:
 	var fog_far := lerpf(260.0, 2200.0, t)
 	# Convert far visibility to Godot exponential fog density (~2.2 / far)
 	_target_fog_density = clampf(1.9 / fog_far, 0.00018, 0.0042)
+	var arrival := GameStore.phase == GameStore.Phase.PROLOGUE and mood == 0
+	eco_visuals.visible = not arrival
+	_reservoir_mat.set_shader_parameter("grazing_reflection", 1.0 if arrival else 0.0)
 	if GameStore.phase == GameStore.Phase.TITLE:
 		# Title opens with mist framing the valley
 		_target_fog_density = maxf(_target_fog_density, 0.00095)
+	elif arrival:
+		# Keep the far bank legible across the reservoir during the approach.
+		_target_fog_density = float(LIGHT[0][8])
 	var preset: Array = LIGHT[mood]
 	var clear_fog: Color = preset[7]
 	_target_fog_color = XUAN_MIST.lerp(clear_fog, t * 0.65)
@@ -171,7 +185,7 @@ func set_mood(index: int) -> void:
 
 
 func _process(delta: float) -> void:
-	var force_rain := (GameStore.phase == GameStore.Phase.PROLOGUE or GameStore.phase == GameStore.Phase.INTERLUDE)
+	var force_rain := mood == 3 and GameStore.phase in [GameStore.Phase.PROLOGUE, GameStore.Phase.INTERLUDE]
 	$Air.follow(rig.camera.global_position, rig.walking or force_rain)
 	# 1.5s smooth ecological transitions per docs/spec.md
 	var alpha := clampf(delta / 0.55, 0.0, 1.0)
