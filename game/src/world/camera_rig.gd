@@ -13,6 +13,8 @@ const FAMILY_VIEW := [-459.0, 66.5, 291.0, 210.0, 38.0, 0.36]
 		if not value:
 			_stop_flight()
 			clear_touch()
+@export_file("*.json") var sites_path := "res://data/qingshan_sites.json"
+@export var walk_surface_script: Script = WalkSurface
 @export var min_distance := 12.0
 @export var max_distance := 3900.0
 
@@ -25,7 +27,7 @@ var modal_open := false:
 		if value:
 			_stop_flight()
 			clear_touch()
-var surface := WalkSurface.new()
+var surface: WalkSurface
 var _flight: Tween
 var _yaw := 0.0
 var _pitch := 0.0
@@ -37,14 +39,16 @@ var _stick_origin := Vector2.ZERO
 var _stick_axis := Vector2.ZERO
 var _external_drive := false
 @onready var camera: Camera3D = $Camera3D
-@onready var arrival_player: AnimationPlayer = $ArrivalFlight
+@onready var arrival_player: AnimationPlayer = get_node_or_null("ArrivalFlight")
 @onready var fieldworker: Node3D = $Fieldworker
 @onready var gait: AnimationPlayer = fieldworker.find_child("AnimationPlayer",true,false)
 
 
 func _ready() -> void:
-	sites = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_sites.json")).sites
-	arrival_player.assigned_animation = &"fly_in"
+	surface = walk_surface_script.new()
+	sites = JSON.parse_string(FileAccess.get_file_as_string(sites_path)).sites
+	if arrival_player:
+		arrival_player.assigned_animation = &"fly_in"
 	reset_view()
 
 
@@ -140,6 +144,8 @@ func _take_external_camera() -> void:
 
 
 func show_arrival_frame(fraction: float) -> void:
+	if not arrival_player:
+		return
 	_take_external_camera()
 	# The prologue clock owns playback, including cuts, replay and skip.
 	arrival_player.seek(fraction * arrival_player.current_animation_length, true)

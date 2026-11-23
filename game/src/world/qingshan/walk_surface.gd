@@ -12,20 +12,7 @@ var _cells: Dictionary = {}
 
 func _init() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_walk.json"))
-	var shore: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/longwu_waterfront.json"))
-	for row: Array in shore.heightRows:
-		var start := int(row[0])
-		var centimetres: Array = row[1]
-		for i in centimetres.size():
-			_height[start+i] = float(centimetres[i]) * .01
-	# The baked replacement indices refer to the same survey used to build the new shore.
-	for key: String in ["walls","pads"]:
-		var removed: Array = shore.oldWalls if key == "walls" else shore.oldPads
-		for i in range(removed.size()-1,-1,-1):
-			data[key].remove_at(int(removed[i]))
-		data[key].append_array(shore[key])
-	data.lakes.append(shore.water)
-	_insert_polygon("bank", shore.gradedBank, 128.82, 0.)
+	_configure_sites(data)
 	var b: Array = data.bounds
 	_bounds = Rect2(b[0], b[1], b[2]-b[0], b[3]-b[1])
 	for wall: Array in data.walls:
@@ -46,6 +33,24 @@ func _init() -> void:
 			var a := Vector2(line[i-1][0], line[i-1][1])
 			var end := Vector2(line[i][0], line[i][1])
 			_insert({"kind":"road", "a":a, "b":end, "width":width}, Rect2(a, Vector2.ZERO).expand(end).grow(width))
+
+
+## Adapt the survey to the buildings and shore visible in this version of the village.
+func _configure_sites(data: Dictionary) -> void:
+	var shore: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/longwu_waterfront.json"))
+	for row: Array in shore.heightRows:
+		var start := int(row[0])
+		var centimetres: Array = row[1]
+		for i in centimetres.size():
+			_height[start+i] = float(centimetres[i]) * .01
+	# The baked replacement indices refer to the same survey used to build the new shore.
+	for key: String in ["walls","pads"]:
+		var removed: Array = shore.oldWalls if key == "walls" else shore.oldPads
+		for i in range(removed.size()-1,-1,-1):
+			data[key].remove_at(int(removed[i]))
+		data[key].append_array(shore[key])
+	data.lakes.append(shore.water)
+	_insert_polygon("bank", shore.gradedBank, 128.82, 0.)
 
 
 func terrain_height(p: Vector2) -> float:

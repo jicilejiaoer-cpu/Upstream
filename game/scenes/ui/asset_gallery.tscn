@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/asset_gallery.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/world/landmark_display.tscn" id="3"]
+
+[node name="AssetGallery" type="HBoxContainer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+theme_override_constants/separation = 0
+script = ExtResource("1")
+
+[node name="Catalog" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(280, 0)
+
+[node name="List" type="VBoxContainer" parent="Catalog"]
+theme_override_constants/separation = 15
+
+[node name="Back" type="Button" parent="Catalog/List" groups=["village_hub_return"]]
+unique_name_in_owner = true
+size_flags_horizontal = 0
+mouse_default_cursor_shape = 2
+
+[node name="Heading" type="Label" parent="Catalog/List"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 32
+
+[node name="Eras" type="HBoxContainer" parent="Catalog/List"]
+theme_override_constants/separation = 2
+
+[node name="Historic" type="Button" parent="Catalog/List/Eras"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Modern" type="Button" parent="Catalog/List/Eras"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Rule" type="HSeparator" parent="Catalog/List"]
+
+[node name="Scroll" type="ScrollContainer" parent="Catalog/List"]
+horizontal_scroll_mode = 0
+size_flags_vertical = 3
+
+[node name="Sites" type="VBoxContainer" parent="Catalog/List/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="View" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Stage" type="Control" parent="View"]
+size_flags_vertical = 3
+
+[node name="ModelView" type="SubViewportContainer" parent="View/Stage"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+stretch = true
+mouse_default_cursor_shape = 2
+
+[node name="Viewport" type="SubViewport" parent="View/Stage/ModelView"]
+own_world_3d = true
+msaa_3d = 1
+
+[node name="Display" parent="View/Stage/ModelView/Viewport" instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="VillageView" type="SubViewportContainer" parent="View/Stage"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="View/Stage/VillageView"]
+own_world_3d = true
+msaa_3d = 1
+
+[node name="Photos" type="PanelContainer" parent="View/Stage"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+
+[node name="Content" type="VBoxContainer" parent="View/Stage/Photos"]
+
+[node name="Photo" type="TextureRect" parent="View/Stage/Photos/Content"]
+unique_name_in_owner = true
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 3
+
+[node name="Caption" type="Label" parent="View/Stage/Photos/Content"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Sequence" type="HBoxContainer" parent="View/Stage/Photos/Content"]
+alignment = 1
+
+[node name="Previous" type="Button" parent="View/Stage/Photos/Content/Sequence"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Count" type="Label" parent="View/Stage/Photos/Content/Sequence"]
+unique_name_in_owner = true
+
+[node name="Next" type="Button" parent="View/Stage/Photos/Content/Sequence"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Details" type="PanelContainer" parent="View"]
+custom_minimum_size = Vector2(0, 126)
+
+[node name="Contents" type="VBoxContainer" parent="View/Details"]
+theme_override_constants/separation = 4
+
+[node name="Line" type="HBoxContainer" parent="View/Details/Contents"]
+
+[node name="SiteName" type="Label" parent="View/Details/Contents/Line"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+
+[node name="PhotoButton" type="Button" parent="View/Details/Contents/Line"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Description" type="Label" parent="View/Details/Contents"]
+unique_name_in_owner = true
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 17
+
+[node name="GestureHint" type="Label" parent="View/Details/Contents"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.28, 0.34, 0.29, 1)
+theme_override_font_sizes/font_size = 14

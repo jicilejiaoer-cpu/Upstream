@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/village_hub.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
+[ext_resource type="Script" path="res://src/ui/chapter_map_pins.gd" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="FooterPaper"]
+bg_color = Color(0.971, 0.948, 0.877, 1)
+border_color = Color(0.51, 0.48, 0.37, 1)
+border_width_top = 1
+content_margin_left = 36.0
+content_margin_right = 36.0
+content_margin_top = 16.0
+content_margin_bottom = 16.0
+
+[node name="VillageHub" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Paper" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.957, 0.923, 0.85, 1)
+mouse_filter = 2
+
+[node name="Page" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 0
+
+[node name="Map" type="Control" parent="Page"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+clip_contents = true
+script = ExtResource("3")
+
+[node name="Place" type="PanelContainer" parent="Page/Map"]
+unique_name_in_owner = true
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_right = 452.0
+offset_bottom = -18.0
+grow_vertical = 0
+
+[node name="Card" type="VBoxContainer" parent="Page/Map/Place"]
+theme_override_constants/separation = 8
+
+[node name="Row" type="HBoxContainer" parent="Page/Map/Place/Card"]
+
+[node name="PlaceName" type="Label" parent="Page/Map/Place/Card/Row"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+
+[node name="Close" type="Button" parent="Page/Map/Place/Card/Row"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Brief" type="Label" parent="Page/Map/Place/Card"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="Footer" type="PanelContainer" parent="Page"]
+custom_minimum_size = Vector2(0, 126)
+theme_override_styles/panel = SubResource("FooterPaper")
+
+[node name="Bar" type="HBoxContainer" parent="Page/Footer"]
+theme_override_constants/separation = 24
+
+[node name="Chapter" type="VBoxContainer" parent="Page/Footer/Bar"]
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="Season" type="Label" parent="Page/Footer/Bar/Chapter"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.50, 0.23, 0.16, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Title" type="Label" parent="Page/Footer/Bar/Chapter"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 39
+
+[node name="EnterVillage" type="Button" parent="Page/Footer/Bar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(155, 50)
+size_flags_vertical = 4
+theme_type_variation = &"MapAction"
+mouse_default_cursor_shape = 2
+
+[node name="Spring" type="Control" parent="Page/Footer/Bar"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="AssetGallery" type="Button" parent="Page/Footer/Bar"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="StoryTheater" type="Button" parent="Page/Footer/Bar"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
