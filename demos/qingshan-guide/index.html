@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3eb">
+  <title>青山村 · 旅行图集</title>
+  <style>
+    :root { color-scheme:light; --ink:#29352f; --muted:#626a60; --rule:#d3d2c6; --paper:#f5f3eb; --accent:#854a35; --serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif; --sans:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); -webkit-text-size-adjust:100%; }
+    button, select, a { color:inherit; font:inherit; -webkit-tap-highlight-color:transparent; }
+    button, select { cursor:pointer; }
+    button:focus-visible, a:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    button { border:none; background:none; }
+    [hidden] { display:none!important; }
+    p,h1,h2,figure { margin:0; }
+    .wrap { margin:0 auto; max-width:1750px; padding:0 clamp(16px,4vw,64px) 30px; }
+    .mast { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 0 17px; border-bottom:1px solid var(--rule); }
+    .title-group { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:16px; row-gap:2px; }
+    h1 { font:600 clamp(26px,2.6vw,43px)/1.2 var(--serif); letter-spacing:.04em; }
+    .location { font-size:11px; letter-spacing:.13em; color:var(--muted); white-space:nowrap; }
+    .file-actions { display:flex; gap:8px; flex:none; align-items:center; }
+    .file-actions a { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:0 10px; font-size:12px; border-radius:3px; white-space:nowrap; }
+    .file-actions a:hover { background:#e8e6da; }
+    .file-actions .save { background:var(--ink); border:1px solid var(--ink); color:#fffdf4; padding-inline:13px; }
+    .file-actions .save:hover { background:#435246; }
+    .ico { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
+    .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; }
+    .editions { display:flex; align-items:center; gap:clamp(4px,1.2vw,18px); }
+    .edition { display:inline-flex; align-items:center; gap:7px; padding:9px 5px 8px; color:var(--muted); border-bottom:2px solid transparent; font-size:13px; white-space:nowrap; }
+    .edition[aria-pressed="true"] { color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+    .edition:hover { color:var(--ink); }
+    .pigment { width:14px; height:14px; background:linear-gradient(135deg,var(--swatch-a),var(--swatch-b)); border-radius:61% 42% 56% 47%; transform:rotate(-13deg); box-shadow:inset 0 0 0 1px #0001; }
+    .zoom-tools { display:inline-flex; align-items:center; gap:1px; padding:2px; border:1px solid #c8c6b5; border-radius:6px; background:#fbf9f0; color:var(--ink); flex:none; }
+    .zoom-step, .zoom-fit { display:inline-flex; min-width:31px; height:29px; align-items:center; justify-content:center; padding:0 6px; border-radius:3px; }
+    .zoom-step { font:500 19px/1 var(--sans); }
+    .zoom-fit { gap:5px; font-size:12px; }
+    .zoom-fit .ico { width:14px; height:14px; }
+    .zoom-tools button:hover { background:#e9e6da; }
+    .zoom-tools button:disabled { color:#abaea1; cursor:default; background:none; }
+    .zoom-value { min-width:4ch; text-align:center; font:500 12px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; color:var(--muted); }
+    .zoom-rule { width:1px; height:15px; background:var(--rule); margin-inline:3px; }
+    .stage { position:relative; overflow:hidden; aspect-ratio:2112 / 1070; background:#e6e3d5; overscroll-behavior:contain; overflow-anchor:none; touch-action:pan-y; }
+    .stage[data-enlarged] { cursor:grab; touch-action:none; }
+    .stage[data-dragging], .stage[data-dragging] * { cursor:grabbing; }
+    .sheet { position:relative; width:var(--image-width,100%); top:var(--image-inset,0%); margin-inline:auto; line-height:0; user-select:none; -webkit-user-select:none; }
+    .sheet img { display:block; width:100%; height:auto; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; }
+    .frame { overflow:hidden; border:1px solid #c8c8b6; background:#f0ecde; }
+    .hit { display:block; position:absolute; left:var(--x); top:var(--y); width:var(--hit-width); height:var(--hit-height); transform:translate(-50%,-50%); border-radius:3px; border:1px solid transparent; padding:0; }
+    .scene-hit { position:absolute; display:block; border-radius:5px; cursor:pointer; }
+    @media (hover:hover) {
+      .scene-hit:hover { box-shadow:inset 0 0 0 1px var(--accent), inset 0 0 0 3px #fff9e3a6; }
+      .hit::before { content:""; position:absolute; inset-inline:-2px; top:50%; height:max(100%,22px); transform:translateY(-50%); }
+    }
+    .hit:hover, .hit:focus-visible { outline:none; background:#a7683d0e; border-color:var(--accent); box-shadow:0 0 0 2px #fff9e3c9; }
+    .load-failure { padding:30px 18px; color:#7c402e; font-size:13px; line-height:1.8; }
+    .legend { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 1px; font-size:12px; color:var(--muted); }
+    .guide-links { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:5px 14px; }
+    .method { text-decoration:underline; text-underline-offset:3px; font-size:12px; white-space:nowrap; }
+    .saving img { display:block; max-width:100%; width:100%; max-height:46vh; object-fit:contain; margin:12px auto 0; }
+    .index { display:inline-flex; align-items:center; position:relative; font-size:12px; }
+    .index select { appearance:none; border:none; border-bottom:1px solid #afafa2; border-radius:0; background:transparent; padding:4px 18px 4px 0; font-size:12px; color:var(--ink); max-width:155px; }
+    .index::after { content:""; position:absolute; right:3px; top:10px; width:5px; height:5px; border-right:1px solid var(--ink); border-bottom:1px solid var(--ink); transform:rotate(45deg); pointer-events:none; }
+    .note { margin:auto; width:min(440px,calc(100% - 36px)); max-height:86vh; max-height:86dvh; overflow:auto; padding:clamp(24px,4vw,36px); border:1px solid #c8c4b0; border-top:3px solid var(--accent); background:#fcf8ee; color:var(--ink); box-shadow:0 18px 70px #29271945; }
+    .note::backdrop { background:#292e284f; }
+    .note-top { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--accent); }
+    .story-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:12px; margin:0; }
+    .story-icon { display:block; width:100%; height:clamp(135px,22vh,190px); object-fit:contain; margin:8px auto 14px; }
+    .mobile-sites { display:none; }
+    .story-head .year { color:var(--accent); }
+    .story-head .close { align-self:start; }
+    .note .story-head h2 { margin:3px 0 0; font-size:clamp(23px,3vw,30px); line-height:1.3; }
+    .year { font:500 14px/1.5 var(--sans); }
+    .close { width:36px; height:36px; color:var(--muted); font-size:23px; border-radius:50%; line-height:1; }
+    .close:hover { background:#eae6d8; }
+    .note h2 { margin:6px 0 13px; font:600 clamp(25px,3.5vw,32px)/1.4 var(--serif); }
+    .note p { font-size:15px; line-height:1.95; }
+    .references { display:flex; gap:3px 12px; flex-wrap:wrap; border-top:1px solid var(--rule); margin-top:21px; padding-top:11px; align-items:center; color:var(--muted); font-size:12px; line-height:1.9; }
+    .references a { color:var(--accent); text-underline-offset:3px; }
+    .sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+    @media(max-width:640px) {
+      .wrap { padding-inline:14px; }
+      .mast { align-items:center; padding:15px 0 11px; }
+      .title-group { display:block; }
+      .location { display:block; margin-top:4px; font-size:10px; }
+      .file-actions { gap:3px; }
+      .file-actions a { min-height:32px; padding-inline:7px; font-size:12px; }
+      .file-actions .save { padding-inline:8px; }
+      .bar { gap:7px; min-height:49px; }
+      .editions { gap:2px; }
+      .edition { font-size:12px; gap:4px; padding-inline:5px; }
+      .pigment { width:11px; height:11px; }
+      .zoom-step, .zoom-fit { min-width:30px; height:32px; padding:0 4px; }
+      .zoom-fit span { display:none; }
+      .zoom-rule { margin-inline:1px; }
+      .zoom-value { font-size:11px; }
+      .frame { margin-inline:-14px; border-inline:0; }
+      .legend { font-size:11px; gap:6px; }
+      .note { margin:auto auto 0; width:100%; max-width:none; padding:20px 23px max(26px,env(safe-area-inset-bottom)); }
+      .story-icon { height:clamp(115px,20vh,163px); }
+      .mobile-sites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:7px; }
+      .mobile-site { display:grid; grid-template-rows:clamp(48px,13.5vw,67px) min-content auto; align-content:start; justify-items:center; width:100%; padding:6px 6px 9px; border:1px solid #d6ceba; border-radius:7px; background:linear-gradient(165deg,#faf8ef,#f4eee1); box-shadow:0 1px 2px #54472e0c; color:var(--ink); text-align:center; }
+      .mobile-site img { display:block; width:100%; height:100%; object-fit:contain; }
+      .mobile-site span { margin-top:4px; font:600 clamp(13px,3.5vw,15px)/1.4 var(--serif); }
+      .mobile-site small { margin-top:2px; font:400 11px/1.5 var(--sans); color:var(--muted); text-wrap:pretty; }
+      .mobile-site:active { background:#efe8d6; }
+    }
+    @media(max-width:450px) {
+      .legend { align-items:flex-start; flex-direction:column; gap:2px; }
+      .guide-links { justify-content:flex-start; gap:4px 16px; }
+    }
+    @media(max-width:355px) {
+      .zoom-step, .zoom-fit { min-width:26px; }.edition { padding-inline:3px; }.file-actions .ico { display:none; }.file-actions a { padding-inline:5px; }.legend { align-items:flex-start; }
+    }
+    @media (hover:none) { .hit:hover { background:none; border-color:transparent; box-shadow:none; } }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="mast">
+    <div class="title-group"><h1>青山村旅行图集</h1><p class="location">浙江杭州 · 余杭黄湖</p></div>
+    <div class="file-actions">
+      <a id="original" href="青山村漫游图_水墨版.png" target="_blank" rel="noopener" aria-label="在新窗口打开当前原图"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4H4v12h12v-6m-6-6h6v6m0-6-7 7"/></svg>原图</a>
+      <a class="save" id="save" href="青山村漫游图_水墨版.png" download="青山村漫游图_水墨版.png" aria-label="保存当前 PNG 地图"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3"/></svg>保存</a>
+    </div>
+  </header>
+  <div class="bar">
+    <nav class="editions" aria-label="选择地图画风">
+      <button class="edition" type="button" data-style="ink" aria-pressed="true" style="--swatch-a:#283c38;--swatch-b:#a9b9a9"><i class="pigment" aria-hidden="true"></i>水墨</button>
+      <button class="edition" type="button" data-style="sketch" aria-pressed="false" style="--swatch-a:#cb764b;--swatch-b:#e9c675"><i class="pigment" aria-hidden="true"></i>彩铅手绘</button>
+      <button class="edition" type="button" data-style="landscape" aria-pressed="false" style="--swatch-a:#316f67;--swatch-b:#90af76"><i class="pigment" aria-hidden="true"></i>青绿山水</button>
+    </nav>
+    <div class="zoom-tools" role="group" aria-label="地图缩放">
+      <button class="zoom-step" id="zoom-out" type="button" aria-label="缩小地图" title="缩小地图（−）">−</button>
+      <span id="zoom-value" class="zoom-value" aria-label="地图缩放比例">100%</span>
+      <button class="zoom-step" id="zoom-in" type="button" aria-label="放大地图" title="放大地图（＋）">+</button>
+      <i class="zoom-rule" aria-hidden="true"></i>
+      <button class="zoom-fit" id="zoom-fit" type="button" aria-label="回到全图" title="回到全图（0）"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg><span>全图</span></button>
+    </div>
+  </div>
+  <figure>
+    <div class="frame">
+      <div id="stage" class="stage" tabindex="0" role="region" aria-label="旅行导览地图，可放大并移动" aria-describedby="hint key-hint">
+        <div class="sheet" id="sheet"><img width="4224" height="2140" id="picture" src="青山村漫游图_水墨版.png" alt="水墨版青山村漫游图，标示六处地标和每站看点。" draggable="false"><div id="scene-hotspots" aria-hidden="true"></div><div id="hotspots" aria-label="地图站牌"></div></div>
+        <p id="error" class="load-failure" hidden>当前成图未能读取。请将对应的 PNG 与本页放在同一文件夹。</p>
+      </div>
+    </div>
+    <figcaption class="legend">
+      <span id="hint">滚轮或双指缩放，点地标读村史。</span><span id="key-hint" class="sr-only">地图获得焦点时，按加减键缩放、方向键移动，按 0 回到全图。</span>
+      <div class="guide-links"><a class="method" href="地标图标/图标总览.png" target="_blank" rel="noopener">地标图鉴</a><a class="method" href="地标图标/青山村地标素材.zip" download>下载地标素材 ZIP</a><a class="method" href="制图说明.md" target="_blank" rel="noopener">资料与测距</a><label class="index"><span class="sr-only">选择地标资料</span><select id="chooser" aria-label="选择地标资料"><option value="">地标索引</option></select></label></div>
+    </figcaption>
+  </figure>
+  <nav class="mobile-sites" id="mobile-sites" aria-label="点选地标小像阅读村史"></nav>
+  <dialog id="note" class="note" aria-labelledby="spot-title" aria-describedby="history">
+    <header class="story-head">
+      <div><span id="year" class="year"></span><h2 id="spot-title"></h2></div>
+      <button id="close" type="button" class="close" aria-label="关闭地标资料">×</button>
+    </header>
+    <img id="spot-icon" class="story-icon" alt="">
+    <p id="history"></p><div id="sources" class="references"></div>
+  </dialog>
+  <dialog id="saving" class="note saving" aria-labelledby="save-title">
+    <div class="note-top"><h2 id="save-title">保存当前地图</h2><button type="button" id="close-save" class="close" aria-label="关闭保存地图">×</button></div>
+    <p>电脑上右键点击下图，手机上长按下图，选择保存图像。</p>
+    <img id="save-preview" alt="当前地图原图，可使用浏览器的图像保存菜单。">
+  </dialog>
+  <span class="sr-only" id="announcement" aria-live="polite"></span>
+</main>
+<script src="map-points.js?v=compact-cards"></script>
+<script>
+'use strict';
+const modes = {
+  ink:{title:'水墨', file:'青山村漫游图_水墨版.png', iconDir:'水墨版'},
+  sketch:{title:'彩铅手绘', file:'青山村漫游图_手绘版.png', iconDir:'手绘版'},
+  landscape:{title:'青绿山水', file:'青山村漫游图_山水版.png', iconDir:'山水版'}
+};
+const sites = [
+  {name:'塔边市场', year:'2026', text:'青山艺术生活集期间，市场入夜演起皮影。设计团队和志愿者还跟着两户卖菜家庭去进货，把故事和物件带回菜场布展，特意给日常送菜的车留出通道。', refs:[['青山艺术生活集首周记录','https://mp.weixin.qq.com/s?__biz=MzkxODU2ODY4Nw==&mid=2247539091&idx=1&sn=ec33157ba94f5e53ac136ddcee17114f'],['村民卖菜与田野展览','https://mp.weixin.qq.com/s?__biz=MzkxODU2ODY4Nw==&mid=2247539864&idx=1&sn=b9c3a33221dc9a2a271a44cb2297b4e1']]},
+  {name:'融设计图书馆', year:'2018', text:'村集体把旧东坞礼堂交给设计团队使用。张雷请回曾经参与建造礼堂的老木匠蒋卫龙，修复旧梁柱。2018 年，融设计图书馆迁入，村民和设计师开始一起选材料、打样和编织。', refs:[['融设计图书馆修缮档案','https://www.ronglibrary.com/zh/urban-rural/work/RongDesignLibrary'],['人民日报','https://paper.people.com.cn/rmrb/pc/content/202508/06/content_30093613.html']]},
+  {name:'青山自然学校', year:'2019', text:'张海江等人把闲置二十多年的村小学改成自然学校，2019 年 6 月开学。孩子和志愿者从这里出发，认识竹林和溪流。后来，学校还邀请艺术家、匠人和教育者，为黄湖的孩子编写乡土课程。', refs:[['杭州网','https://hznews.hangzhou.com.cn/wenti/content/2021-11/22/content_8100885.htm'],['人民日报','https://paper.people.com.cn/rmrb/pc/content/202508/06/content_30093613.html']]},
+  {name:'青山青年社·龙坞里', iconName:'龙坞里', year:'2021', text:'黄湖镇在 2021 年邀请设计师改造停产的泉水包装厂。这里后来成为由强村公司运营的青年社，职业经理人对接入住者。设计师、创业者与研学团队共用厂房里的办公、住宿和厨房空间。', refs:[['杭州日报 · 龙坞里运营者访谈','https://mdaily.hangzhou.com.cn/hzrb/2026/04/29/article_detail_1_20260429A046.html']]},
+  {name:'龙坞水库', year:'2014—2017', text:'阿里巴巴公益基金会于 2014 年资助大自然保护协会在村里护水。次年，张海江与村民王康云逐户走访，首批 21 户农户签约，把竹林交给“善水基金”管护。2017 年，余杭区将水库汇水区划为饮用水水源保护区。', refs:[['大自然保护协会','https://tnc.org.cn/content/details33_933.html'],['阿里巴巴公益基金会','https://www.alibabafoundation.com/projects/environmental-protection/2'],['首批农户访谈','https://m.thepaper.cn/newsDetail_forward_2042947']]},
+  {name:'田间小微湿地', year:'2025', text:'2025 年夏，记者在村里的稻田边走访了这处小微湿地。黄湖镇、青山自然学校与公益基金会一起建设湿地，引稻田排水先流过菖蒲等水生植物，再进入青山溪。', refs:[['浙江日报 · 田间实访','https://zjrb.zjol.com.cn/html/2025-08/15/content_3844450.htm?div=-1']]}
+];
+const localNames = ['塔边菜市场','原东坞礼堂','原东坞小学','原泉水包装厂','坝岸和水上小屋','深坝头桥一带 · 湿地项目示意'];
+const el = id => document.getElementById(id);
+const stage = el('stage'), sheet = el('sheet'), picture = el('picture'), note = el('note');
+const editions = Array.from(document.querySelectorAll('.edition'));
+let style = 'ink', ignoreClick = false, returnFocus = null;
+const zoomSteps = [0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5];
+let zoom = 1;
+function portraitURL(index) {
+  const site = sites[index];
+  const filename = String(index+1).padStart(2,'0') + '-' + (site.iconName || site.name) + '.png';
+  return '地标图标/地标小像/' + modes[style].iconDir + '/' + filename;
+}
+function showStory(index, source) {
+  const site = sites[index];
+  if (!site) return;
+  returnFocus = source;
+  const icon = el('spot-icon');
+  icon.hidden = false;
+  icon.src = portraitURL(index);
+  icon.alt = site.name+'的地标小像';
+  el('year').textContent = localNames[index]+' · '+site.year;
+  el('spot-title').textContent = site.name;
+  el('history').textContent = site.text;
+  const prefix = document.createElement('span');
+  prefix.textContent = '资料出处';
+  el('sources').replaceChildren(prefix, ...site.refs.map(([name, url]) => {
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = name; return link;
+  }));
+  if (!note.open) note.showModal();
+  el('close').focus({preventScroll:true});
+}
+el('spot-icon').addEventListener('error',event => { event.currentTarget.hidden = true; });
+el('spot-icon').addEventListener('load',event => { event.currentTarget.hidden = false; });
+function linkMapArea(container, button, box) {
+  const [left, top, width, height] = box;
+  const area = document.createElement('label');
+  area.className = 'scene-hit';
+  area.htmlFor = button.id;
+  area.title = button.title;
+  area.style.left = left / 2112 * 100 + '%';
+  area.style.top = top / 1070 * 100 + '%';
+  area.style.width = width / 2112 * 100 + '%';
+  area.style.height = height / 1070 * 100 + '%';
+  container.append(area);
+}
+function installHits() {
+  const points = window.guidePoints && window.guidePoints[style];
+  const areas = window.guideHitAreas;
+  const hits = el('hotspots'), sceneHits = el('scene-hotspots');
+  hits.replaceChildren();
+  sceneHits.replaceChildren();
+  if (!Array.isArray(points) || !areas) return;
+  points.forEach((point, i) => {
+    if (!sites[i] || !Array.isArray(point) || point.length < 2 || point.some(v => !Number.isFinite(v) || v < 0 || v > 1)) return;
+    const button = document.createElement('button');
+    button.id = 'station-' + (i + 1);
+    button.className = 'hit'; button.type = 'button'; button.title = String(i+1).padStart(2,'0') + ' ' + sites[i].name + ' · 地标小史';
+    button.setAttribute('aria-label',button.title); button.style.setProperty('--x',point[0]*100+'%'); button.style.setProperty('--y',point[1]*100+'%');
+    const label = areas.labels[i];
+    button.style.setProperty('--hit-width',label[2]/2112*100+'%');
+    button.style.setProperty('--hit-height',label[3]/1070*100+'%');
+    button.addEventListener('click',() => showStory(i,button)); hits.append(button);
+    if (areas.scenes[i]) {
+      linkMapArea(sceneHits,button,areas.scenes[i]);
+      linkMapArea(sceneHits,button,areas.aside[i]);
+    }
+  });
+}
+const mobileSiteImages = sites.map((site,i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mobile-site';
+  const image = document.createElement('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  const title = document.createElement('span');
+  title.textContent = site.name;
+  const familiar = document.createElement('small');
+  familiar.textContent = localNames[i];
+  button.append(image,title,familiar);
+  button.addEventListener('click',() => showStory(i,button));
+  el('mobile-sites').append(button);
+  return image;
+});
+function stageCenter() {
+  const rect = stage.getBoundingClientRect();
+  return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2};
+}
+function mapPointAt(screen) {
+  const rect = sheet.getBoundingClientRect();
+  return {x:(screen.x - rect.left) / rect.width, y:(screen.y - rect.top) / rect.height};
+}
+function setZoom(next, screen = stageCenter(), point = mapPointAt(screen)) {
+  if (sheet.hidden) return;
+  zoom = Math.min(zoomSteps.at(-1),Math.max(zoomSteps[0],next));
+  sheet.style.setProperty('--image-width',zoom * 100 + '%');
+  sheet.style.setProperty('--image-inset',Math.max(0,(1 - zoom) * 50) + '%');
+  // Keep the same point on the paper under the cursor or between the fingers.
+  const rect = sheet.getBoundingClientRect();
+  stage.scrollLeft += rect.left + point.x * rect.width - screen.x;
+  stage.scrollTop += rect.top + point.y * rect.height - screen.y;
+  stage.toggleAttribute('data-enlarged',zoom > 1);
+  el('zoom-value').textContent = Math.round(zoom * 100) + '%';
+  el('zoom-out').disabled = zoom <= zoomSteps[0];
+  el('zoom-in').disabled = zoom >= zoomSteps.at(-1);
+  el('hint').textContent = zoom > 1 ? '拖动地图，点地标读村史。' : '滚轮或双指缩放，点地标读村史。';
+}
+function stepZoom(direction) {
+  const next = direction > 0 ? zoomSteps.find(s => s > zoom + 0.001) : zoomSteps.findLast(s => s < zoom - 0.001);
+  if (next !== undefined) setZoom(next);
+}
+function choose(key) {
+  if (!modes[key]) return;
+  style = key;
+  const item = modes[key];
+  for (const tab of editions) tab.setAttribute('aria-pressed',String(tab.dataset.style===key));
+  el('original').href = item.file; el('save').href = item.file; el('save').download = item.file;
+  el('error').hidden = true; sheet.hidden = false;
+  picture.alt = item.title+'版青山村漫游图，标示六处地标与各站看点。';
+  if (picture.getAttribute('src')!==item.file) picture.src = item.file;
+  mobileSiteImages.forEach((image,i) => { image.src = portraitURL(i); });
+  installHits();
+  el('announcement').textContent = '当前为'+item.title+'版';
+}
+function imageReady() {
+  el('error').hidden=true; sheet.hidden=false;
+}
+function imageMissing() {
+  el('error').hidden=false; sheet.hidden=true;
+}
+picture.addEventListener('load',imageReady);
+picture.addEventListener('error',imageMissing);
+// Local file origins cannot read image bytes for a scripted download in some browsers.
+if (location.protocol==='file:') {
+  el('save').addEventListener('click',event => {
+    event.preventDefault();
+    el('save-preview').src = modes[style].file;
+    el('saving').showModal();
+    el('close-save').focus();
+  });
+}
+el('close-save').addEventListener('click',() => el('saving').close());
+el('saving').addEventListener('close',() => el('save').focus({preventScroll:true}));
+for (const tab of editions) tab.addEventListener('click',() => choose(tab.dataset.style));
+editions.forEach((tab,i) => tab.addEventListener('keydown',event => {
+  if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  event.preventDefault(); const j = (i+(event.key==='ArrowLeft'?-1:1)+editions.length)%editions.length;
+  choose(editions[j].dataset.style); editions[j].focus();
+}));
+el('zoom-in').addEventListener('click',() => stepZoom(1));
+el('zoom-out').addEventListener('click',() => stepZoom(-1));
+el('zoom-fit').addEventListener('click',() => setZoom(1));
+stage.addEventListener('wheel',event => {
+  if (!event.deltaY || sheet.hidden) return;
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
+  const distance = Math.max(-300,Math.min(300,event.deltaY * unit));
+  setZoom(zoom * Math.exp(-distance * (event.ctrlKey ? 0.009 : 0.0025)),{x:event.clientX,y:event.clientY});
+},{passive:false});
+stage.addEventListener('keydown',event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (['+','=','-','0'].includes(event.key)) {
+    event.preventDefault();
+    if (event.key === '0') setZoom(1);
+    else stepZoom(event.key === '-' ? -1 : 1);
+    return;
+  }
+  const offsets = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if (zoom <= 1 || !offsets[event.key]) return;
+  event.preventDefault();
+  const [dx,dy] = offsets[event.key];
+  stage.scrollBy(dx * stage.clientWidth / 6,dy * stage.clientHeight / 6);
+});
+picture.addEventListener('dblclick',event => {
+  setZoom(zoom < 2 ? 2 : 1,{x:event.clientX,y:event.clientY});
+});
+sites.forEach((site,i) => { const option=document.createElement('option'); option.value=String(i); option.textContent=String(i+1).padStart(2,'0')+' '+site.name; el('chooser').add(option); });
+el('chooser').addEventListener('change',event => {
+  if (event.target.value==='') return;
+  const index=Number(event.target.value); event.target.value=''; showStory(index,event.target);
+});
+el('close').addEventListener('click',() => note.close());
+note.addEventListener('click',event => {
+  if(event.target!==note) return;
+  const r=note.getBoundingClientRect();
+  if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) note.close();
+});
+note.addEventListener('close',() => { if(returnFocus && returnFocus.isConnected) returnFocus.focus({preventScroll:true}); });
+// Mouse panning keeps ordinary clicks available until the pointer has actually moved.
+let drag = null;
+function startDrag(x,y) {
+  return {x,y,left:stage.scrollLeft,top:stage.scrollTop,active:false};
+}
+function moveDrag(x,y) {
+  if (!drag || zoom <= 1) return;
+  const dx = x-drag.x, dy = y-drag.y;
+  if (!drag.active && Math.hypot(dx,dy)<5) return;
+  drag.active = true;
+  ignoreClick = true;
+  stage.dataset.dragging = '';
+  stage.scrollLeft = drag.left - dx;
+  stage.scrollTop = drag.top - dy;
+}
+function endDrag() {
+  drag = null;
+  stage.removeAttribute('data-dragging');
+}
+stage.addEventListener('pointerdown',event => {
+  if (event.pointerType === 'touch' || event.button !== 0) return;
+  ignoreClick = false;
+  if (zoom > 1) drag = {...startDrag(event.clientX,event.clientY),id:event.pointerId};
+});
+window.addEventListener('pointermove',event => {
+  if (drag?.id !== event.pointerId) return;
+  moveDrag(event.clientX,event.clientY);
+  if (drag.active && !stage.hasPointerCapture(event.pointerId)) stage.setPointerCapture(event.pointerId);
+});
+for (const type of ['pointerup','pointercancel']) window.addEventListener(type,event => {
+  if (drag?.id === event.pointerId) endDrag();
+});
+let pinch = null;
+function mapTouches(event) {
+  return Array.from(event.touches).filter(touch => stage.contains(touch.target));
+}
+function touchPair(touches) {
+  const [a,b] = touches;
+  return {center:{x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2}, distance:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)};
+}
+stage.addEventListener('touchstart',event => {
+  const fingers = mapTouches(event);
+  if (fingers.length === 1) {
+    ignoreClick = false;
+    drag = startDrag(fingers[0].clientX,fingers[0].clientY);
+  } else if (fingers.length === 2) {
+    // Touches can start on different map labels; use the whole gesture on the map.
+    const pair = touchPair(fingers);
+    pinch = {point:mapPointAt(pair.center),distance:Math.max(1,pair.distance),scale:zoom};
+    endDrag();
+    ignoreClick = true;
+    if (event.cancelable) event.preventDefault();
+  }
+},{passive:false});
+stage.addEventListener('touchmove',event => {
+  const fingers = mapTouches(event);
+  if (pinch && fingers.length >= 2) {
+    if (event.cancelable) event.preventDefault();
+    const pair = touchPair(fingers);
+    setZoom(pinch.scale * pair.distance / pinch.distance,pair.center,pinch.point);
+  } else if (fingers.length === 1 && zoom > 1) {
+    moveDrag(fingers[0].clientX,fingers[0].clientY);
+    if (drag?.active && event.cancelable) event.preventDefault();
+  }
+},{passive:false});
+function finishTouch(event) {
+  pinch = null;
+  endDrag();
+  const fingers = mapTouches(event);
+  if (fingers.length === 1) drag = startDrag(fingers[0].clientX,fingers[0].clientY);
+}
+stage.addEventListener('touchend',finishTouch);
+stage.addEventListener('touchcancel',finishTouch);
+window.addEventListener('blur',() => { pinch = null; endDrag(); });
+stage.addEventListener('click',event => {
+  if (ignoreClick && event.detail > 0) { event.preventDefault(); event.stopPropagation(); }
+},true);
+choose('ink');
+if(picture.complete) picture.naturalWidth ? imageReady() : imageMissing();
+</script>
+</body>
+</html>
