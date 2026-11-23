@@ -156,6 +156,16 @@ mkdir -p build
 godot --headless --path game --export-pack Web ../build/upstream.pck
 ```
 
+## 青山村交互导览
+
+导览演示位于 [demos/qingshan-guide/](demos/qingshan-guide/)，可切换水墨、彩铅手绘和青绿山水三版地图，缩放全图并点选六处地标阅读村史。演示可用静态 HTTP 服务运行，目录内附地标图鉴、素材 ZIP、地理数据与三款 GLB 游戏卷轴。
+
+```sh
+python3 -m http.server 8081 --bind 127.0.0.1 --directory demos
+```
+
+[本机预览](http://127.0.0.1:8081/qingshan-guide/) · [公网演示](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](demos/qingshan-guide/制图说明.md)
+
 ## 后续 Web 导出
 
 在 Godot 的“编辑器 → 管理导出模板”中安装与引擎相同版本的模板，然后在“项目 → 导出”中选择已配置的 Web 预设。预设采用 Compatibility 和单线程模式。命令行导出如下。

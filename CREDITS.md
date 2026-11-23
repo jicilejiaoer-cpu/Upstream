@@ -32,6 +32,10 @@
 </details>
 
 
+## 青山村交互导览
+
+导览的三款山水底图和地标小像由项目使用 ImageGen 绘制。SRTM 高程由美国地质调查局提供，经 Mapzen Terrain Tiles 分发。GeoJSON 中的游线和地图中相应的地理要素参考 OpenStreetMap。外部实景照片与文字史料按地标附来源链接。[制图说明与逐项参考](demos/qingshan-guide/制图说明.md) · [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [© OpenStreetMap 贡献者，ODbL](https://www.openstreetmap.org/copyright)
+
 ## 青山村三维走访
 
 龙坞水库入场参考了 Sac 的深圳 APEC 演示中的树岛、弧形岸线、滨水建筑构图与航拍。项目在青山村地形上艺术化拓宽了游戏库湾，用 GDScript 原创建模了临水展馆、折带雕塑、阶梯看台和木栈桥。展馆和广场属于游戏场景设计。[小红书《Fable 5.2重现深圳APEC核心区》](https://xhslink.cn/o/3RhpIfwLFqB)
