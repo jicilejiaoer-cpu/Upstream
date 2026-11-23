@@ -17,6 +17,9 @@ var prologue: Dictionary = {}
 var teaser: Dictionary = {}
 var story: Dictionary = {}
 var ui: Dictionary = {}
+var chapter_map: Dictionary = {}
+var chapter_atlas: Dictionary = {}
+var map_tasks: Dictionary = {}
 var errors: PackedStringArray = []
 
 
@@ -30,6 +33,46 @@ func load_all() -> void:
 	load_prologue()
 	load_story()
 	load_ui()
+	load_chapter_map()
+
+
+func load_chapter_map() -> void:
+	chapter_map.clear()
+	chapter_atlas.clear()
+	map_tasks.clear()
+	var data: Variant = _parse_json("res://data/chapter_map.json")
+	if not data is Dictionary or not data.get("copy") is Dictionary or not data.get("pins") is Array or not data.get("nodes") is Array:
+		errors.append("chapter_map: expected copy, pins and nodes")
+		return
+	var atlas: Variant = _parse_json(data.get("atlas", ""))
+	if not atlas is Dictionary or not atlas.get("editions") is Array or not atlas.get("landmarks") is Array:
+		errors.append("chapter_atlas: missing editions or landmarks")
+		return
+	chapter_atlas = atlas
+	for pin in data["pins"] + data["nodes"]:
+		if not pin is Dictionary or not pin.get("id") is String:
+			errors.append("chapter_map: missing point ID")
+			return
+		for key in ["anchor", "label"]:
+			var uv: Variant = pin.get(key)
+			if not uv is Array or uv.size() != 2 or not (uv[0] is float or uv[0] is int) or not (uv[1] is float or uv[1] is int):
+				errors.append("chapter_map.%s: expected two coordinates" % key)
+				return
+			if not Rect2(0, 0, 1, 1).has_point(Vector2(uv[0], uv[1])):
+				errors.append("chapter_map.%s: point outside artwork" % key)
+				return
+	for pin in data["pins"]:
+		var id: String = pin["id"]
+		var task: Variant = _parse_json("res://data/map_%s.json" % id)
+		if not task is Dictionary or task.get("id") != id or map_tasks.has(id):
+			errors.append("chapter_map: invalid or repeated task %s" % id)
+			return
+		for key in ["pin", "place", "name", "brief", "result", "art"]:
+			if str(task.get(key, "")).strip_edges().is_empty():
+				errors.append("map_%s: missing %s" % [id, key])
+				return
+		map_tasks[id] = task
+	chapter_map = data
 
 
 func load_households(path: String = "res://data/households.json") -> void:

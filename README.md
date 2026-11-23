@@ -39,15 +39,24 @@ git pull --ff-only
 
 ## 三人协作建议
 
-规格提供了分层和 T01—T16，但尚未指定三位成员。以下按 A、B、C 划分目录与任务，队伍认领时填入姓名即可。
+第一章二维主地图固定使用青山村旅行图集的三张原版 PNG，默认水墨。每个任务在进场时读取 `GameStore.read_map_task(id)`，办妥时用 `submit_map_task(id, op)` 结算。GameStore 保存后，地图依次播放水纹、灯火、筹码与节点反馈。三人以同一份契约实现读数、写入与回访。[地图与任务接口 v1](docs/map-task-api.md) · [原版旅行图集](https://zhaozhaoyue.top/qingshan/chatgpt/)
 
-| 成员 | 主要目录 | 任务 | 基座完成后从这里开始 |
+按 F5 在标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。A 认领「烟火 · 公告栏」，B 认领「水质 · 茶棚」，C 认领「资金 · 王家」并完成樟树立契和开春。三人分别交付从进入、操作、结算到回访的完整任务。地图、养成栏、存档和单点演练场已接好。[分工总览](docs/map-collaboration.md) · [框架接入](docs/map-integration.md)
+
+三人按同一份开发手册建场景、独立试跑和验收，各自的现场细节见个人清单。[第一章并行开发手册](docs/map-development.md) · [A · 老陈账桌](docs/tasks/chen_accounts.md) · [B · 库岸取样](docs/tasks/reservoir_sample.md) · [C · 王家立契](docs/tasks/fund_charter.md)
+
+团队自制的 UI 图标放 `game/assets/chapter_map/icons/`，公用场景底图放 `game/assets/chapter_map/scenes/`，画风参考放 `docs/images/第一章风格基准/`。[素材名与放置位置](docs/map-art-direction.md) · [基准提示词](docs/art-prompts.md)
+
+<details>
+<summary>基座阶段的目录分工、T01—T16 与分支示例</summary>
+
+| 成员 | 主要目录 | 任务 | 最初对应的基座任务 |
 | --- | --- | --- | --- |
 | A · 规则与集成 | `game/src/sim/`、`game/src/store/`、`game/src/main.gd`、`tools/` 中的平衡脚本 | T02、T03、T04、T06，协调 T16 | T02 模拟核心与规则测试 |
-| B · 场景与声音 | `game/scenes/world/`、`game/src/world/`、`game/src/audio/`、`game/assets/` | T07、T08、T09、T11、T12、T15，配合 T16 | T07 场景契约与占位场景 |
-| C · 内容与界面 | `game/scenes/ui/`、`game/src/ui/`、`game/src/story/`、`game/src/content/`、`game/data/`、`content/source/` | T05、T10、T13、T14，配合 T16 | T05 内容加载和剧情接入 |
+| B · 场景与声音 | `game/scenes/world/`、`game/src/world/`、`game/src/audio/`、`game/assets/`、青山地图生成脚本与地图数据 | T07、T08、T09、T11、T12、T15，配合 T16 | T07 场景契约与占位场景 |
+| C · 内容与界面 | `game/scenes/ui/`、`game/src/ui/`、`game/src/story/`、`game/src/content/`、`game/data/` 中的内容表、`content/source/` | T05、T10、T13、T14，配合 T16 | T05 内容加载和剧情接入 |
 
-A 的 T02、B 的 T07、C 的 T05 可以同时开始。后续衔接按规格中的前置关系推进，T06 依赖 T03 和 T05，T09 依赖 T06 和 T08，T10 依赖 T06 和 T05。
+基座阶段的 T02、T07、T05 可以并行。扩展这些模块时沿用规格中的前置关系，T06 依赖 T03 和 T05，T09 依赖 T06 和 T08，T10 依赖 T06 和 T05。
 
 `main.tscn` 负责组合独立的 `world/valley.tscn` 与 `ui/ui_root.tscn`。B 和 C 分别修改自己的场景文件，新增场景后由集成人接入主场景。修改 `project.godot`、Autoload、公共接口或导出预设时，在对应提交说明中标明对其他模块的影响。
 
@@ -65,6 +74,8 @@ git push -u origin codex/t02-sim-core
 ```
 
 新任务从最新的 `main` 建分支。通过 Pull Request 合并任务，提交说明包含任务编号、验证结果和涉及的公共接口。二进制美术文件由负责该资产的成员维护，可以把复杂场景拆成独立子场景后集成。
+
+</details>
 
 ## 目录与模块入口
 

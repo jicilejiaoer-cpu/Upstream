@@ -12,6 +12,7 @@ const Selectors = preload("res://src/sim/selectors.gd")
 const Endings = preload("res://src/sim/endings.gd")
 const Roundtable = preload("res://src/sim/roundtable.gd")
 const MarketDay = preload("res://src/sim/market_day.gd")
+const ChapterMap = preload("res://src/sim/chapter_map.gd")
 
 
 static func initial_state(seed_value: int) -> Dictionary:
@@ -49,8 +50,12 @@ static func step(state: Dictionary, action: Dictionary, rng: Rng = null, cards_c
 	var offer_result: Variant = null
 	var report: Variant = null
 	var result_action: Variant = null
+	var map_events: Array[Dictionary] = []
 
 	match action_type:
+		"mapTask":
+			map_events = ChapterMap.settle(next, String(action.get("id", "")), String(action.get("op", "")))
+			result_action = not map_events.is_empty()
 		"knock":
 			var k_id: String = String(action.get("id", ""))
 			if next["households"].has(k_id) and int(next["walkLeft"]) > 0:
@@ -125,6 +130,8 @@ static func step(state: Dictionary, action: Dictionary, rng: Rng = null, cards_c
 
 	next["rngState"] = use_rng.state
 	var result: Dictionary = {"state": next}
+	if not map_events.is_empty():
+		result["mapEvents"] = map_events
 	if result_action != null:
 		result["applied"] = result_action
 	if offer_result != null:

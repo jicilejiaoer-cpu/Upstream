@@ -10,12 +10,15 @@ const Progress = preload("res://src/sim/progress.gd")
 const Roundtable = preload("res://src/sim/roundtable.gd")
 const MarketScenario = preload("res://src/sim/market_scenario.gd")
 const MarketDay = preload("res://src/sim/market_day.gd")
+const ChapterMap = preload("res://src/sim/chapter_map.gd")
 
 const SAVE_PATH := "user://upstream_save.json"
 const META_PATH := "user://upstream_meta.json"
 
 signal phase_changed(phase: Phase)
 signal state_changed(sim: Dictionary)
+signal map_feedback_available
+signal map_checkpoint_loaded
 signal world_view_changed(view: Dictionary)
 signal offer_resolved(result: Dictionary)
 signal round_settled(report: Dictionary)
@@ -45,6 +48,10 @@ var prologue_completed: bool = false
 var debug_override: Dictionary = {}
 var content := ContentCatalog.new()
 var save_path := SAVE_PATH
+var map_save_path := "user://upstream_chapter_map.json"
+var _map_slot := ""
+var _map_presented: Dictionary = {}
+var _map_feedback: Array[Dictionary] = []
 var meta_path := META_PATH
 var _resume_phase := Phase.ROUND_INTRO
 var _demo := false
@@ -95,6 +102,9 @@ func unlock_audio() -> void:
 
 
 func dispatch(action: Dictionary) -> Dictionary:
+	if action.get("type") == "mapTask":
+		var accepted := submit_map_task(String(action.get("id", "")), String(action.get("op", "")))
+		return {"state": sim, "applied": accepted}
 	var old_rank := int(Progress.record(sim)["rank"])
 	var result := SimStep.step(sim, action, null, content.cards)
 	sim = result["state"]
@@ -480,27 +490,104 @@ func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
 
+func begin_chapter_map() -> void:
+	var state := ChapterMap.initial_state()
+	if FileAccess.file_exists(map_save_path):
+		var payload: Variant = JSON.parse_string(FileAccess.get_file_as_string(map_save_path))
+		if payload is Dictionary and payload.get("version") == 1 and payload.get("map") is Dictionary:
+			state = ChapterMap.restore(payload["map"])
+	var replaced: bool = _map_slot != map_save_path or sim.get("chapterMap", {}) != state
+	if replaced:
+		_map_feedback.clear()
+		_map_presented = state.duplicate(true)
+		_map_slot = map_save_path
+	sim["chapterMap"] = state
+	state_changed.emit(sim)
+	if replaced:
+		map_checkpoint_loaded.emit()
+
+
+func read_map_task(id: String) -> Dictionary:
+	if not ChapterMap.RULES.has(id) and not ChapterMap.Growth.LEVELS.has(id):
+		return {}
+	if _map_slot != map_save_path or not sim.has("chapterMap"):
+		begin_chapter_map()
+	var snapshot := chapter_map_snapshot()
+	return {"state": snapshot, "record": snapshot["tasks"].get(id, {}),
+		"available": ChapterMap.available(snapshot, id)}
+
+
+func chapter_map_snapshot() -> Dictionary:
+	if not sim.has("chapterMap"):
+		return ChapterMap.initial_state()
+	return sim["chapterMap"].duplicate(true)
+
+
+func submit_map_task(id: String, op: String) -> bool:
+	if _map_slot != map_save_path or not sim.has("chapterMap"):
+		begin_chapter_map()
+	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op})
+	if not result.get("applied", false):
+		return false
+	var next: Dictionary = result["state"]
+	if not _write_checkpoint(map_save_path, {"version": 1, "map": next["chapterMap"]}):
+		return false
+	if _map_feedback.is_empty():
+		_map_presented = chapter_map_snapshot()
+	var events: Array = result["mapEvents"]
+	for i in events.size():
+		var event: Dictionary = events[i]
+		event.merge({"revision": next["chapterMap"]["revision"], "index": i, "op": op, "last": i == events.size() - 1})
+		_map_feedback.append(event)
+	sim = next
+	state_changed.emit(sim)
+	map_feedback_available.emit()
+	return true
+
+
+func map_display_snapshot() -> Dictionary:
+	return chapter_map_snapshot() if _map_feedback.is_empty() else _map_presented.duplicate(true)
+
+
+func next_map_feedback() -> Dictionary:
+	return {} if _map_feedback.is_empty() else _map_feedback.front().duplicate(true)
+
+
+func acknowledge_map_feedback(revision: int, index: int) -> bool:
+	if _map_feedback.is_empty():
+		return false
+	var head: Dictionary = _map_feedback.front()
+	if head["revision"] != revision or head["index"] != index:
+		return false
+	ChapterMap.Settlement.project(_map_presented, head)
+	if head["last"]:
+		_map_presented["revision"] = revision
+	_map_feedback.pop_front()
+	return true
+
+
 func save_game(checkpoint: Phase = Phase.ROUND_INTRO) -> void:
 	if _demo:
 		return
-	var temp_path := "%s.%d.tmp" % [save_path, OS.get_process_id()]
+	_write_checkpoint(save_path, {"version": 2, "checkpoint": Phase.keys()[checkpoint], "sim": sim})
+
+
+func _write_checkpoint(path: String, payload: Dictionary) -> bool:
+	var temp_path := "%s.%d.tmp" % [path, OS.get_process_id()]
 	var f := FileAccess.open(temp_path, FileAccess.WRITE)
 	if f == null:
-		return
-	var payload := {
-		"version": 2,
-		"checkpoint": Phase.keys()[checkpoint],
-		"sim": sim,
-	}
+		push_error("Could not open checkpoint: " + error_string(FileAccess.get_open_error()))
+		return false
 	f.store_string(JSON.stringify(payload, "", true, true))
 	f.flush()
 	var error := f.get_error()
 	f.close()
 	if error == OK:
-		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(save_path))
+		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(path))
 	if error != OK:
 		push_error("Could not write checkpoint: " + error_string(error))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+	return error == OK
 
 
 func load_game() -> bool:
