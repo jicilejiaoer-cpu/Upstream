@@ -1,0 +1,33 @@
+{
+  "atlas": "res://data/chapter_atlas.json",
+  "pins": [
+    {"id":"chen_accounts", "anchor":[0.1870,0.6636], "label":[0.1950,0.7754]},
+    {"id":"reservoir_sample", "anchor":[0.5623,0.4645], "label":[0.6200,0.5570]},
+    {"id":"fund_charter", "anchor":[0.3490,0.4530], "label":[0.3378,0.3921]}
+  ],
+  "nodes": [
+    {"id":"bamboo","name":"水源竹林","place":"老陈的竹坡","brief":"用林地保底补偿和人工除草守住上游水源。","anchor":[0.288,0.310],"label":[0.224,0.266]},
+    {"id":"school","name":"青山自然学校","place":"废弃小学","brief":"将旧校舍改造成自然学校，让来访者了解水源地。","anchor":[0.4242,0.6776],"label":[0.462,0.747]},
+    {"id":"workshop","name":"山间工坊","place":"阿萍的工坊","brief":"让本地竹编有订单，手艺人能留在山里。","anchor":[0.326,0.529],"label":[0.235,0.489]},
+    {"id":"tea_house","name":"溪畔茶宿","place":"阿芬的茶宿","brief":"以清洁溪水接待来客，约定使用可重复利用的器具。","anchor":[0.500,0.523],"label":[0.603,0.478]}
+  ],
+  "copy": {
+    "chapter":"蹲身算账 · 立契启基", "spring":"春季 · 惊蛰", "preview":"春季预览",
+    "water":"水质澄澈度", "hearth":"山村烟火气", "fund":"善水基金", "seal":"底线印",
+    "waterNames":["浊水","微清","澄碧","镜明"], "waterClasses":["Ⅳ 类","Ⅲ 类","Ⅱ 类","Ⅰ 类"],
+    "hearthNames":["冷灶","暖灯","喧市","归乡"], "unvisited":"待走访",
+    "fundPending":"待立契", "pieces":"%d 枚", "seals":"%d 次", "score":"%d / 100", "changing":"%s → %s",
+    "waterDetail":"在同一点位复测，追踪上游竹林对库水的影响。","hearthDetail":"看竹农的生计能否安稳，也看村里能不能留住人。",
+    "fundDetail":"立契时有 6 枚青瓷筹码，春季可用于投资村落节点。", "sealDetail":"立契后保有 2 次生态否决机会。",
+    "nextTier":"下一阶　%d 分", "topTier":"已达最高阶", "firstRecord":"算清老陈家的账后记录首次数值。",
+    "back":"返回标题", "close":"回到地图", "viewSpring":"预览春季", "viewChapter":"本章走访",
+    "taskSheet":"走访手记", "stationSheet":"春季节点", "purpose":"这次要办的事", "result":"带走的结果",
+    "available":"可走访", "active":"走访中", "complete":"已办妥", "review":"回看",
+    "briefOnly":"任务说明 · 现场交互待接入", "enter":"进入现场", "again":"回访现场",
+    "buildReady":"达到首级条件", "needWater":"澄澈度达到 %d 开放", "needHearth":"烟火气达到 %d 开放",
+    "invest":"投入 %d 枚", "levelCost":"第 %d 级　·　投入 %d 枚", "nodeYield":"澄澈度 +%d　烟火气 +%d　节点每季反哺 %d 枚", "built":"已建成　%d 级", "eligible":"达到投资条件", "insufficient":"筹码不足，还需要 %d 枚", "projection":"春季节点预览", "funded":"基金已成立",
+    "previewHint":"预览使用开春初值，返回后继续本局走访。", "visits":"走访手记　%d / %d", "springNodes":"四处村落节点",
+    "toSpring":"春季地图", "rebate":"下季反哺 +%d",
+    "atlasTitle":"青山村旅行图集", "fullMap":"全图", "landmark":"沿途地标", "zoomOut":"缩小", "zoomIn":"放大", "atlasEdition":"地图画风", "zoomPercent":"%d%%", "markOpen":"！", "markDone":"✓", "markLocked":"·", "beadFull":"● ", "beadEmpty":"○ "
+  }
+}

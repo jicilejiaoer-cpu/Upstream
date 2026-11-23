@@ -11,6 +11,10 @@
 
 人物与信物草稿取自用户提供的 Gemini 润色设计稿，原文见 `docs/design-content.md`。人物为虚构设定，外部报道链接尚需按规格核对后进入正式真实档案。
 
+## 第一章二维主地图
+
+第一章二维主地图使用用户指定的《青山村 · 旅行图集》。水墨、彩铅手绘和青绿山水三张 4224 × 2140 PNG 按原文件保存，原图保有制图署名。地标标签、建筑和右栏热区来自同版 `map-points.js`。原站制图说明记录了美国地质调查局 SRTM 地形与 OpenStreetMap 数据来源。任务和养成反馈由游戏另层绘制。[原站](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](https://zhaozhaoyue.top/qingshan/chatgpt/制图说明.md) · [本地文件名与校验值](game/data/chapter_atlas.json)
+
 ## 溪口赶集
 
 溪口岔路和四类来客是本项目使用内置 ImageGen 创作的游戏插画。Godot 将人物的正面、背面姿态放入现场，绘制行走、落叶、白鹭和水纹。收摊锣声由项目的 GDScript 音源合成。

@@ -158,6 +158,13 @@ func handle_confirm() -> bool:
 
 func _build_extra_title_buttons() -> void:
 	var entry_row: HBoxContainer = $Title/TitleBox/Entry
+	var map_button := Button.new()
+	map_button.name = "ChapterMap"
+	map_button.theme_type_variation = &"PaperButton"
+	map_button.text = _copy["chapterMap"]
+	map_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	map_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/ui/chapter_map.tscn"))
+	entry_row.add_child(map_button)
 	demo_button = Button.new()
 	demo_button.theme_type_variation = &"PaperButton"
 	demo_button.text = _copy["demo"]
