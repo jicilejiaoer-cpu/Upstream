@@ -102,6 +102,8 @@ static func spring_preview() -> Dictionary:
 	apply(sim, "chen_accounts", "work_note")
 	apply(sim, "fund_charter", "pledge")
 	apply(sim, "fund_charter", "seal")
+	# Startup donation is registered in Task 4; the read-only spring example still starts with 6 sample tokens.
+	sim["chapterMap"]["tokens"] = 6
 	return sim["chapterMap"]
 
 

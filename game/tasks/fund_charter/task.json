@@ -1,9 +1,14 @@
 {
   "id": "fund_charter",
+  "scene": "fund_charter.tscn",
   "rules": "rules.gd",
   "requires": {"seal": ["chen_accounts"]},
   "fixtures": {
-    "partial": {"tasks": {"fund_charter": {"pledged": true}}},
+    "partial": {
+      "tasks": {
+        "fund_charter": {"pledged": true}
+      }
+    },
     "ready": {
       "warmth": 35,
       "tasks": {
@@ -11,20 +16,44 @@
         "chen_accounts": {"compensation": true, "work_note": true, "done": true}
       }
     },
+    "funded_ready": {
+      "warmth": 35,
+      "tokens": 33,
+      "tasks": {
+        "fund_charter": {"pledged": true},
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true}
+      }
+    },
     "done": {
-      "warmth": 35, "tokens": 6, "vetoes": 2, "spring": true,
+      "warmth": 35,
+      "tokens": 0,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "fund_charter": {"pledged": true, "done": true},
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true}
+      }
+    },
+    "done_funded": {
+      "warmth": 35,
+      "tokens": 33,
+      "vetoes": 2,
+      "spring": true,
       "tasks": {
         "fund_charter": {"pledged": true, "done": true},
         "chen_accounts": {"compensation": true, "work_note": true, "done": true}
       }
     }
   },
-  "pin": "资金 · 王家",
+  "pin": "走访 · 王家",
   "place": "竹坡下 · 王家",
-  "name": "让第一份约定兑现",
-  "brief": "在王家摊开首户的账，留下试点意向。老陈确认生计后，到村口老樟树下和各方一起立契。",
-  "result": "善水基金成立，6 枚青瓷筹码到账，春季沙盘开放。",
+  "name": "托付第一片竹林",
+  "brief": "在王家旧屋摊开竹林账册，留下试点意向。老陈确认保底与工钱后，到村口老樟树下签下竹林经营权委托契。",
+  "result": "王家带头签约，竹林纳入护水管理；委托契作为第四项善水基金查账凭据，签约前后资金余额不变。",
   "track": "tokens",
   "art": "wang",
-  "advice": {"untilDone": "chen_accounts", "text": "王家的意向可先记下。老陈确认两笔账后，可到樟树下正式立契。"}
+  "advice": {
+    "untilDone": "chen_accounts",
+    "text": "王家的试点意向可先记下。回公告栏确认老陈的保底补偿和除草工钱后，再到樟树下签下竹林委托契。"
+  }
 }

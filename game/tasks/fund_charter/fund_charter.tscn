@@ -1,0 +1,410 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tasks/fund_charter/fund_charter.gd" id="1_script"]
+[ext_resource type="Theme" path="res://tasks/fund_charter/fund_charter_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wang_house_desk.glb" id="3_wang_desk"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/bamboo_ledger.glb" id="4_ledger"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wooden_abacus.glb" id="5_abacus"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/pledge_slip.glb" id="6_pledge"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/brush_and_tea.glb" id="7_tea"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/camphor_table.glb" id="8_camphor_table"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/charter_scroll.glb" id="9_charter"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/cinnabar_inkpad.glb" id="10_inkpad"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/charter_seal.glb" id="11_seal"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wang_journal.glb" id="12_journal"]
+[ext_resource type="AudioStream" path="res://assets/field_desk/sound/winter_bamboo.wav" id="13_ambience"]
+[ext_resource type="AudioStream" path="res://assets/field_desk/sound/turn_sheet.wav" id="14_turn"]
+[ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/abacus_clack.wav" id="15_abacus"]
+[ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/brush_sign.wav" id="16_brush"]
+[ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_charge.wav" id="17_charge"]
+[ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_stamp.wav" id="18_stamp"]
+[ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_release_cancel.wav" id="19_cancel"]
+
+[sub_resource type="Environment" id="Env_qingshan"]
+background_mode = 1
+background_color = Color(0.16, 0.13, 0.10, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.88, 0.90, 0.94, 1)
+ambient_light_energy = 0.38
+reflected_light_source = 1
+tonemap_mode = 0
+
+[sub_resource type="StyleBoxFlat" id="HoldBg"]
+bg_color = Color(0.79, 0.74, 0.63, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.45, 0.34, 0.8)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="HoldFill"]
+bg_color = Color(0.64, 0.21, 0.15, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[node name="FundCharter" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_qingshan")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.56, 0.828, 0, -0.828, 0.56, 0.12, 3.62, 2.38)
+current = true
+fov = 38.0
+near = 0.1
+far = 40.0
+
+[node name="WangHouse" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="WangKeyLight" type="DirectionalLight3D" parent="WangHouse"]
+transform = Transform3D(0.82, -0.42, 0.39, 0, 0.68, 0.73, -0.57, -0.60, 0.56, -2.5, 4.2, 1.8)
+light_color = Color(0.99, 0.96, 0.91, 1)
+light_energy = 0.56
+shadow_enabled = true
+shadow_opacity = 0.64
+shadow_bias = 0.015
+shadow_normal_bias = 0.10
+directional_shadow_mode = 0
+directional_shadow_max_distance = 28.0
+
+[node name="Desk" parent="WangHouse" instance=ExtResource("3_wang_desk")]
+
+[node name="BambooLedger" parent="WangHouse" instance=ExtResource("4_ledger")]
+unique_name_in_owner = true
+transform = Transform3D(0.998, 0, 0.052, 0, 1, 0, -0.052, 0, 0.998, -0.74, 0, -0.14)
+
+[node name="WoodenAbacus" parent="WangHouse" instance=ExtResource("5_abacus")]
+unique_name_in_owner = true
+transform = Transform3D(0.994, 0, -0.104, 0, 1, 0, 0.104, 0, 0.994, -0.96, 0, -1.46)
+
+[node name="PledgeSlip" parent="WangHouse" instance=ExtResource("6_pledge")]
+unique_name_in_owner = true
+transform = Transform3D(0.996, 0, -0.078, 0, 1, 0, 0.078, 0, 0.996, 1.38, 0, -0.02)
+
+[node name="BrushAndTea" parent="WangHouse" instance=ExtResource("7_tea")]
+unique_name_in_owner = true
+transform = Transform3D(0.97, 0, -0.242, 0, 1, 0, 0.242, 0, 0.97, 1.48, 0, -1.34)
+
+[node name="CamphorTree" type="Node3D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="CamphorSun" type="DirectionalLight3D" parent="CamphorTree"]
+transform = Transform3D(0.84, -0.38, 0.39, 0, 0.72, 0.69, -0.54, -0.58, 0.61, -2.4, 5.2, 2.2)
+light_color = Color(0.99, 0.965, 0.915, 1)
+light_energy = 0.58
+shadow_enabled = true
+shadow_opacity = 0.62
+shadow_bias = 0.015
+shadow_normal_bias = 0.10
+directional_shadow_mode = 0
+directional_shadow_max_distance = 28.0
+
+[node name="CamphorTable" parent="CamphorTree" instance=ExtResource("8_camphor_table")]
+
+[node name="CharterScroll" parent="CamphorTree" instance=ExtResource("9_charter")]
+unique_name_in_owner = true
+transform = Transform3D(0.9996, 0, 0.026, 0, 1, 0, -0.026, 0, 0.9996, -0.56, 0, -0.26)
+
+[node name="CinnabarInkpad" parent="CamphorTree" instance=ExtResource("10_inkpad")]
+unique_name_in_owner = true
+transform = Transform3D(0.978, 0, -0.208, 0, 1, 0, 0.208, 0, 0.978, 1.82, 0, 0.16)
+
+[node name="CharterSeal" parent="CamphorTree" instance=ExtResource("11_seal")]
+unique_name_in_owner = true
+transform = Transform3D(0.978, 0, 0.208, 0, 1, 0, -0.208, 0, 0.978, 1.82, 0.13, 0.16)
+
+[node name="WangJournal" parent="CamphorTree" instance=ExtResource("12_journal")]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(0.997, 0, -0.070, 0, 1, 0, 0.070, 0, 0.997, 2.02, 0.01, -0.44)
+
+[node name="Audio" type="Node" parent="."]
+
+[node name="Ambience" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("13_ambience")
+volume_db = -18.0
+
+[node name="SfxPaper" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("14_turn")
+volume_db = -6.0
+
+[node name="SfxAbacus" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("15_abacus")
+volume_db = -5.0
+
+[node name="SfxBrush" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("16_brush")
+volume_db = -5.0
+
+[node name="SfxCharge" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("17_charge")
+volume_db = -9.0
+
+[node name="SfxStamp" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("18_stamp")
+volume_db = -2.0
+
+[node name="SfxCancel" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("19_cancel")
+volume_db = -7.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Overlay" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="TopMargin" type="MarginContainer" parent="HUD/Overlay"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 70.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 4
+
+[node name="TopBar" type="PanelContainer" parent="HUD/Overlay/TopMargin"]
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Row" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "王家走访｜托付第一片竹林"
+
+[node name="StageTabs" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TabWang" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row/StageTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PaperTab"
+text = "王家旧屋"
+
+[node name="TabCamphor" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row/StageTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PaperTab"
+text = "村口老樟树"
+
+[node name="Spacer" type="Control" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Meters" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="WaterLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "水质 20 · Ⅳ 类"
+
+[node name="WarmthLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "烟火 待访"
+
+[node name="FundLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.22, 0.16, 1)
+theme_override_font_sizes/font_size = 14
+text = "资金余额 0 万"
+
+[node name="VetoesLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "否决印 0 次"
+
+[node name="Back" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "返回全景村图"
+
+[node name="BottomMargin" type="MarginContainer" parent="HUD/Overlay"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -142.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="BottomCard" type="PanelContainer" parent="HUD/Overlay/BottomMargin"]
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Columns" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="StoryCol" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="SpeakerRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Speaker" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol/SpeakerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.21, 0.15, 1)
+theme_override_font_sizes/font_size = 15
+text = "王家 · 王康云"
+
+[node name="JournalBadge" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol/SpeakerRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.36, 0.25, 1)
+theme_override_font_sizes/font_size = 14
+text = "手记留记：王家带头签约，竹林纳入护水管理"
+
+[node name="Dialogue" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = ""
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.38, 0.36, 0.29, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="ActionCol" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(310, 0)
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="WangActions" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CheckRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CheckIncome" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/CheckRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "① 核对竹林年收"
+
+[node name="CheckTerms" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/CheckRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "② 核对委托与补偿"
+
+[node name="PledgeRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PledgeButton" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/PledgeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SealButton"
+text = "在意向单留记"
+
+[node name="GoCamphor" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/PledgeRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "前往村口老樟树 →"
+
+[node name="CamphorActions" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SealHoldButton" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SealButton"
+text = "长按落印 · 生态底线印"
+
+[node name="HoldBar" type="ProgressBar" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_override_styles/background = SubResource("HoldBg")
+theme_override_styles/fill = SubResource("HoldFill")
+max_value = 1.0
+show_percentage = false
+
+[node name="PostSealRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BackWang" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/PostSealRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "← 回看王家旧账"
+
+[node name="FinishReturn" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/PostSealRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "返回全景村图"

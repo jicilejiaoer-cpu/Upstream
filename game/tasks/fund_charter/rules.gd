@@ -18,6 +18,5 @@ static func apply(tx: Settlement, op: String) -> void:
 		tx.mark("pledged")
 		return
 	tx.mark("done")
-	tx.set_progress("tokens", 6)
 	tx.set_progress("vetoes", 2)
 	tx.open_spring()

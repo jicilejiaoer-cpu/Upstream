@@ -200,7 +200,7 @@ func _check_visit(link: Node, journal: Node) -> void:
 	link.leave()
 	_check(closed == ["chen_accounts"] and link.active().is_empty(), "A hosted task asks its host to close it")
 	link.begin("fund_charter", {"home": ""})
-	_check(link.entry().available == ["seal"] and link.submit("seal") and link.snapshot().tokens == 6, "The held action opens once the other task is done")
+	_check(link.entry().available == ["seal"] and link.submit("seal") and link.snapshot().spring and link.snapshot().vetoes == 2 and link.snapshot().tokens == 0, "The held action opens once the other task is done without altering funds")
 	link.end()
 	while not link.next_feedback().is_empty():
 		link.acknowledge(link.next_feedback())
@@ -222,7 +222,13 @@ func _check_visit(link: Node, journal: Node) -> void:
 
 
 func _check_map(link: Node, store: Node, preferences: Node) -> void:
-	# Spring is open. An investment leaves four changes waiting for the map.
+	# Spring is open. Seed startup tokens (issued in Task 4) so investments queue four map changes.
+	var funded: Dictionary = store.chapter_map_snapshot()
+	funded["tokens"] = 6
+	var file := FileAccess.open(store.map_save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "map": funded}))
+	file.close()
+	store.begin_chapter_map()
 	_check(store.submit_map_task("bamboo", "level_1") and not link.next_feedback().is_empty(), "Changes queue while no map is open")
 	link.begin("old_walk", {"site": "lake", "home": HUB})
 	link.entry()
