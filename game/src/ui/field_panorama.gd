@@ -4,46 +4,57 @@ extends Control
 signal chosen(id: String)
 
 const SurveyLayout = preload("res://src/ui/field_survey_layout.gd")
-const DESK := "res://assets/field_desk/writing_desk.glb"
-const SURVEY_PRINT = preload("res://assets/field_desk/panorama/field_survey.webp")
-const PAPER_WIDTH := 8.33
+const Rules = preload("res://src/sim/chapter_map.gd")
+const LandmarkInk := preload("res://src/ui/field_atlas_landmark.gdshader")
+const Atlas = preload("res://src/ui/field_illustration.gd")
 const PAPER_HEIGHT := 6.13
+const Navigation := preload("res://src/ui/field_map_navigation.gd")
 
-@onready var _screen: SubViewportContainer = $Screen
-@onready var _viewport: SubViewport = $Screen/Viewport
-@onready var _camera: Camera3D = $Screen/Viewport/Stage/Camera
-@onready var _survey: Node3D = $Screen/Viewport/Stage/Survey
+@onready var _chart: Navigation = $ChartClip
+@onready var _ink: Control = $ChartClip/MapInk
+@onready var _illustration: Atlas = %FieldIllustration
+@onready var _screen: SubViewportContainer = $ChartClip/Screen
+@onready var _viewport: SubViewport = $ChartClip/Screen/Viewport
+@onready var _camera: Camera3D = $ChartClip/Screen/Viewport/Stage/Camera
+@onready var _survey: Node3D = $ChartClip/Screen/Viewport/Stage/Survey
 var _sites: Dictionary = {}
 var _tickets: Dictionary[String, MeshInstance3D] = {}
+var _colliders: Dictionary[String, CollisionShape3D] = {}
+var _hit_rects: Dictionary[String, Rect2] = {}
 var _focus: Dictionary[String, Button] = {}
-var _index: Dictionary[String, Button] = {}
 var _stamps: Dictionary[String, Label] = {}
 var _actions: Dictionary[String, Button] = {}
 var _copy: Dictionary
-var _compact := false
+var _shown_tokens := -1
+var _token_change := 0
 var _hover := ""
-var _pressed := ""
-var _touch := -1
-var _down := Vector2.ZERO
+var _previewing := false
+var map_zoom: float:
+	get: return _chart.zoom
 var _blank := StyleBoxEmpty.new()
 var _underline := StyleBoxFlat.new()
 
 
 func _ready() -> void:
 	_copy = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_panorama.json"))
-	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/old_sites.json"))
-	for site: Dictionary in atlas.sites:
-		_sites[site.id] = site
-	_actions = {"enter": %Enter, "journal": %Journal, "settings": %Settings, "close": %Close}
+	_sites = _illustration.atlas.sites
+	$Sheet.draw.connect(_draw_map_scale)
+	$ZoomBar.setup(_copy.zoom)
+	$ZoomBar.stepped.connect(_chart.zoom_by)
+	$ZoomBar.reset_requested.connect(_chart.reset)
+	_chart.view_changed.connect(_apply_view)
+	_chart.tapped.connect(_tap_chart)
+	_chart.pointed.connect(func(at: Vector2) -> void: _highlight(_pick(at)))
+	$Footer.build(_copy)
+	_actions = $Footer.actions
 	for id: String in _actions:
-		_actions[id].text = _copy[id]
 		_actions[id].pressed.connect(_choose.bind(id, _actions[id]))
 	_underline.bg_color = Color("aa583219")
 	_underline.border_color = Color("91442f")
 	_underline.border_width_bottom = 2
 	_build_survey()
 	resized.connect(_layout)
-	_viewport.size_changed.connect(_place_signs.call_deferred)
+	_viewport.size_changed.connect(_apply_view.call_deferred)
 	visibility_changed.connect(_refresh_visibility)
 	mouse_exited.connect(_highlight.bind(""))
 	_layout()
@@ -51,98 +62,134 @@ func _ready() -> void:
 
 
 func _build_survey() -> void:
-	# Retain only the artist-authored map, its seven curved slips, and their brass pins.
-	var source := (load(DESK) as PackedScene).instantiate()
-	var original := source.find_child("Survey", true, false)
-	for child in original.get_children():
-		var id := String(child.name)
-		if id == "FoldingMap" or id.begins_with("Ticket_") or id.begins_with("Pin "):
-			child.owner = null
-			original.remove_child(child)
-			_survey.add_child(child)
-	source.free()
-	var sheet := _survey.get_node("FoldingMap") as MeshInstance3D
-	var print_mat := StandardMaterial3D.new()
-	print_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	print_mat.albedo_texture = SURVEY_PRINT
-	sheet.material_override = print_mat
-	var shadow_mat := StandardMaterial3D.new()
-	shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shadow_mat.albedo_color = Color("52493666")
+	# Every ink print is a real horizontal 3D plane with its own picking area.
+	# Both generations of a landmark share the same geographic pin and route.
 	for id: String in _sites:
-		var slip := _survey.get_node("Ticket_" + id) as MeshInstance3D
-		_tickets[id] = slip
-		var bounds := slip.get_aabb()
-		var ink := slip.get_active_material(0).duplicate() as StandardMaterial3D
-		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		slip.material_override = ink
-		var shadow := MeshInstance3D.new()
-		shadow.mesh = slip.mesh
-		shadow.material_override = shadow_mat
-		shadow.position = slip.position + Vector3(0.013, -0.009, 0.02)
-		_survey.add_child(shadow)
+		var print := MeshInstance3D.new()
+		print.name = id
+		print.mesh = PlaneMesh.new()
+		var ink := ShaderMaterial.new()
+		ink.shader = LandmarkInk
+		var site: Dictionary = _sites[id]
+		var native_box := Vector2(site.width, 39)
+		for phase: String in ["old", "new"]:
+			var texture := load("res://assets/field_atlas/landmarks/%s_%s.webp" % [id, phase]) as Texture2D
+			var scale_to_box := minf(native_box.x / texture.get_width(), native_box.y / texture.get_height())
+			ink.set_shader_parameter(phase + "_print", texture)
+			ink.set_shader_parameter(phase + "_extent", texture.get_size() * scale_to_box / native_box)
+		print.material_override = ink
+		print.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_survey.add_child(print)
+		_tickets[id] = print
 		var area := Area3D.new()
+		area.name = "InkAndCaption"
 		area.set_meta(&"site", id)
-		var shape := BoxShape3D.new()
-		# Both the slip and the architectural drawing directly above it lead to the site.
-		shape.size = Vector3(maxf(bounds.size.x, 0.90), 0.07, bounds.size.z + 0.39)
 		var collision := CollisionShape3D.new()
-		collision.shape = shape
-		collision.position = bounds.get_center() - Vector3(0, 0, 0.19)
+		collision.shape = BoxShape3D.new()
 		area.add_child(collision)
-		slip.add_child(area)
+		_survey.add_child(area)
+		_colliders[id] = collision
 		_add_controls(id)
 
 
 func _add_controls(id: String) -> void:
 	var sign := Button.new()
 	sign.name = "Focus" + id.to_pascal_case()
-	sign.accessibility_name = _sites[id].name
+	sign.accessibility_name = _illustration.site_label(id)
 	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for state in ["normal", "hover", "pressed"]:
 		sign.add_theme_stylebox_override(state, _blank)
 	sign.add_theme_stylebox_override("focus", _underline)
-	$Signs.add_child(sign)
+	%Signs.add_child(sign)
 	sign.pressed.connect(_choose.bind(id, sign))
+	sign.focus_entered.connect(_reveal_focused.bind(id))
 	_focus[id] = sign
-	var link := Button.new()
-	link.text = _sites[id].name
-	link.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	link.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	$Index.add_child(link)
-	link.pressed.connect(_choose.bind(id, link))
-	_index[id] = link
 
 
 func show_map() -> void:
+	_chart.reset()
 	show()
 	_refresh_visibility()
-	%Enter.grab_focus()
+	focus_item("enter")
+
+
+func focus_item(id: String) -> void:
+	var target: Button = _actions.get(id)
+	if not target and _sites.has(id):
+		target = _focus[id]
+	if target and target.is_visible_in_tree():
+		target.grab_focus()
+
+
+func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> void:
+	var source := TaskLink.display_snapshot() if state.is_empty() else state
+	var snapshot := Rules.restore(source)
+	_token_change = int(snapshot.tokens) - _shown_tokens if _shown_tokens >= 0 else 0
+	_shown_tokens = snapshot.tokens
+	var built_levels := 0
+	var possible_levels := 0
+	if not developer_preview:
+		for id: String in Rules.Growth.LEVELS:
+			built_levels += int(snapshot.nodes[id])
+			possible_levels += Rules.Growth.LEVELS[id].size()
+	var invested: int = snapshot.tokens + built_levels * Rules.Growth.COST
+	var completed := float(built_levels) / possible_levels if possible_levels > 0 else 0.0
+	_illustration.set_readings(snapshot.tokens, snapshot.warmth, snapshot.clarity, invested, completed)
+	$Footer.present(snapshot, developer_preview)
+	$Sheet/StageCaption.text = _illustration.stage_text
+	for id: String in _tickets:
+		var ink := _tickets[id].material_override as ShaderMaterial
+		ink.set_shader_parameter("restoration", _illustration.building_mix)
+		var known := _illustration.site_label(id)
+		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if OldVisit.is_visited(id) else "")
+	if _screen.size.y > 0.0:
+		_place_signs()
+
+
+func hud_rect() -> Rect2:
+	return $Footer.hud_rect()
+
+
+func set_sample_active(on: bool) -> void:
+	_previewing = on
+	_chart.cancel_gesture()
+	$Footer.set_sample_active(on)
+	_link_focus()
+
+
+func show_field_echo(kind: String, brief: String) -> void:
+	var mark: String = {"level": "bamboo", "warmth": "hearth", "clarity": "water", "tokens": "fund"}.get(kind, kind)
+	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
+	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
+	%FieldEcho.accessibility_description = brief
+	%FieldEcho.present(mark, _copy.echo.get(mark, ""))
+
+
+func clear_field_echo() -> void:
+	%FieldEcho.accessibility_description = ""
+	$Footer.highlight_record("")
+	%FieldEcho.present("", "")
 
 
 func _refresh_visibility() -> void:
 	var active := is_visible_in_tree()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
 	if not active:
-		_pressed = ""
-		_touch = -1
 		_highlight("")
+		clear_field_echo()
 		return
-	%Enter.text = _copy["continue"] if not OldVisit.last_site.is_empty() else _copy.enter
+	$Footer.set_entry_text(not OldVisit.last_site.is_empty())
+	set_growth_snapshot({})
 	for id: String in _sites:
 		var visited := OldVisit.is_visited(id)
 		if visited and not _stamps.has(id):
 			_add_stamp(id)
 		if _stamps.has(id):
 			_stamps[id].visible = visited
-			_index[id].get_node("Visit").visible = visited
-		var name_and_status: String = _sites[id].name
+		var name_and_status: String = _illustration.site_label(id)
 		if visited:
 			name_and_status += "　" + String(_copy.visited)
 		_focus[id].accessibility_name = name_and_status
-		_index[id].accessibility_name = name_and_status
 	_layout()
 
 
@@ -160,17 +207,8 @@ func _add_stamp(id: String) -> void:
 	box.content_margin_left = 3
 	box.content_margin_right = 3
 	stamp.add_theme_stylebox_override("normal", box)
-	$Signs.add_child(stamp)
+	%Signs.add_child(stamp)
 	_stamps[id] = stamp
-	var index_stamp := stamp.duplicate() as Label
-	index_stamp.name = "Visit"
-	var index_border := box.duplicate() as StyleBoxFlat
-	index_border.set_border_width_all(2)
-	index_stamp.add_theme_stylebox_override("normal", index_border)
-	_index[id].add_child(index_stamp)
-	index_stamp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	index_stamp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	index_stamp.offset_right = -12
 
 
 func sheet_rect() -> Rect2:
@@ -178,57 +216,132 @@ func sheet_rect() -> Rect2:
 	return Rect2(global_position + rect.position, rect.size)
 
 
+func chart_rect() -> Rect2:
+	return _chart.get_global_rect()
+
+
 func _layout() -> void:
 	if not is_node_ready():
 		return
-	var rect := sheet_rect()
-	_screen.position = rect.position - global_position
-	_screen.size = rect.size
-	_survey.scale.x = rect.size.aspect() * PAPER_HEIGHT / PAPER_WIDTH
-	_compact = SurveyLayout.has_site_index(size)
-	$Footer.position = Vector2(0, size.y - SurveyLayout.footer_height(size))
-	$Footer.size = Vector2(size.x, SurveyLayout.footer_height(size))
-	var text_size := int(clampf(size.x * 0.034, 16.0, 44.0)) if _compact else 19
-	var inset := minf(size.x * 0.035, 36.0)
-	$Footer/Actions.offset_left = inset
-	$Footer/Actions.offset_right = -inset
-	for button: Button in _actions.values():
-		button.add_theme_font_size_override("font_size", text_size)
-		button.custom_minimum_size.y = SurveyLayout.index_row_height(size) if _compact else 44.0
-	$Index.visible = _compact
-	if _compact:
-		for button: Button in _index.values():
-			button.add_theme_font_size_override("font_size", text_size)
-			button.custom_minimum_size.y = SurveyLayout.index_row_height(size)
-			var stamp := button.get_node_or_null("Visit") as Label
-			if stamp:
-				stamp.add_theme_font_size_override("font_size", roundi(text_size * 0.77))
-		$Index.size = Vector2(size.x - 2.0 * inset, $Index.get_combined_minimum_size().y)
-		var space: float = $Footer.position.y - rect.size.y
-		$Index.position = Vector2(inset, rect.size.y + maxf(4.0, (space - $Index.size.y) * 0.48))
-	for id: String in _focus:
-		_focus[id].focus_mode = Control.FOCUS_NONE if _compact else Control.FOCUS_ALL
+	var sheet := SurveyLayout.sheet_rect(size)
+	$Sheet.position = sheet.position
+	$Sheet.size = sheet.size
+	_ink.size = sheet.size
+	_illustration.size = sheet.size
+	_illustration.fit()
+	var plate := _illustration.plate_rect()
+	_chart.position = sheet.position + plate.position
+	_chart.size = plate.size
+	_screen.size = plate.size
+	var units := _illustration.unit_scale()
+	var caption := $Sheet/StageCaption as Label
+	caption.add_theme_font_size_override("font_size", maxi(13, roundi(31.0 * units.x)))
+	caption.size = Vector2(sheet.size.x * .25, 66.0 * units.y)
+	caption.position = Vector2(1519.0 * units.x - caption.size.x, 67.0 * units.y - caption.size.y * .5)
+	$Footer.size = size
+	$Footer.fit(sheet, size)
+	$ZoomBar.fit(Rect2(_chart.position, _chart.size), size)
 	_place_signs()
+	_apply_view()
 	_link_focus()
 
 
+func _apply_view() -> void:
+	if not is_node_ready() or _chart.size.y <= 0:
+		return
+	var plate := _illustration.plate_rect()
+	if not is_equal_approx(_illustration.view_zoom, map_zoom):
+		_illustration.view_zoom = map_zoom
+		_illustration.queue_redraw()
+		_place_signs()
+	var center_on_sheet := plate.position + _chart.center * plate.size
+	var origin := _chart.size * .5 - center_on_sheet * map_zoom
+	for layer: Control in [_ink, %Signs, %FieldEcho]:
+		layer.position = origin
+		layer.size = _illustration.size
+		layer.scale = Vector2.ONE * map_zoom
+	# The 3D ink is redrawn at the window's resolution, even at maximum zoom.
+	var units := PAPER_HEIGHT / _illustration.size.y
+	var eye := (center_on_sheet - _illustration.size * .5) * units
+	_camera.position = Vector3(eye.x, 6.0, eye.y)
+	_camera.size = _chart.size.y * units / map_zoom
+	$Sheet.queue_redraw()
+	$ZoomBar.show_zoom(map_zoom)
+	_highlight("")
+
+
+func _draw_map_scale() -> void:
+	if map_zoom <= 1.0:
+		return
+	# The original legend is printed on the paper. At detail scale, use stock from
+	# just below it and a measured rule derived from the survey's horizontal extent.
+	var sheet: TextureRect = $Sheet
+	var units := _illustration.unit_scale()
+	var patch := Rect2(Vector2(1368, 898) * units, Vector2(166, 39) * units)
+	sheet.draw_texture_rect_region(sheet.texture, patch, Rect2(1368, 940, 166, 39))
+	var meters := 100
+	for distance: int in [500, 250, 200]:
+		if distance * map_zoom <= 500.0:
+			meters = distance
+			break
+	var right := Vector2(1526, 931) * units
+	var length := _chart.size.x * map_zoom * meters / float(_illustration.atlas.extent[0])
+	var ink := Color("555844")
+	sheet.draw_line(right - Vector2(length, 0), right, ink, maxf(1.0, 1.5 * units.x), true)
+	for fraction: float in [0.0, .5, 1.0]:
+		var bottom := right - Vector2(length * fraction, 0)
+		sheet.draw_line(bottom - Vector2(0, 7 * units.y), bottom, ink, maxf(1.0, 1.5 * units.x), true)
+	var pen: Font = $Sheet/StageCaption.get_theme_font("font")
+	var px := maxi(11, roundi(18 * units.x))
+	var caption := str(meters) + str(_copy.meters)
+	var width := pen.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	sheet.draw_string(pen, right - Vector2(width, 13 * units.y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+
+
 func _place_signs() -> void:
+	if not _illustration or _illustration.size.y <= 0:
+		return
+	var units := PAPER_HEIGHT / _illustration.size.y
+	var center := _illustration.size * .5
+	var reserved: Array[Rect2] = []
 	for id: String in _focus:
-		var rect := item_rect(id)
-		_focus[id].position = rect.position - global_position
-		_focus[id].size = rect.size
+		var image := _illustration.image_box(id)
+		var mesh := _tickets[id]
+		var plane := mesh.mesh as PlaneMesh
+		plane.size = image.size * units
+		var loc := (image.get_center() - center) * units
+		mesh.position = Vector3(loc.x, .015, loc.y)
+		var caption := _illustration.label_rect(id)
+		var hit := image.merge(caption).grow(2.5 * _illustration.unit_scale().x)
+		if _illustration.narrow():
+			var min_hit := 28.0 * _illustration.size.x / 480.0
+			var extra := (Vector2.ONE * min_hit - hit.size).max(Vector2.ZERO)
+			hit = hit.grow_individual(extra.x * .5, extra.y * .5, extra.x * .5, extra.y * .5)
+		var collision := _colliders[id]
+		var shape := collision.shape as BoxShape3D
+		shape.size = Vector3(hit.size.x * units, .055, hit.size.y * units)
+		var middle := (hit.get_center() - center) * units
+		collision.position = Vector3(middle.x, .035, middle.y)
+		_hit_rects[id] = hit
+		_focus[id].position = _hit_rects[id].position
+		_focus[id].size = hit.size
+		reserved.append(_hit_rects[id])
 		if _stamps.has(id):
 			var stamp := _stamps[id]
-			stamp.add_theme_font_size_override("font_size", roundi(clampf(rect.size.y * 0.59, 10.0, 22.0)))
+			stamp.add_theme_font_size_override("font_size", maxi(9,roundi(_illustration.font_size_for_site() * .64)))
 			stamp.reset_size()
-			stamp.position = _focus[id].position + Vector2(rect.size.x - 2.0, -stamp.size.y * 0.50)
+			stamp.position = caption.end - Vector2(0, caption.size.y * .53)
+	%FieldEcho.fit(Rect2(Vector2.ZERO, _illustration.size), reserved)
 
 
 func _link_focus() -> void:
-	var order: Array[Button] = [%Enter]
+	var order: Array[Button] = []
 	for id: String in _sites:
-		order.append(_index[id] if _compact else _focus[id])
-	order.append_array([%Journal, %Settings, %Close])
+		order.append(_focus[id])
+	order.append_array([_actions.fund, _actions.hearth, _actions.water])
+	order.append_array($ZoomBar.get_node("Marks").get_children())
+	if _actions.enter.visible:
+		order.append_array([_actions.enter, _actions.archive])
 	for i in order.size():
 		var b := order[i]
 		b.focus_next = b.get_path_to(order[(i + 1) % order.size()])
@@ -237,25 +350,22 @@ func _link_focus() -> void:
 
 func item_rect(id: String) -> Rect2:
 	if _actions.has(id):
-		return _actions[id].get_global_rect()
-	if not _tickets.has(id):
+		return _actions[id].get_global_rect() if _actions[id].is_visible_in_tree() else Rect2()
+	if not _hit_rects.has(id):
 		return Rect2()
-	var ticket := _tickets[id]
-	var bounds := ticket.get_aabb()
-	var rect := Rect2(_camera.unproject_position(ticket.to_global(bounds.position)), Vector2.ZERO)
-	for i in 8:
-		rect = rect.expand(_camera.unproject_position(ticket.to_global(bounds.get_endpoint(i))))
-	return Rect2(_screen.global_position + rect.position, rect.size)
+	var hit: Rect2 = _hit_rects[id]
+	return Rect2(_ink.global_position + hit.position * map_zoom, hit.size * map_zoom).intersection(chart_rect())
 
 
 func screen_point(id: String) -> Vector2:
-	return item_rect(id).get_center()
+	var bounds := item_rect(id)
+	return bounds.get_center() if bounds.has_area() else Vector2(-1, -1)
 
 
-func _pick(point: Vector2) -> String:
-	var local := point - _screen.position
-	if not Rect2(Vector2.ZERO, _screen.size).has_point(local):
+func _pick(at: Vector2) -> String:
+	if not Rect2(Vector2.ZERO, _chart.size).has_point(at):
 		return ""
+	var local := at * Vector2(_viewport.size) / _chart.size
 	var ray_from := _camera.project_ray_origin(local)
 	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_from + _camera.project_ray_normal(local) * _camera.far)
 	query.collide_with_areas = true
@@ -264,7 +374,16 @@ func _pick(point: Vector2) -> String:
 	return str(hit.collider.get_meta(&"site")) if not hit.is_empty() else ""
 
 
+func _reveal_focused(id: String) -> void:
+	if map_zoom <= 1.0 or not _hit_rects.has(id) or item_rect(id).has_area():
+		return
+	var plate := _illustration.plate_rect()
+	_chart.center_on((_hit_rects[id].get_center() - plate.position) / plate.size)
+
+
 func _highlight(id: String) -> void:
+	var cursor := Control.CURSOR_DRAG if map_zoom > 1.0 else Control.CURSOR_ARROW
+	_chart.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _focus.has(id) and not _previewing else cursor
 	if _hover == id:
 		return
 	if _focus.has(_hover):
@@ -272,46 +391,33 @@ func _highlight(id: String) -> void:
 	_hover = id
 	if _focus.has(id):
 		_focus[id].add_theme_stylebox_override("normal", _underline)
-	mouse_default_cursor_shape = Control.CURSOR_ARROW if id.is_empty() else Control.CURSOR_POINTING_HAND
 
 
 func _choose(id: String, opener: Button) -> void:
+	if _previewing:
+		return
 	opener.grab_focus()
 	chosen.emit(id)
 
 
-func _pointer(point: Vector2, pressed: bool) -> void:
-	var id := _pick(point)
-	if pressed:
-		_pressed = id
-		_down = point
-	elif id != "" and id == _pressed and point.distance_to(_down) < 14.0:
-		_pressed = ""
-		_choose(id, _index[id] if _compact else _focus[id])
-	else:
-		_pressed = ""
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		_highlight(_pick(event.position))
-	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
-		_pointer(event.position, event.pressed)
-		accept_event()
-	elif event is InputEventScreenTouch:
-		if event.pressed and _touch == -1:
-			_touch = event.index
-			_pointer(event.position, true)
-		elif not event.pressed and event.index == _touch:
-			_touch = -1
-			_pointer(event.position, false)
-		accept_event()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not event.is_action_pressed("ui_cancel"):
+func _tap_chart(start: Vector2, at: Vector2) -> void:
+	if _previewing:
 		return
-	var focus := get_viewport().gui_get_focus_owner()
-	if focus != null and is_ancestor_of(focus):
-		get_viewport().set_input_as_handled()
-		chosen.emit("close")
+	var id := _pick(at)
+	if _focus.has(id) and _pick(start) == id:
+		_choose(id, _focus[id])
+
+
+func handle_zoom_key(event: InputEvent) -> bool:
+	if not event is InputEventKey or not event.pressed or event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+		return false
+	match event.keycode:
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			_chart.zoom_by(Navigation.STEP)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			_chart.zoom_by(1.0 / Navigation.STEP)
+		KEY_0, KEY_KP_0:
+			_chart.reset()
+		_:
+			return false
+	return true

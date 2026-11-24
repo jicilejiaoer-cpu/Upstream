@@ -1,4 +1,4 @@
-"""Synthesize the desk's paper and bamboo sounds. Requires Python 3."""
+"""Synthesize the desk's paper, bamboo and seal sounds. Requires Python 3."""
 from array import array
 from math import cos, exp, pi, sin, tau
 from pathlib import Path
@@ -48,7 +48,36 @@ def stereo(seconds, seed, paper=False):
     return samples
 
 
+def stamp_on_paper():
+    """One hand presses the wooden seal onto a sheet over a wooden board."""
+    rng = Random(304)
+    samples = array("h")
+    low = mid = 0.
+    for i in range(round(.27 * RATE)):
+        age = i / RATE - .012
+        if age < 0:
+            samples.extend((0, 0))
+            continue
+        noise = rng.uniform(-1, 1)
+        low += .10 * (noise - low)
+        mid += .51 * (noise - mid)
+        attack = min(1., age / .0013)
+        # Brief compression against the paper, with a lower, longer desk resonance.
+        body = .24 * sin(tau * 142 * age) * exp(-51 * age)
+        body += .16 * sin(tau * 337 * age) * exp(-83 * age)
+        body += .065 * sin(tau * 711 * age) * exp(-149 * age)
+        body += (.32 * mid + .13 * (noise - mid)) * exp(-94 * age)
+        settle = max(0., age - .014)
+        body += .043 * sin(tau * 254 * settle) * exp(-112 * settle)
+        # A little drag of the paper fibres as the face lifts.
+        paper = (mid - low) * .036 * exp(-((age - .087) / .021) ** 2)
+        sample = round(32760 * (attack * body + paper))
+        samples.extend((sample, round(.95 * sample)))
+    return samples
+
+
 if __name__ == "__main__":
     DEST.mkdir(exist_ok=True, parents=True)
     write_wav("winter_bamboo", stereo(13.6, 2014))
     write_wav("turn_sheet", stereo(.42, 109, paper=True))
+    write_wav("registry_stamp", stamp_on_paper())

@@ -3,6 +3,27 @@
 [ext_resource type="Script" path="res://src/ui/field_book.gd" id="Book"]
 [ext_resource type="PackedScene" path="res://assets/field_desk/writing_desk.glb" id="Desk"]
 
+[sub_resource type="Shader" id="PhotographicPaper"]
+code = "shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+uniform sampler2D photograph : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+
+void fragment() {
+	vec3 subject = texture(photograph, UV).rgb;
+	float density = dot(subject, vec3(0.299, 0.587, 0.114));
+	vec2 edge = min(UV, vec2(1.0) - UV);
+	float faded = 1.0 - smoothstep(0.0, 0.08, min(edge.x, edge.y));
+	vec2 grain_cell = floor(UV * vec2(940.0, 588.0));
+	float grain = fract(sin(dot(grain_cell, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	float tone = clamp(smoothstep(0.0, 0.9, density) + 0.035 * faded + 0.022 * grain, 0.0, 1.0);
+	ALBEDO = mix(vec3(0.18, 0.165, 0.14), vec3(0.87, 0.80, 0.67), tone);
+	ROUGHNESS = 0.98;
+}"
+
+[sub_resource type="ShaderMaterial" id="SitePrint"]
+resource_local_to_scene = true
+shader = SubResource("PhotographicPaper")
+
 [sub_resource type="Environment" id="Room"]
 background_mode = 1
 background_color = Color(0.16, 0.12, 0.09, 1)
@@ -20,6 +41,7 @@ grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 2
 script = ExtResource("Book")
+site_print = SubResource("SitePrint")
 
 [node name="Frame" type="SubViewportContainer" parent="."]
 layout_mode = 1
@@ -59,3 +81,19 @@ projection = 1
 near = 0.08
 far = 32.0
 current = true
+
+[node name="RestartTarget" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+mouse_filter = 2
+focus_next = NodePath("..")
+focus_previous = NodePath("../IndexTarget")
+
+[node name="IndexTarget" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+mouse_filter = 2
+focus_next = NodePath("../RestartTarget")
+focus_previous = NodePath("..")

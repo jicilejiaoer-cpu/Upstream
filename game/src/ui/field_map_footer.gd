@@ -1,0 +1,204 @@
+extends Control
+## Only the individual specimens and navigation slips receive input; the rest is the printed sheet.
+const Rules = preload("res://src/sim/chapter_map.gd")
+const Meter = preload("res://src/ui/field_map_meter.gd")
+const RECORDS := ["fund", "hearth", "water"]
+const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
+const STOVE := preload("res://assets/field_atlas/icons/hearth.png")
+const WATER := preload("res://assets/field_atlas/icons/water.png")
+const INK := Color("494b3b")
+const OXIDE := Color("884731")
+const CELADON := Color("547668")
+
+var actions: Dictionary[String, Button] = {}
+var _copy: Dictionary
+var _marked := ""
+var _annotation := ""
+var _sample := false
+
+
+func build(words: Dictionary) -> void:
+	_copy = words
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for id: String in RECORDS:
+		var entry := _button(id)
+		var meter := Meter.new()
+		meter.fund = id == "fund"
+		meter.name = "Beads" if meter.fund else "Ring"
+		meter.ink = Color("965d40") if id == "hearth" else CELADON
+		entry.add_child(meter)
+		var image := TextureRect.new()
+		image.name = "Object"
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		entry.add_child(image)
+		image.visible = id != "fund"
+		image.texture = STOVE if id == "hearth" else WATER
+		_label(entry, "Heading", _copy[id], INK)
+		_label(entry, "Reading", "", Color("634c37"))
+	var enter := _button("enter")
+	enter.text = _copy.enter
+	enter.add_theme_color_override("font_color", OXIDE)
+	var archive := _button("archive")
+	archive.text = _copy.archive
+	archive.add_to_group("village_journal_opener")
+
+
+func _button(id: String) -> Button:
+	var button := Button.new()
+	button.name = id.to_pascal_case()
+	button.add_theme_font_override("font", PEN)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_color_override("font_color", INK)
+	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	for key in ["hover", "pressed", "focus"]:
+		var touch := StyleBoxFlat.new()
+		touch.bg_color = Color("9a6e330b")
+		touch.border_width_bottom = 1
+		touch.border_color = Color("9c7055b0")
+		button.add_theme_stylebox_override(key, touch)
+	add_child(button)
+	actions[id] = button
+	return button
+
+
+func _label(button: Button, id: String, text: String, color: Color) -> Label:
+	var label := Label.new()
+	label.name = id
+	label.add_theme_font_override("font", PEN)
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", color)
+	button.add_child(label)
+	return label
+
+
+func set_entry_text(resume: bool) -> void:
+	actions.enter.text = _copy["continue"] if resume else _copy.enter
+
+
+func set_sample_active(on: bool) -> void:
+	_sample = on
+	for id in ["enter", "archive"]:
+		actions[id].visible = not on
+
+
+func present(state: Dictionary, preview: bool) -> void:
+	var levels: Dictionary = GameStore.content.chapter_map.copy
+	var water_tier := Rules.tier(state.clarity)
+	var hearth_tier := Rules.tier(state.warmth)
+	var chartered := preview or bool(state.spring) or int(state.tokens) > 0
+	var water_stage := str(levels.waterClasses[water_tier]).replace(" ", "") + " · " + str(levels.waterNames[water_tier])
+	_record("fund", str(state.tokens) if chartered else levels.fundPending,
+		state.tokens if chartered else -1, levels.fundDetail)
+	_record("hearth", _copy.unseen if hearth_tier < 0 else str(state.warmth),
+		state.warmth, levels.unvisited if hearth_tier < 0 else "%s　%s" % [levels.hearthNames[hearth_tier], levels.score % state.warmth])
+	_record("water", str(state.clarity),
+		state.clarity, "%s　%s" % [water_stage, levels.score % state.clarity])
+
+
+func _record(id: String, value: String, amount: int, detail: String) -> void:
+	var button := actions[id]
+	button.get_node("Reading").text = value
+	button.accessibility_name = "%s　%s" % [_copy[id], value]
+	button.accessibility_description = detail
+	button.tooltip_text = detail
+	button.get_node("Beads" if id == "fund" else "Ring").set_reading(amount)
+	var object := button.get_node("Object") as TextureRect
+	object.modulate.a = .46 if id == "hearth" and amount < 0 else .96
+	_fit_reading(button)
+
+
+func fit(paper: Rect2, window: Vector2) -> void:
+	var tall := window.aspect() < .91
+	var sx := paper.size.x / 1586.0
+	var sy := paper.size.y / 992.0
+	var u := sx * (1.92 if tall else 1.0)
+	var starts := [582.0, 784.0, 965.0]
+	var widths := [175.0, 155.0, 165.0]
+	for i in RECORDS.size():
+		var entry := actions[RECORDS[i]]
+		var y := paper.position.y + 72.0 * sy
+		var x: float = paper.position.x + starts[i] * sx
+		if tall:
+			# The old paper extends above the title. Its empty margin holds the readings.
+			x = paper.position.x + paper.size.x * (.064 + i * .310)
+			y = maxf(23.0 * u, paper.position.y * .56)
+		entry.position = Vector2(x, y - 25.0 * u).round()
+		entry.size = Vector2(widths[i] * u, 50.0 * u)
+		_fit_record(entry, u)
+	var nav_u := sx * (2.0 if tall else 1.0)
+	var enter := actions.enter
+	var archive := actions.archive
+	archive.size = Vector2(126, 45) * nav_u
+	enter.size = Vector2(176, 45) * nav_u
+	for button in [archive, enter]:
+		button.add_theme_font_size_override("font_size", maxi(12,roundi(22 * nav_u)))
+	if tall:
+		var lower := minf(window.y - archive.size.y * .62, (paper.end.y + window.y) * .5)
+		var gap := 15.0 * nav_u
+		var left := (window.x - archive.size.x - enter.size.x - gap) * .5
+		archive.position = Vector2(left, lower - archive.size.y * .5).round()
+		enter.position = Vector2(left + archive.size.x + gap, lower - enter.size.y * .5).round()
+	else:
+		archive.position = paper.position + Vector2(812.0 * sx, 927.0 * sy) - archive.size * .5
+		enter.position = paper.position + Vector2(993.0 * sx, 927.0 * sy) - enter.size * .5
+	queue_redraw()
+
+
+func _fit_record(entry: Button, u: float) -> void:
+	var fund := entry == actions.fund
+	var diameter := 44.0 * u
+	var left := 70.0 * u if fund else 56.0 * u
+	var meter := entry.get_node("Beads" if fund else "Ring") as Control
+	meter.size = Vector2(64.0 * u, 43.0 * u) if fund else Vector2.ONE * diameter
+	meter.position = Vector2(0, (entry.size.y - meter.size.y) * .5)
+	var image := entry.get_node("Object") as TextureRect
+	image.size = Vector2(27.0, 22.0) * u
+	image.position = meter.position + (meter.size - image.size) * .5
+	var title := entry.get_node("Heading") as Label
+	var reading := entry.get_node("Reading") as Label
+	var px := maxi(12,roundi(24.0 * u))
+	title.add_theme_font_size_override("font_size", px)
+	reading.add_theme_font_size_override("font_size", px)
+	var w := PEN.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	title.position = Vector2(left, 0)
+	title.size = Vector2(w + 1, entry.size.y)
+	reading.position = Vector2(left + w + 6.0 * u, 0)
+	_fit_reading(entry)
+
+
+func _fit_reading(entry: Button) -> void:
+	var reading := entry.get_node("Reading") as Label
+	reading.size = Vector2(maxf(1.0, entry.size.x - reading.position.x), entry.size.y)
+
+
+func hud_rect() -> Rect2:
+	var bounds := actions.fund.get_global_rect()
+	return bounds.merge(actions.hearth.get_global_rect()).merge(actions.water.get_global_rect())
+
+
+func highlight_record(id: String, brief: String = "") -> void:
+	_marked = id
+	_annotation = brief
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _marked not in RECORDS:
+		return
+	var button := actions[_marked]
+	var scale_factor := button.size.y / 49.0
+	if _marked == "fund":
+		if _annotation.is_empty():
+			return
+		var px := roundi(12.0 * scale_factor)
+		var at := button.position + Vector2(button.size.x * .12, button.size.y + px * .48)
+		draw_string(get_theme_default_font(), at, _annotation, HORIZONTAL_ALIGNMENT_LEFT, -1, px, OXIDE)
+	else:
+		var ring := button.get_node("Ring") as Control
+		var radius := ring.size.x * .53
+		draw_arc(button.position + ring.position + ring.size * .5, radius, .14, TAU - .26, 56,
+			Color("97734d80"), maxf(1.0, scale_factor), true)

@@ -2,11 +2,19 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。点击封面，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
+**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。首次点「打开首页」，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
+
+看村落细节时，可滚动鼠标滚轮或用双指捏合，以指向的位置为中心放大到四倍。放大后拖动地图，点右上角「看全村」或按 0 回到原来的全景。也可用图上 ＋、− 或键盘加减键逐级缩放。[放大后的新村实机](game/screenshots/field_map_zoom_future.png) · [同一批民居的烟火 0、50、100 对照](game/screenshots/field_map_house_warmth.jpg)
+
+**试调村貌**。在全景地图点「手记目录 → 开发者模式」，或按 **F3**。右下角的三根滑杆分别调节资金、烟火与水质。资金改变原址民居和地标的样式，烟火让更多人沿村路走动，也让屋瓦、墙面和门窗逐渐显色，水质改变龙坞库水和汇水山坡的颜色。筹码分两行，靛青每枚记十，赭黄每枚记一。点「还原数值」可重新比较，按 Esc、F3 或点「收起预览」即恢复本册地图。直接启动可用 `godot --path game -- --field-map-dev`。[观看同机位试调与入村](game/screenshots/field_developer_walkthrough.mp4) · [冬末初访](game/screenshots/field_developer_winter.png) · [库水回清](game/screenshots/field_developer_clear_water.png) · [村巷新貌](game/screenshots/field_developer_renewed.png)
+
+再次打开游戏，手记右侧多了一张夹着回形针的旧走访单，表头下用手写笔迹填着书签停留的地点和已访旧址数。点纸上的「继续阅读」会接回上次的步行位置与视角。只翻过地图时，书签就停在全景图。想自己选个地点，点书封「打开首页」即可，原有记录仍保留。七处走齐后仍可回村重访。[桌上的走访单](game/screenshots/field_book_return.png) · [观看续读实机](game/screenshots/field_reading.mp4)
+
+书封上的「重新翻开」会翻到一对登记页。左页是这次走访的存根，点「保留这册」或按 Esc 可合上手记。右页说明重开会清除本册的走访印记和停留位置，点木戳或「开始新一册」盖印后，新册从全景图开始。主线存档、地图任务与声画设置各自保存。[存根、启用联与木戳](game/screenshots/field_book_restart.png)
 
 进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。「返回主地图」会回到展开的地图，已走过的地点有「已访」印记。「继续走访」可恢复上次的地点和步行位置。本入口只记录游览，主线任务和圆桌进度独立保存。[第一幕实机](game/screenshots/old_qingshan.png)
 
-地图下方的村志可翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
+地图下缘的「手记目录」可打开村志。翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
 
 九处地标有独立的三维素材包。每处包含发展前后的 Blender 文件、可导入游戏的 GLB、同机位对照图及历史依据。[素材使用指南](demos/qingshan-landmarks/README.md) · [发展前后总览](demos/qingshan-landmarks/新旧对照总览.jpg)
 
@@ -34,7 +42,7 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
 4. 按 **F5**，点击《上游》封面翻到全景地图，再点「走进青山村」或地点签。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
-5. 点「返回主地图」，点「村志」打开「地标今昔」或「故事回看」。
+5. 点「返回主地图」，从「手记目录 → 村志」打开「地标今昔」或「故事回看」。
 
 项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。村落模型、贴图及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
@@ -50,6 +58,13 @@ git pull --ff-only
 
 ## 三人协作建议
 
+**地图与任务现场通过 `TaskLink` 通信。** 每个任务是 `game/tasks/<id>/` 下的一个目录，放入 `task.json` 即登记。现场用 `TaskLink.entry()` 带入数值，用 `submit()` 结算，用 `leave()` 回地图，地图按存档顺序逐条演出。0.5 人维护地图与核心，2.5 人按任务维护各自的目录和场景。[使用说明](docs/task-link-usage.md) · [通信开发手册 v2](docs/task-link.md) · [给代理的规则](game/tasks/AGENTS.md)
+
+已登记的三个任务各有一份现场清单，写明要做的操作、对白和验收。[老陈账桌](docs/tasks/chen_accounts.md) · [库岸取样](docs/tasks/reservoir_sample.md) · [王家立契](docs/tasks/fund_charter.md)
+
+<details>
+<summary>二维图集阶段的做法（接口 v1，仅作参考，新任务不要照此开发）</summary>
+
 第一章二维主地图固定使用青山村旅行图集的三张原版 PNG，默认水墨。每个任务在进场时读取 `GameStore.read_map_task(id)`，办妥时用 `submit_map_task(id, op)` 结算。GameStore 保存后，地图依次播放水纹、灯火、筹码与节点反馈。三人以同一份契约实现读数、写入与回访。[地图与任务接口 v1](docs/map-task-api.md) · [原版旅行图集](https://zhaozhaoyue.top/qingshan/chatgpt/)
 
 从原有标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。A 认领「烟火 · 公告栏」，B 认领「水质 · 茶棚」，C 认领「资金 · 王家」并完成樟树立契和开春。三人分别交付从进入、操作、结算到回访的完整任务。地图、养成栏、存档和单点演练场已接好。[分工总览](docs/map-collaboration.md) · [框架接入](docs/map-integration.md)
@@ -57,6 +72,8 @@ git pull --ff-only
 三人按同一份开发手册建场景、独立试跑和验收，各自的现场细节见个人清单。[第一章并行开发手册](docs/map-development.md) · [A · 老陈账桌](docs/tasks/chen_accounts.md) · [B · 库岸取样](docs/tasks/reservoir_sample.md) · [C · 王家立契](docs/tasks/fund_charter.md)
 
 团队自制的 UI 图标放 `game/assets/chapter_map/icons/`，公用场景底图放 `game/assets/chapter_map/scenes/`，画风参考放 `docs/images/第一章风格基准/`。[素材名与放置位置](docs/map-art-direction.md) · [基准提示词](docs/art-prompts.md)
+
+</details>
 
 <details>
 <summary>基座阶段的目录分工、T01—T16 与分支示例</summary>
@@ -99,6 +116,8 @@ game/
   scenes/ui/                C 的界面场景和 Theme
   src/main.gd               组合 UI 信号与流程
   src/store/game_store.gd    GameStore Autoload，统一流程状态
+  src/link/task_link.gd      TaskLink Autoload，地图与任务现场的唯一通信面
+  tasks/<id>/                每个任务的清单、规则和自有文件
   src/sim/                  A 的规则与数值
   src/world/                B 的镜头与画面映射
   src/audio/                B 的声音混音逻辑
@@ -173,8 +192,14 @@ godot --path game
 第一幕的回归检查实物点选、走访记录、入村转场、七个旧址、村志与设置，以及模型今昔切换和剧情播放。带画面的参数会更新对应实机截图。
 
 ```sh
+godot --headless --path game --script res://tests/task_link_test.gd
 godot --headless --path game --script res://tests/village_hub_test.gd
+godot --headless --path game --script res://tests/book_progress_test.gd
+godot --headless --path game --script res://tests/old_visit_test.gd
 godot --headless --path game --script res://tests/field_menu_test.gd
+godot --headless --path game --script res://tests/field_records_test.gd
+godot --headless --path game --script res://tests/field_developer_test.gd
+godot --headless --path game --script res://tests/field_map_zoom_test.gd
 godot --headless --path game --script res://tests/field_arrival_test.gd
 godot --headless --path game --script res://tests/old_qingshan_test.gd
 godot --headless --path game --script res://tests/village_exhibits_test.gd
@@ -188,6 +213,8 @@ godot --path game --script res://tests/village_exhibits_test.gd -- --screenshots
 mkdir -p build
 godot --headless --path game --export-release macOS ../build/OldQingshan.app
 godot --headless --main-pack "build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck" --script "$PWD/game/tests/village_hub_test.gd"
+pck="$PWD/build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck"
+godot --headless --main-pack "$pck" --script "$PWD/game/tests/book_progress_test.gd" -- --cold-pack "$pck"
 open build/OldQingshan.app
 ```
 
@@ -208,12 +235,18 @@ godot --headless --path game --export-pack Web ../build/upstream.pck
 
 ## 重制走访手记与折图
 
-走访手记从 Blender GLB 导入封面、书芯、纸页与旧木桌，在 Godot 里绕书脊翻开。折页和全景图使用同一版水墨印刷图，全景图中保留三维地点签。重制美术素材时，在仓库根目录指定中西文衬线字体并执行下列命令。
+书封、书芯、折页、木桌、独立走访单与木戳均由 Blender 建模。Godot 驱动书脊、登记页和木戳，按模型在当前机位下的位置响应点击。纸上的地点和计数取自本册存档。折页和全景图使用同一版水墨印刷图。重制时将 `CJK_SERIF_FONT` 和 `ROMAN_SERIF_FONT` 指向中西文衬线字体，`YOZAI_TTF` 指向悠哉字体的 Regular 原版文件，然后在仓库根目录执行下列命令。[手写字原版文件](https://github.com/lxgw/yozai-font/releases/tag/v0.868)
 
 ```sh
 godot --path game --script "$PWD/tools/qingshan/field_desk/survey.gd" -- "$PWD/build/field_desk"
 uv run --with pillow --with numpy --with scipy python tools/qingshan/field_desk/printwork.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
 blender --background --python tools/qingshan/field_desk/model.py
+uv run --with fonttools python tools/qingshan/field_desk/visit_hand.py "$YOZAI_TTF"
+uv run --with fonttools python tools/qingshan/field_desk/web_type.py "$CJK_SERIF_FONT"
+uv run --with pillow --with numpy python tools/qingshan/field_desk/register_paper.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
+blender --background --python tools/qingshan/field_desk/reading_slip.py
+blender --background --python tools/qingshan/field_desk/register_seal.py
+python3 tools/qingshan/field_desk_sound.py
 ```
 
 ## 青山村交互导览
@@ -226,7 +259,7 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory demos
 
 [本机预览](http://127.0.0.1:8081/qingshan-guide/) · [公网演示](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](demos/qingshan-guide/制图说明.md)
 
-## 后续 Web 导出
+## Web 全页面试玩与导出
 
 在 Godot 的“编辑器 → 管理导出模板”中安装与引擎相同版本的模板，然后在“项目 → 导出”中选择已配置的 Web 预设。预设采用 Compatibility 和单线程模式。命令行导出如下。
 
@@ -236,10 +269,10 @@ godot --headless --path game --export-release Web ../build/web/index.html
 python3 -m http.server 8080 --directory build/web
 ```
 
-通过 `http://localhost:8080` 访问导出结果。浏览器导出验收、部署及离线包属于 T16，需按目标浏览器单独验证。[Godot Web 导出文档](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+打开 `http://localhost:8080` 从封面开始，或打开 `http://localhost:8080/?mode=developer` 直接预览村图。画布跟随当前浏览器内容区，横竖切换会重新布局。部署时将导出目录内的文件一起放在同一个静态站点目录中。[Godot Web 导出文档](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
 ## Git 中的资源文件
 
 提交 `.gd`、`.tscn`、`.tres`、`.gdshader`、`.uid`、素材和素材旁的 `.import` 文件。`.uid` 维护资源身份，`.import` 保存共享导入选项。`.godot/` 缓存、导出产物、日志和本地配置由 `.gitignore` 排除。队友拉取后由 Godot 自动重建缓存。[Godot 版本控制文档](https://docs.godotengine.org/en/stable/tutorials/best_practices/version_control_systems.html)
 
-第三方库和素材来源记录在 [CREDITS.md](CREDITS.md)。当前字体使用系统宋体/黑体回退，正式字体子集及最终美术在后续任务接入。
+第三方库和素材来源记录在 [CREDITS.md](CREDITS.md)。浏览器版随包提供走访手写体和中文印刷字体子集。

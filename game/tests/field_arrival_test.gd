@@ -13,8 +13,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var journal = root.get_node("OldVisit")
+	var link = root.get_node("TaskLink")
 	var preferences = root.get_node("EntryPreferences")
 	var scratch := DirAccess.create_temp("qingshan-arrival-test")
+	var store = root.get_node("GameStore")
+	store.save_path = scratch.get_current_dir().path_join("campaign.json")
+	store.map_save_path = scratch.get_current_dir().path_join("chapter.json")
+	store.meta_path = scratch.get_current_dir().path_join("meta.json")
 	journal.save_path = scratch.get_current_dir().path_join("visits.json")
 	preferences.save_path = scratch.get_current_dir().path_join("preferences.json")
 	preferences.reduced_motion = true
@@ -29,16 +34,16 @@ func _run() -> void:
 	var card := Rect2(lake - Vector2(30, 18), Vector2(60, 36))
 	# Failure leaves the panorama and last destination intact and permits retry.
 	arrival.travel("unknown", card)
-	_check(arrival.phase == arrival.Phase.ERROR and journal.pending_site.is_empty(), "Unknown destination")
+	_check(arrival.phase == arrival.Phase.ERROR and link.active().is_empty(), "Unknown destination")
 	arrival.get_node("%Action").pressed.emit()
 	_check(not arrival.busy and not arrival.visible, "Dismiss a failed journey")
-	var model: String = arrival._sites.lake.model
-	arrival._sites.lake.model = "res://assets/models/old_qingshan/missing.scn"
+	var extras: Array = link.tasks()["old_walk"].preload
+	extras.append("res://assets/models/old_qingshan/missing.scn")
 	preferences.reduced_motion = true
 	arrival.travel("lake", card)
 	await _until(func() -> bool: return arrival.phase == arrival.Phase.ERROR)
-	_check(journal.visited.is_empty() and current_scene.scene_file_path == HUB, "Failed load keeps the panorama")
-	arrival._sites.lake.model = model
+	_check(journal.visited.is_empty() and link.active().is_empty() and current_scene.scene_file_path == HUB, "Failed load keeps the panorama")
+	extras.pop_back()
 	arrival.get_node("%Action").pressed.emit()
 
 	preferences.reduced_motion = false

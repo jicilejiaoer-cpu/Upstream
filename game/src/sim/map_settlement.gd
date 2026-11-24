@@ -3,20 +3,32 @@ extends RefCounted
 
 var state: Dictionary
 var id: String
+var args: Dictionary
 var events: Array[Dictionary] = []
 var valid := true
 
 
-func _init(previous: Dictionary, source: String) -> void:
+func _init(previous: Dictionary, source: String, arguments: Dictionary = {}) -> void:
 	state = previous.duplicate(true)
 	id = source
+	args = arguments
 
 
 func mark(key: String) -> void:
-	if not state["tasks"].has(id) or not state["tasks"][id].has(key):
+	note(key, true)
+
+
+## Write a number, text or flag into this task's own record. The type is fixed by INITIAL_RECORD.
+func note(key: String, value: Variant) -> void:
+	if not state["tasks"].has(id) or typeof(state["tasks"][id].get(key)) != typeof(value):
 		valid = false
 		return
-	_write("task", key, state["tasks"][id][key], true)
+	_write("task", key, state["tasks"][id][key], value)
+
+
+## Announce something that happened once. It changes no saved value. The map decides how to show it.
+func cue(name: String, data: Dictionary = {}) -> void:
+	events.append({"id": id, "group": "cue", "key": name, "before": null, "after": data})
 
 
 func set_progress(key: String, value: int) -> void:
