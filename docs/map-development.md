@@ -1,5 +1,7 @@
 # 第一章地图任务 · 并行开发手册
 
+> **旧版，仅作参考。** 本页描述二维图集 `chapter_map` 用 `GameStore` 托管 Control 现场的做法（接口 v1）。新任务一律按[使用说明](task-link-usage.md)和[通信开发手册 v2](task-link.md)开发：文件放在 `game/tasks/<id>/`，现场只调用 `TaskLink`。两处说法不一致时以 v2 为准。
+
 先读[地图与任务接口 v1](map-task-api.md)。主地图锁定为原版旅行图集，三个任务分别提交自己的动作，跨地点的数值和动画由公共框架处理。[原版主地图](https://zhaozhaoyue.top/qingshan/chatgpt/)
 
 三人从同一份地图基座开工，各自交付一处能进入、操作、离开、续办和回访的现场。第一章验收走到樟树立契、筹码到账、春季四个节点可查看为止。场景与脚本沿用项目的 Godot 规格，老陈算账、树下立契和开春数值按第一幕原稿执行。[项目规格](spec.md) · [第一幕原稿](upstream.md) · [协作分工](map-collaboration.md)
@@ -28,8 +30,8 @@ godot --headless --path game --editor --import
 | 用途 | 自己负责的路径 | 怎么用 |
 | --- | --- | --- |
 | 现场入口 | `game/scenes/map_tasks/<id>.tscn` | 从公共任务壳创建继承场景，根节点为 Control，检查器里的 `task_id` 填入不含扩展名的文件名。地图按路径自动发现。 |
-| 现场脚本与文案 | `game/src/map_tasks/<id>/`、`game/data/map_<id>.json` | 新脚本继承 `map_task_shell.gd`。内容表已有入口字段，在同一份表里增加对白、纸条和按钮文案。 |
-| 模拟规则 | `game/src/sim/map_tasks/<id>.gd` | 本章六个动作均已实现。现场通过任务壳提交动作，规则负责前置判断和数值结算。 |
+| 现场脚本与文案 | `game/src/map_tasks/<id>/`、`game/tasks/<id>/task.json` | 新脚本继承 `map_task_shell.gd`。内容表已有入口字段，在同一份表里增加对白、纸条和按钮文案。 |
+| 模拟规则 | `game/tasks/<id>/rules.gd` | 本章六个动作均已实现。现场通过任务壳提交动作，规则负责前置判断和数值结算。 |
 | 专属图、验证与截图 | `game/assets/map_tasks/<id>/`、`game/tests/<id>_test.gd`、`game/screenshots/<id>.png` | 任务作者维护自己的道具、角色差分和现场用例。截图用任务 ID 命名，三人可同时提交。 |
 
 先给自己的现场加一个 Button，设为场景唯一节点并命名为 `ReturnToMap`。把下面的脚本挂到根节点。用 F5 点击自己的名签，看到「进入现场」后进去，再按按钮回到地图。这个小闭环通了，就可以在本场景内继续做对白和操作。[公共任务壳](../game/scenes/map_tasks/task_shell.tscn) · [任务壳脚本](../game/src/ui/map_task_shell.gd)

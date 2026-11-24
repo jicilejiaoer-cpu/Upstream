@@ -1,0 +1,16 @@
+{
+  "id": "chen_accounts",
+  "rules": "rules.gd",
+  "sites": ["market"],
+  "fixtures": {
+    "partial": {"tasks": {"chen_accounts": {"compensation": true}}},
+    "done": {"warmth": 35, "tasks": {"chen_accounts": {"compensation": true, "work_note": true, "done": true}}}
+  },
+  "pin": "烟火 · 公告栏",
+  "place": "塔边市场",
+  "name": "把老陈的账算平",
+  "brief": "停药后，竹林的收入怎么保，割草的人工从哪里来？在市场的案头把两笔账算给老陈看。",
+  "result": "老陈确认的账页、缺口柴刀与重新亮起的村灯。",
+  "track": "warmth",
+  "art": "market"
+}

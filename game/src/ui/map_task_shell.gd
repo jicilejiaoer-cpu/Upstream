@@ -8,19 +8,27 @@ var entry: Dictionary
 
 
 func _ready() -> void:
-	entry = GameStore.read_map_task(task_id)
+	# A map that mounts this scene inside itself listens to return_requested.
+	if TaskLink.active() != task_id:
+		TaskLink.begin(task_id, {"home": "" if return_requested.has_connections() else "res://scenes/ui/chapter_map.tscn"})
+	entry = TaskLink.entry()
 
 
 func record() -> Dictionary:
-	return GameStore.read_map_task(task_id).get("record", {})
+	return TaskLink.entry().get("record", {})
 
 
-func submit(op: String) -> bool:
-	return GameStore.submit_map_task(task_id, op)
+func submit(op: String, args: Dictionary = {}) -> bool:
+	return TaskLink.submit(op, args)
 
 
 func leave() -> void:
 	if return_requested.has_connections():
 		return_requested.emit()
 	else:
-		get_tree().change_scene_to_file("res://scenes/ui/chapter_map.tscn")
+		TaskLink.leave()
+
+
+func _exit_tree() -> void:
+	if TaskLink.active() == task_id:
+		TaskLink.end()

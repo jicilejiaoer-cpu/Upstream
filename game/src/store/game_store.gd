@@ -104,7 +104,7 @@ func unlock_audio() -> void:
 
 func dispatch(action: Dictionary) -> Dictionary:
 	if action.get("type") == "mapTask":
-		var accepted := submit_map_task(String(action.get("id", "")), String(action.get("op", "")))
+		var accepted := submit_map_task(String(action.get("id", "")), String(action.get("op", "")), action.get("args", {}))
 		return {"state": sim, "applied": accepted}
 	var old_rank := int(Progress.record(sim)["rank"])
 	var result := SimStep.step(sim, action, null, content.cards)
@@ -491,12 +491,24 @@ func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
 
-func begin_chapter_map() -> void:
+func _stored_chapter_map() -> Dictionary:
 	var state := ChapterMap.initial_state()
 	if FileAccess.file_exists(map_save_path):
 		var payload: Variant = JSON.parse_string(FileAccess.get_file_as_string(map_save_path))
 		if payload is Dictionary and payload.get("version") == 1 and payload.get("map") is Dictionary:
 			state = ChapterMap.restore(payload["map"])
+	return state
+
+
+## Reading the field ledger must not start the chapter or consume queued events.
+func field_map_snapshot() -> Dictionary:
+	if _map_slot == map_save_path and sim.has("chapterMap"):
+		return chapter_map_snapshot()
+	return _stored_chapter_map()
+
+
+func begin_chapter_map() -> void:
+	var state := _stored_chapter_map()
 	var replaced: bool = _map_slot != map_save_path or sim.get("chapterMap", {}) != state
 	if replaced:
 		_map_feedback.clear()
@@ -524,10 +536,10 @@ func chapter_map_snapshot() -> Dictionary:
 	return sim["chapterMap"].duplicate(true)
 
 
-func submit_map_task(id: String, op: String) -> bool:
+func submit_map_task(id: String, op: String, args: Dictionary = {}) -> bool:
 	if _map_slot != map_save_path or not sim.has("chapterMap"):
 		begin_chapter_map()
-	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op})
+	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op, "args": args})
 	if not result.get("applied", false):
 		return false
 	var next: Dictionary = result["state"]
