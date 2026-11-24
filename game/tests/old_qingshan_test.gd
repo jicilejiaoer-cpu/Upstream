@@ -60,7 +60,7 @@ func _run() -> void:
 
 
 func _verify_resume(journal: Node) -> void:
-	journal.begin_visit("nature")
+	root.get_node("TaskLink").begin("old_walk", {"site": "nature"})
 	_check(journal.last_site == "library", "Selecting a pin must not count as arrival")
 	change_scene_to_file(WORLD)
 	await scene_changed
@@ -87,7 +87,7 @@ func _verify_resume(journal: Node) -> void:
 	_check(not restored.is_empty(), "Continue must resume walking")
 	for key in pose:
 		_check(is_equal_approx(float(restored.get(key, INF)), float(pose[key])), "Resume lost walking pose " + str(key))
-	journal.begin_visit("nature")
+	root.get_node("TaskLink").begin("old_walk", {"site": "nature"})
 	change_scene_to_file(WORLD)
 	await scene_changed
 	rig = current_scene.get_node("CameraRig")
@@ -121,8 +121,9 @@ func _verify_damaged_save(journal: Node) -> void:
 	file.store_string("{broken")
 	file.close()
 	journal.load_journal()
-	journal.begin_visit("missing")
-	_check(journal.visited.is_empty() and journal.take_destination() == "library", "Broken saves must start at the first-act hall")
+	var link = root.get_node("TaskLink")
+	link.begin("old_walk", {"site": "missing"})
+	_check(journal.visited.is_empty() and link.entry().site.is_empty(), "Broken saves and unknown sites leave the scene at its first-act hall")
 
 
 func _leave_scene() -> void:

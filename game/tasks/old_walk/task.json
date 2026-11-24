@@ -1,0 +1,24 @@
+{
+  "id": "old_walk",
+  "title": "老青山村走访",
+  "scene": "res://scenes/world/old_qingshan.tscn",
+  "order": 0,
+  "sites": [
+    "library",
+    "school",
+    "market",
+    "visitor",
+    "nature",
+    "hall",
+    "lake"
+  ],
+  "preload": [
+    "res://assets/models/old_qingshan/library.scn",
+    "res://assets/models/old_qingshan/school.scn",
+    "res://assets/models/old_qingshan/market.scn",
+    "res://assets/models/old_qingshan/visitor.scn",
+    "res://assets/models/old_qingshan/nature.scn",
+    "res://assets/models/old_qingshan/hall.scn",
+    "res://assets/models/old_qingshan/lake.scn"
+  ]
+}

@@ -25,9 +25,11 @@ func _ready() -> void:
 		if node.id == "bamboo":
 			chapter.bamboo = Vector2(node.anchor[0], node.anchor[1])
 	for pin: Dictionary in atlas.pins:
-		if pin.id == "reservoir_sample":
+		# A name slip stands at the place where its task is registered.
+		var places: Array = TaskLink.tasks().get(pin.id, {}).get("sites", [])
+		if "lake" in places:
 			chapter.water = Vector2(pin.anchor[0], pin.anchor[1])
-		elif pin.id == "chen_accounts":
+		elif "market" in places:
 			chapter.hearth = Vector2(pin.anchor[0], pin.anchor[1])
 	# Chapter anchors include the guide's illustrated side column. Register the
 	# two common landmarks before projecting the uphill bamboo parcel.

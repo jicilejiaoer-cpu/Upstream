@@ -1,7 +1,6 @@
 extends Control
-## Hold the destination photograph above both scenes until the village has drawn.
+## Hold the destination photograph above both scenes until the task scene has drawn.
 
-const VILLAGE := "res://scenes/world/old_qingshan.tscn"
 const VIEW := "res://assets/field_desk/views/%s.webp"
 const OPEN_SECONDS := 1.05
 
@@ -12,7 +11,6 @@ var busy: bool:
 	get: return phase != Phase.IDLE
 
 var _copy: Dictionary
-var _sites: Dictionary = {}
 var _origin := Rect2()
 var _skip := false
 var _last_focus: Control
@@ -22,9 +20,6 @@ var _programs: Dictionary = {}
 
 func _ready() -> void:
 	_copy = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_arrival.json"))
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/old_sites.json"))
-	for site: Dictionary in catalog.sites:
-		_sites[site.id] = site
 	%Action.pressed.connect(_interact)
 
 
@@ -49,7 +44,9 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	$Receipt.show()
 	$Print.texture = null
 	$Print.modulate = Color.WHITE
-	if not _sites.has(target) or not ResourceLoader.exists(VIEW % target):
+	# The map knows places. Which scene stands there comes from the task manifests.
+	var tasks := TaskLink.tasks_at(target)
+	if tasks.is_empty() or not ResourceLoader.exists(VIEW % target):
 		_load_failed()
 		return
 
@@ -57,7 +54,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	if $Print.texture == null:
 		_load_failed()
 		return
-	%Caption.text = _copy.travel % _sites[target].name
+	%Caption.text = _copy.travel % OldVisit.site_name(target)
 	var start := Time.get_ticks_msec()
 	while not _skip:
 		var t := clampf((Time.get_ticks_msec() - start) / (1000.0 * OPEN_SECONDS), 0.0, 1.0)
@@ -77,7 +74,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	# On a single-threaded host resource loading can block this frame.
 	# Present the complete destination plate before requesting any 3D resources.
 	await _drawn()
-	var packed := await _load_village()
+	var packed := await _load_scenes(TaskLink.resources(tasks[0]))
 	if packed == null:
 		_load_failed()
 		return
@@ -92,10 +89,10 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	$Receipt.hide()
 	_open_print(1.0)
 	await _drawn()
-	OldVisit.begin_visit(site_id)
+	TaskLink.begin(tasks[0], {"site": site_id, "home": hub.scene_file_path})
 	var error := tree.change_scene_to_packed(packed)
 	if error != OK:
-		OldVisit.begin_visit("")
+		TaskLink.end()
 		reparent(hub, false)
 		layer.queue_free()
 		_load_failed()
@@ -126,11 +123,8 @@ func _open_print(t: float) -> void:
 	$Backing.modulate.a = progress
 
 
-func _load_village() -> PackedScene:
-	# Landmarks are referenced by the survey table, outside the tscn dependency graph.
-	var paths := PackedStringArray([VILLAGE])
-	for site: Dictionary in _sites.values():
-		paths.append(site.model)
+func _load_scenes(paths: PackedStringArray) -> PackedScene:
+	# A manifest lists the scene first, then what its tables load outside the tscn dependency graph.
 	_loaded.clear()
 	for path in paths:
 		if not ResourceLoader.exists(path):

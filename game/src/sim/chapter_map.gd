@@ -2,12 +2,10 @@ extends RefCounted
 
 const Settlement = preload("res://src/sim/map_settlement.gd")
 const Growth = preload("res://src/sim/map_growth.gd")
-const RULES := {
-	"chen_accounts": preload("res://src/sim/map_tasks/chen_accounts.gd"),
-	"reservoir_sample": preload("res://src/sim/map_tasks/reservoir_sample.gd"),
-	"fund_charter": preload("res://src/sim/map_tasks/fund_charter.gd"),
-}
+const Tasks = preload("res://src/sim/task_registry.gd")
 const THRESHOLDS := [0, 31, 61, 86]
+
+static var RULES: Dictionary = Tasks.rules()
 
 
 static func initial_state() -> Dictionary:
@@ -46,34 +44,52 @@ static func restore(raw: Dictionary) -> Dictionary:
 			var record: Variant = records.get(id)
 			if record is Dictionary:
 				for key: String in state["tasks"][id]:
-					state["tasks"][id][key] = record.get(key, state["tasks"][id][key]) == true
+					var saved: Variant = record.get(key)
+					if saved is float and state["tasks"][id][key] is int:
+						saved = int(saved)
+					if typeof(saved) == typeof(state["tasks"][id][key]):
+						state["tasks"][id][key] = saved
 	return state
 
 
-static func apply(sim: Dictionary, id: String, op: String) -> bool:
-	return not settle(sim, id, op).is_empty()
+static func apply(sim: Dictionary, id: String, op: String, args: Dictionary = {}) -> bool:
+	return not settle(sim, id, op, args).is_empty()
 
 
 static func available(state: Dictionary, id: String) -> Array:
 	if RULES.has(id):
-		return RULES[id].available(state)
+		# A manifest may hold an action back until other tasks are done.
+		var needs: Dictionary = Tasks.manifests().get(id, {}).get("requires", {})
+		var ops := []
+		for op: String in RULES[id].available(state):
+			if needs.get(op, []).all(func(other: String) -> bool: return state["tasks"].get(other, {}).get("done", false)):
+				ops.append(op)
+		return ops
 	if Growth.LEVELS.has(id):
 		return Growth.available(state, id)
 	return []
 
 
-static func settle(sim: Dictionary, id: String, op: String) -> Array[Dictionary]:
+static func settle(sim: Dictionary, id: String, op: String, args: Dictionary = {}) -> Array[Dictionary]:
 	var state: Dictionary = sim.get("chapterMap", {})
 	if state.is_empty():
 		state = initial_state()
 	if op not in available(state, id):
 		return []
-	var tx := Settlement.new(state, id)
+	var tx := Settlement.new(state, id, args)
 	if RULES.has(id):
 		RULES[id].apply(tx, op)
 	else:
 		Growth.apply(tx)
 	if not tx.valid or tx.events.is_empty():
+		return []
+	# Rules change values only through tx. Whatever they wrote straight into
+	# tx.state has no event, so the map could never show it.
+	var replayed := state.duplicate(true)
+	for event in tx.events:
+		Settlement.project(replayed, event)
+	if replayed != tx.state:
+		push_error("Rules for %s wrote to tx.state directly. Use tx.mark(), tx.note() and tx.add_progress(), which stay inside the task's own record" % id)
 		return []
 	tx.state["revision"] = int(state["revision"]) + 1
 	sim["chapterMap"] = tx.state
