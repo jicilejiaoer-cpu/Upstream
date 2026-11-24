@@ -1,9 +1,10 @@
 extends Node
 ## The archive drives the prologue director locally and never advances a campaign phase.
 
-const HUB := "res://scenes/ui/village_hub.tscn"
+const FieldMenu = preload("res://src/ui/field_menu.gd")
 
 @onready var _director = $Valley.prologue_director
+var _from_journal := false
 var _copy: Dictionary
 var _clips: Array
 var _beat_by_id: Dictionary = {}
@@ -19,8 +20,11 @@ func _ready() -> void:
 		_beat_by_id[beat.id] = beat
 	%Title.text = _copy.title
 	%Year.text = _copy.setting % prologue.year
-	%Back.text = exhibits.back
+	_from_journal = FieldMenu.take_journal_origin(scene_file_path)
+	%Back.text = exhibits.backJournal if _from_journal else exhibits.back
 	%Replay.text = _copy.replay
+	$Screen/Subtitles.visible = EntryPreferences.subtitles_enabled
+	EntryPreferences.subtitles_changed.connect($Screen/Subtitles.set_visible)
 	%Back.pressed.connect(_back)
 	%Replay.pressed.connect(func() -> void: _play(_current))
 	%Playback.pressed.connect(_toggle_pause)
@@ -38,6 +42,8 @@ func _ready() -> void:
 	_director.mist_cut_changed.connect(func(amount: float) -> void: %Mist.color.a = amount)
 	_director.prologue_ready_to_continue.connect(_on_finished)
 	_play(0)
+	if _from_journal:
+		%Back.grab_focus()
 
 func _play(index: int) -> void:
 	_current = index
@@ -67,4 +73,4 @@ func _unhandled_input(event: InputEvent) -> void:
 		_back()
 
 func _back() -> void:
-	get_tree().change_scene_to_file(HUB)
+	FieldMenu.leave_exhibit(get_tree(), scene_file_path, _from_journal)

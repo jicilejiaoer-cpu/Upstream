@@ -13,7 +13,7 @@
 
 ## 第一章二维主地图
 
-第一章二维主地图使用用户指定的《青山村 · 旅行图集》。水墨、彩铅手绘和青绿山水三张 4224 × 2140 PNG 按原文件保存，原图保有制图署名。地标标签、建筑和右栏热区来自同版 `map-points.js`。原站制图说明记录了美国地质调查局 SRTM 地形与 OpenStreetMap 数据来源。任务和养成反馈由游戏另层绘制。[原站](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](https://zhaozhaoyue.top/qingshan/chatgpt/制图说明.md) · [本地文件名与校验值](game/data/chapter_atlas.json)
+第一章二维主地图使用用户指定的《青山村 · 旅行图集》。水墨、彩铅手绘和青绿山水三张 4224 × 2140 PNG 按原文件保存，原图保有制图署名。地标标签、建筑和右栏热区来自同版 `map-points.js`。原站制图说明记录了美国地质调查局 SRTM 地形与 OpenStreetMap 数据来源。任务和养成反馈由游戏另层绘制。村志内页的山水插图截取自该图集水墨版的龙坞水库一带。[原站](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](https://zhaozhaoyue.top/qingshan/chatgpt/制图说明.md) · [本地文件名与校验值](game/data/chapter_atlas.json)
 
 ## 溪口赶集
 
@@ -72,3 +72,7 @@
 | 村口竹料场、龙坞旧库岸 | 在现代访客中心所在位置设置竹料分拣棚，在原水库岸线设置取水石阶、小船和水尺。两处为结合村中竹业和取水生活的场景设定。[访客中心项目档案](https://www.ronglibrary.com/urban-rural/work/QingshanVillageVisitorCenter) · [龙坞水源地](https://tnc.org.cn/content/details33_933.html) |
 
 七个模型由 `tools/qingshan/build_old_qingshan.gd` 与 `old_architecture.gd` 调用原库岸项目的材质分组网格工具生成。旧墙使用程序材质和原村庄贴图。建筑题字由 `old_signs.py` 使用 Pillow 与 Noto Serif CJK SC Regular（SIL Open Font License 1.1）栅格化。[Noto CJK 项目](https://github.com/notofonts/noto-cjk)
+
+## 走访手记与旧木桌
+
+走访图沿用仓库「青山村交互导览」的无字水墨底图。山水和道路保留原绘图，建筑速写由第一幕的七件三维旧址模型出图。图上引线连接旧址位置与错开的纸签。桌面木纹使用村庄原有的木料贴图。布面、折痕、缺釉茶杯、竹影风声、纸页声及开场镜头均为本次项目制作。桌上相片取自游戏实景。

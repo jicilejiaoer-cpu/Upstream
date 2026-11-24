@@ -1,10 +1,11 @@
 extends HBoxContainer
 
-const HUB := "res://scenes/ui/village_hub.tscn"
+const FieldMenu = preload("res://src/ui/field_menu.gd")
 const MODERN_VALLEY := "res://scenes/world/valley.tscn"
 
 var _old_sites: Array
 var _survey: Dictionary
+var _from_journal := false
 var _copy: Dictionary
 var _historic := true
 var _index := 0
@@ -16,7 +17,8 @@ func _ready() -> void:
 	_copy = exhibits.gallery
 	_old_sites = JSON.parse_string(FileAccess.get_file_as_string("res://data/old_sites.json")).sites
 	_survey = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_sites.json"))
-	%Back.text = exhibits.back
+	_from_journal = FieldMenu.take_journal_origin(scene_file_path)
+	%Back.text = exhibits.backJournal if _from_journal else exhibits.back
 	%Heading.text = _copy.title
 	%Historic.text = _copy.historic
 	%Modern.text = _copy.modern
@@ -35,6 +37,8 @@ func _ready() -> void:
 		button.pressed.connect(_select.bind(i))
 		%Sites.add_child(button)
 	_set_era(true)
+	if _from_journal:
+		%Back.grab_focus()
 
 func _set_era(historic: bool) -> void:
 	_historic = historic
@@ -110,4 +114,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			_back()
 
 func _back() -> void:
-	get_tree().change_scene_to_file(HUB)
+	FieldMenu.leave_exhibit(get_tree(), scene_file_path, _from_journal)

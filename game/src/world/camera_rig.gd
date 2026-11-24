@@ -238,6 +238,29 @@ func toggle_walk() -> void:
 	show_site(site_index)
 
 
+## Save horizontal coordinates only. The current survey supplies the walking height.
+func walk_pose() -> Dictionary:
+	if not walking:
+		return {}
+	return {"x": position.x, "z": position.z, "yaw": _yaw, "pitch": _pitch}
+
+
+func restore_walk_pose(pose: Dictionary) -> bool:
+	for key in ["x", "z", "yaw", "pitch"]:
+		var value: Variant = pose.get(key)
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
+			return false
+	var feet := Vector2(pose.x, pose.z)
+	if not surface.walkable(feet):
+		return false
+	walking = true
+	position = Vector3(feet.x, surface.floor_height(feet) + EYE_HEIGHT, feet.y)
+	_yaw = wrapf(float(pose.yaw), -PI, PI)
+	_pitch = clampf(float(pose.pitch), -1.3, 1.3)
+	_update_camera()
+	return true
+
+
 func _set_orbit(pose: Array) -> void:
 	position = Vector3(pose[0],pose[1],pose[2])
 	_distance = pose[3]

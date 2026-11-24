@@ -2,9 +2,11 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-**试玩第一幕「老青山村」**。按 F5 打开水墨主地图，点「进入村庄」会来到 2014 年冬末的东坞旧礼堂。选「上一处／下一处」走访七处旧址，点「落地步行」或按 V，再用 WASD 或方向键沿村道行走。点「返回主地图」或按 Esc 离开。本版从地图进入第一幕只游览，不会开任务或写入剧情进度。[主地图](game/screenshots/village_hub.png) · [第一幕实机](game/screenshots/old_qingshan.png)
+**试玩第一幕「老青山村」**。按 F5，从一本青山村走访手记来到 2014 年冬末的旧木桌。桌上的走访图沿用原水墨导览图的山形、道路和水库，七张纸签用旧名和建筑速写标出旧址。点空白图面可以近看，点纸签就从相应地点进村。第一次点封面上的「走进青山村」，从东坞旧礼堂出发。[桌面实机](game/screenshots/village_hub.png) · [入村过渡](game/screenshots/field_arrival.png) · [第一幕实机](game/screenshots/old_qingshan.png)
 
-「素材总览」可旋转七件旧址模型，并切到同一地点的现代三维场景和实景照片。「剧情演绎」以现代村景重演序章，可独立点播《冬雨入山》《竹根与暗渠》《一盏苦茶》，支持暂停和重播。[素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
+进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。返回桌边，走过的地点会盖上「已访」印记。「继续走访」恢复上次的地点和步行位置。第一幕入口只记录走访，主线任务和圆桌进度独立保存。
+
+点「翻阅村志」可去「地标今昔」素材总览，旋转每座旧址并对照现代三维场景及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。桌边的「设置」可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
 
 ### 原有模拟玩法
 
@@ -29,8 +31,8 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
    ```
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
-4. 按 **F5** 打开主地图，点「进入村庄」。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
-5. 点「返回主地图」即可打开「素材总览」或「剧情演绎」。
+4. 按 **F5** 打开主地图，点「走进青山村」。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
+5. 点「返回主地图」，再「翻阅村志」打开「地标今昔」或「故事回看」。
 
 项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。村落模型、贴图及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
@@ -166,10 +168,12 @@ godot --path game
 
 首次克隆后先导入再运行测试。规则测试覆盖两季延迟、人口与反哺、经验与表决。冒烟测试加载真实主场景，走完六季、四次圆桌、十二次回访和最终账单，也验证旧存档迁移和独立试玩。它使用单独的临时存档。平衡脚本生成 [策略实测结果](tools/balance_report.md)。
 
-第一幕的三项回归分别检查主地图点击往返与存档隔离、七个旧址落点与步行、模型今昔切换与剧情播放。带画面的参数会更新对应实机截图。
+第一幕的回归检查实物点选、走访记录、入村转场、七个旧址、村志与设置，以及模型今昔切换和剧情播放。带画面的参数会更新对应实机截图。
 
 ```sh
 godot --headless --path game --script res://tests/village_hub_test.gd
+godot --headless --path game --script res://tests/field_menu_test.gd
+godot --headless --path game --script res://tests/field_arrival_test.gd
 godot --headless --path game --script res://tests/old_qingshan_test.gd
 godot --headless --path game --script res://tests/village_exhibits_test.gd
 godot --path game --script res://tests/old_qingshan_test.gd -- --old-screenshot
@@ -197,6 +201,18 @@ godot --path game --script res://tests/smoke_test.gd -- --market-screenshots
 ```sh
 mkdir -p build
 godot --headless --path game --export-pack Web ../build/upstream.pck
+```
+
+## 重制走访桌面
+
+走访桌面在 Blender 建模，Godot 载入同一份 GLB，并为纸签、照片、地图和封面标签创建三维拾取区域。开场的 52 帧镜头使用同一场景离线渲染。片尾机位与桌边视角对齐。有图形桌面的机器可从仓库根目录重新制作，先指定中西文衬线字体文件，再依次执行下列命令。
+
+```sh
+godot --path game --script "$PWD/tools/qingshan/field_desk/survey.gd" -- "$PWD/build/field_desk"
+uv run --with pillow --with numpy --with scipy python tools/qingshan/field_desk/printwork.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
+blender --background --python tools/qingshan/field_desk/model.py -- --film
+blender --background build/field_desk/writing_desk.blend --python tools/qingshan/field_desk/wood_light.py
+ffmpeg -framerate 24 -i build/field_desk/frames/frame_%04d.jpg -frames:v 52 -c:v libtheora -q:v 7 -pix_fmt yuv420p -an -y game/assets/field_desk/desk_open.ogv
 ```
 
 ## 青山村交互导览

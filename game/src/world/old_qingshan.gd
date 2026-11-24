@@ -6,10 +6,14 @@ const EARTH := preload("res://assets/textures/qingshan/footpath.webp")
 
 @onready var rig = $CameraRig
 var ui: Dictionary
+var _yard_areas: Array[Dictionary]
+var _arrived := false
+var _walk_save_time := 0.0
 
 func _ready() -> void:
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(rig.sites_path))
 	ui = catalog.ui
+	_yard_areas = OldSurface.vegetation_clearings(rig.sites)
 	_prepare_landscape()
 	var yard_material := ShaderMaterial.new()
 	yard_material.shader = preload("res://src/world/qingshan/old_yard.gdshader")
@@ -31,6 +35,16 @@ func _ready() -> void:
 	%Previous.pressed.connect(_change_site.bind(-1))
 	%Next.pressed.connect(_change_site.bind(1))
 	%Mode.pressed.connect(rig.toggle_walk)
+	var restore: bool = OldVisit.should_restore_view(OldVisit.pending_site)
+	var destination: String = OldVisit.take_destination()
+	for index in rig.sites.size():
+		if rig.sites[index].id == destination:
+			rig.walking = restore
+			rig.show_site(index)
+			if restore:
+				rig.restore_walk_pose(OldVisit.walk_pose)
+			break
+	_arrived = true
 	rig.view_changed.connect(_show_notes)
 	_show_notes(rig.site_index, rig.walking)
 
@@ -59,13 +73,12 @@ func _prepare_landscape() -> void:
 
 
 func _clear_yard_vegetation() -> void:
-	var areas := OldSurface.vegetation_clearings(rig.sites)
 	for layer in [$Landscape/Groves, $Landscape/Understory]:
 		for batch: MultiMeshInstance3D in layer.get_children():
 			var source := batch.multimesh
 			var box := source.custom_aabb
 			var projected := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-			var nearby := areas.filter(func(a: Dictionary) -> bool: return projected.intersects(a.bounds))
+			var nearby := _yard_areas.filter(func(a: Dictionary) -> bool: return projected.intersects(a.bounds))
 			if nearby.is_empty():
 				continue
 			var rows := source.buffer
@@ -135,6 +148,43 @@ func _show_notes(index: int, walking: bool) -> void:
 	%Description.text = site.description
 	%Mode.text = ui.orbit if walking else ui.walk
 	%Help.text = ui.walk_help if walking else ui.orbit_help
+	_remember_visit()
+
+
+func _remember_visit() -> void:
+	if _arrived and is_instance_valid(rig):
+		OldVisit.record_stop(rig.sites[rig.site_index].id, rig.walk_pose())
+
+
+func _process(delta: float) -> void:
+	if not _arrived or not rig.walking:
+		return
+	_walk_save_time += delta
+	if _walk_save_time < 2.0:
+		return
+	_walk_save_time = 0.0
+	# A walker can reach another courtyard without using the previous/next buttons.
+	var feet := Vector2(rig.position.x, rig.position.z)
+	for index in rig.sites.size():
+		var stop: Array = rig.sites[index].walk
+		if index == rig.site_index:
+			continue
+		var yard := _yard_areas[index]
+		var in_yard: bool = yard.bounds.has_point(feet) and Geometry2D.is_point_in_polygon(feet, yard.polygon)
+		if in_yard or feet.distance_squared_to(Vector2(stop[0], stop[1])) < 12.0 * 12.0:
+			rig.site_index = index
+			_show_notes(index, true)
+			return
+	_remember_visit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_remember_visit()
+
+
+func _exit_tree() -> void:
+	_remember_visit()
 
 
 func _change_site(offset: int) -> void:
