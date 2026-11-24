@@ -24,3 +24,6 @@ Thumbs.db
 # Blender backup files (source .blend files can be committed)
 *.blend1
 *.blend2
+
+# Per-checkout MCP client configuration
+/.mcp.json

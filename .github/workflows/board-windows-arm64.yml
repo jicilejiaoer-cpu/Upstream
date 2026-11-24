@@ -1,0 +1,45 @@
+name: Windows ARM64 协作台安装验证
+
+on:
+  pull_request:
+    paths:
+      - 'tools/board/installers/*-arm64.exe'
+      - '.github/workflows/board-windows-arm64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-launch:
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装本次 PR 的 ARM64 包，并验证首次启动进入登录窗口
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git lfs pull --include='tools/board/installers/*-arm64.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'LFS download failed' }
+          $folder = 'tools/board/installers'
+          $file = @(Get-ChildItem $folder -Filter '*-arm64.exe')
+          if ($file.Count -ne 1) { throw 'Expected one ARM64 installer' }
+          $hash = (Get-FileHash $file[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $manifest = Get-Content "$folder/SHA256SUMS" -Encoding utf8
+          if ($manifest -cnotcontains "$hash  $($file[0].Name)") { throw 'Checksum mismatch' }
+          $dest = Join-Path $env:RUNNER_TEMP 'board-app'
+          $setup = Start-Process $file[0].FullName -ArgumentList '/S',"/D=$dest" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer failed: $($setup.ExitCode)" }
+          $exe = Join-Path $dest '上游协作台.exe'
+          $app = Start-Process $exe -ArgumentList "--user-data-dir=$env:RUNNER_TEMP/board-profile" -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              $app.Refresh()
+              if ($app.HasExited) { throw 'App exited before displaying the login window' }
+              if ($app.MainWindowTitle -eq '登录 · 上游协作台') { return }
+              Start-Sleep -Seconds 1
+            }
+            throw 'Login window did not appear'
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+          }

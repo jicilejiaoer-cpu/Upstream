@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String     @id
+  username      String     @unique
+  name          String
+  initials      String
+  role          String
+  color         String
+  focus         String
+  capacity      Int
+  ownedTasks    Task[]     @relation("TaskOwner")
+  reviewedTasks Task[]     @relation("TaskReviewer")
+  activities    Activity[]
+}
+
+model Story {
+  id          String   @id
+  title       String
+  chapter     String
+  day         Int
+  order       String
+  x           Int
+  y           Int
+  description String
+  requires    String[]
+  effects     String[]
+  deps        String[]
+  tasks       Task[]
+}
+
+model Task {
+  id            String     @id
+  title         String
+  storyId       String
+  story         Story      @relation(fields: [storyId], references: [id])
+  status        String
+  ownerId       String?
+  owner         User?      @relation("TaskOwner", fields: [ownerId], references: [id])
+  reviewerId    String
+  reviewer      User       @relation("TaskReviewer", fields: [reviewerId], references: [id])
+  priority      String
+  start         DateTime   @db.Date
+  end           DateTime   @db.Date
+  estimate      Float
+  progress      Int        @default(0)
+  deps          String[]
+  deliverable   String
+  acceptance    String[]
+  files         String[]
+  submission    String     @default("")
+  reviewComment String     @default("")
+  blockedReason String?
+  updated       String
+  activities    Activity[]
+
+  @@index([ownerId, status])
+  @@index([reviewerId, status])
+  @@index([storyId])
+}
+
+model Activity {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  action    String
+  time      String
+  type      String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([taskId, createdAt])
+}
+
+model ProjectBoard {
+  id       String @id
+  revision Int
+  data     Json
+}
+
+model BoardAccount {
+  username String @id
+  memberId String @unique
+  role     String
+  passwordHash String
+}
+model BoardAccess {
+  id        Int      @id @default(autoincrement())
+  actor     String
+  username  String
+  source    String
+  action    String
+  task      String?
+  revision  Int?
+  createdAt DateTime @default(now())
+  @@index([task, id])
+}
