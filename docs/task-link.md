@@ -80,6 +80,7 @@ game/tasks/creek_survey/
 | `preload` | 否 | 场景运行时才按表加载的资源。地图在转场时一并预载。 |
 | `rules` | 有结算时 | 规则脚本路径，通常是 `rules.gd`。 |
 | `requires` | 否 | `{"动作": ["别的任务 ID"]}`。列出的任务都办妥后，这个动作才可提交。 |
+| `map_pin` | 否 | 挂在村图上的任务发布头像标：`point`（村图地理坐标）、`avatar`（相对本目录的 2D 头像资源）、`title`、`subtitle`、`who`、`place`、`summary`、`objectives` 与进场按钮文案。村图按 `TaskLink.map_pins()` 通用绘制，不写死任何任务 ID。 |
 | `fixtures` | 否 | 演练用的存档片段，键是预设名，值是本章状态里要改写的部分。 |
 
 挂在二维图集上的三个旧任务另有 `pin`、`place`、`name`、`brief`、`result`、`track`、`art`、`advice` 字段，供图集的走访手记显示。[带前置和预设的清单](../game/tasks/fund_charter/task.json) · [纯走访的清单](../game/tasks/old_walk/task.json)
@@ -181,6 +182,7 @@ static func apply(tx: Settlement, op: String) -> void:
 | --- | --- |
 | `TaskLink.tasks() -> Dictionary` | 全部清单，键为任务 ID。 |
 | `TaskLink.tasks_at(site) -> Array[String]` | 挂在该地点且有场景的任务，默认入口排第一。同一地点出现多个任务时，由地图决定各自的入口。 |
+| `TaskLink.map_pins(state := {}) -> Array[Dictionary]` | 全部在清单里声明了 `map_pin` 的任务标，含已解析的头像路径、当前状态（`new`/`active`/`waiting`/`refused`/`done`）、角标与目标清单。只读快照，不触发写盘。 |
 | `TaskLink.resources(task) -> PackedStringArray` | 转场前要加载的资源，第一项是现场场景。 |
 | `TaskLink.begin(task, {site, home, back}) -> bool` | 切换场景前调用。`home` 是任务结束后要回到的场景，缺省为项目主场景。把现场挂在自己内部的地图传 `home = ""`，并监听 `left(task)` 信号来收起现场。 |
 | `TaskLink.end()` | 场景没切成功时撤销 `begin`，或收起内嵌的现场。 |

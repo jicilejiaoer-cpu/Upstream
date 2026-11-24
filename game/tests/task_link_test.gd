@@ -62,6 +62,19 @@ func _check_packages(link: Node) -> void:
 		_check(not task.has("preload") or task.has("scene"), "%s: preload needs a scene" % id)
 		for site in task.get("sites", []):
 			_check(atlas.sites.has(site), "%s: site %s is not on the village atlas" % [id, site])
+		if task.has("map_pin"):
+			var pin: Variant = task.get("map_pin")
+			_check(pin is Dictionary and task.has("scene"), "%s: map_pin needs a dictionary and a scene" % id)
+			if pin is Dictionary:
+				var pt: Variant = pin.get("point", [])
+				_check(pt is Array and pt.size() >= 2 and float(pt[0]) >= 0.0 and float(pt[0]) <= float(atlas.extent[0]) and float(pt[1]) >= 0.0 and float(pt[1]) <= float(atlas.extent[1]), "%s: map_pin.point must lie inside the village atlas extent" % id)
+				var avatar_rel := String(pin.get("avatar", ""))
+				_check(not avatar_rel.is_empty() and ResourceLoader.exists(Registry.resolve(id, avatar_rel)), "%s: map_pin.avatar missing (%s)" % [id, avatar_rel])
+				_check(not String(pin.get("title", "")).is_empty(), "%s: map_pin.title must not be empty" % id)
+				for obj: Variant in pin.get("objectives", []):
+					_check(obj is Dictionary and not String(obj.get("text", "")).is_empty(), "%s: each map_pin objective needs text" % id)
+					if obj is Dictionary and obj.has("requires"):
+						_check(Rules.RULES.has(String(obj.requires)), "%s: map_pin objective requires unknown task %s" % [id, obj.requires])
 		for op: String in task.get("requires", {}):
 			_check(not task.has("rules") or ("\"%s\"" % op) in FileAccess.get_file_as_string(Registry.resolve(id, task.rules)), "%s: requires holds back \"%s\", an action its rules never offer" % [id, op])
 			for other in task.requires[op]:
@@ -83,7 +96,10 @@ func _check_packages(link: Node) -> void:
 			for other: String in fixture.get("tasks", {}):
 				var known: Dictionary = Rules.initial_state()["tasks"].get(other, {})
 				for key: String in fixture.tasks[other]:
-					_check(typeof(known.get(key)) == typeof(fixture.tasks[other][key]), "%s fixture %s: %s.%s is not a saved field" % [id, name, other, key])
+					var actual: Variant = fixture.tasks[other][key]
+					var expected_type := typeof(known.get(key))
+					var type_ok := typeof(actual) == expected_type or (expected_type == TYPE_INT and actual is float and is_equal_approx(actual, floor(actual)))
+					_check(known.has(key) and type_ok, "%s fixture %s: %s.%s is not a saved field" % [id, name, other, key])
 			_check(Rules.restore(fixture)["tasks"].has(id), "%s fixture %s must restore" % [id, name])
 
 
@@ -181,7 +197,10 @@ func _check_visit(link: Node, journal: Node) -> void:
 	# One action waits for another task without either rule script naming the other.
 	link.begin("fund_charter", {"home": ""})
 	var first: Dictionary = link.entry()
-	_check(first.task == "fund_charter" and first.available == ["pledge"] and first.progress.tokens == 0, "Entry carries the task, its actions and the values on arrival")
+	_check(first.task == "fund_charter" and "pledge" in first.available and "seal" not in first.available and first.progress.tokens == 0, "Entry carries the task, its actions and the values on arrival")
+	var pins: Array[Dictionary] = link.map_pins()
+	var charter_pin: Dictionary = link.map_pin("fund_charter")
+	_check(not pins.is_empty() and charter_pin.get("id") == "fund_charter" and charter_pin.get("badge") == "!", "Manifest map_pins expose pending task pins with exclamation badges")
 	_check(not first.has("state") and not first.progress.has("tasks") and first.done.size() == Rules.RULES.size() and first.done.get("chen_accounts") == false, "Other tasks are visible only as done or not")
 	_check(link.submit("pledge") and link.entry().available.is_empty() and link.entry().record.pledged, "The seal is held back by the manifest")
 	link.begin("chen_accounts", {"home": ""})

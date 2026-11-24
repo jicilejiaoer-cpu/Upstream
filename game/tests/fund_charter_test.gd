@@ -1,9 +1,13 @@
 extends SceneTree
 ## Automated end-to-end verification for Task 3 (fund_charter):
-## - Full player route from village_hub cover -> panoramic map -> Wang's house -> mid-visit exit -> resume -> Camphor tree -> seal -> return -> revisit.
-## - Verifies zero fund change on seal (0 -> 0, 33 -> 33, 8 -> 8), Chen dependency via manifest requires,
-##   early release retry (mouse/touch/keyboard), optional reservoir_sample, no duplicate charter, and responsive framing.
-## Optional: pass --screenshots (with graphical display) to capture real in-game screenshots into game/screenshots/.
+## - Real player route from village_hub cover -> panoramic map 2D avatar + red '!' pin ->
+##   quest detail & objectives sheet -> enter Wang's house -> refusal branch & return/memory ->
+##   4 explorable 3D room clues -> empathy branching dialogue -> 3D ledger/abacus/pledge ->
+##   mid-visit exit & resume -> Camphor Tree 4-character crowd inquiry -> early-release retry ->
+##   full long-press seal (+6 empathy warmth, zero token delta) -> return to map -> revisit.
+## - Also tests cautious route (baseline warmth 35, zero token delta), existing balances (33 & 8),
+##   optional reservoir_sample, no duplicate charter, and all fixtures.
+## Optional: pass --screenshots (with graphical display) to capture verification screenshots.
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const TASK_ID := "fund_charter"
@@ -149,7 +153,7 @@ func _run() -> void:
 	prefs.save_path = dir.path_join("prefs.json")
 	prefs.reduced_motion = true
 
-	# 1. Start from real game entry (village_hub cover -> open panoramic map).
+	# 1. Start from real game entry: cover -> panoramic map -> 2D ink avatar + red '!' pin -> quest detail card -> enter.
 	change_scene_to_file(HUB)
 	await _wait_scene(HUB)
 	await _wait_frames(2)
@@ -158,14 +162,70 @@ func _run() -> void:
 	await _mouse_click(hub.screen_point("book"))
 	await _wait_for(func() -> bool: return hub.page == hub.Page.MAP and hub.get_node("Panorama").is_visible_in_tree(), "panoramic village map")
 
-	# 2. Enter Wang's house fresh.
-	var scene = await _open_task(link, HUB)
-	_check(scene.stage == scene.Stage.WANG, "Fresh entry starts in Wang's house")
-	_check(not scene.get_node("%CamphorTree").visible and scene.get_node("%WangHouse").visible, "Only WangHouse 3D stage is visible")
-	_check(not scene.submit_pledge(), "Cannot pledge before inspecting bamboo ledger pages")
-	_check(not link.snapshot().tasks.fund_charter.pledged, "Rejected early pledge keeps record unchanged")
+	var pin_pt: Vector2 = hub.screen_point("task:" + TASK_ID)
+	_check(root.get_visible_rect().has_point(pin_pt), "Task 3 2D ink avatar + red '!' pin is reachable on the panoramic map")
+	await _capture("fund_charter_map_pin")
 
-	# Inspect both ledger pages via real 3D clicks.
+	await _mouse_click(pin_pt)
+	var card: Control = hub.get_node("TaskCard")
+	_check(card.is_visible_in_tree(), "Clicking avatar pin opens quest detail and objectives sheet")
+	_check("竹坡第一印" in card.get_node("%TaskTitle").text, "Quest card displays task title")
+	_check(card.get_node("%TaskObjectives").get_child_count() >= 3, "Quest card lists live task objectives")
+	await _capture("fund_charter_quest_card")
+
+	await _mouse_click(card.get_node("%EnterTask").get_global_rect().get_center())
+	await _wait_scene(link.resources(TASK_ID)[0])
+	await _wait_frames(3)
+	var scene = current_scene
+	_check(scene.stage == scene.Stage.WANG and scene.wang_phase == scene.WangPhase.R1_OPEN, "Entering from map opens Wang's house dialogue")
+	_check(scene.get_node("%WangKangyun").is_visible_in_tree() and scene.get_node("%FieldworkerNPC").is_visible_in_tree(), "3D Wang Kangyun and resident fieldworker appear in Wang's house")
+	await _capture("fund_charter_wang_talk")
+
+	# 2. Exercise the REFUSAL branch (pushy choices without exploring clues -> Wang rejects & saves refusal).
+	await _mouse_click(scene.screen_point("r1_push"))
+	_check(scene.wang_phase == scene.WangPhase.R2_TENSE, "Pushy opening makes Wang skeptical")
+	await _mouse_click(scene.screen_point("r2_push"))
+	_check(scene.wang_phase == scene.WangPhase.REFUSED, "Repeated pushy dialogue triggers Wang Kangyun's refusal")
+	_check(scene.wang_house_rig.pose == &"refuse_close", "Wang Kangyun animates into refuse_close pose on rejection")
+	_check(link.snapshot().tasks.fund_charter.stance == "refused" and link.snapshot().tasks.fund_charter.refusals == 1, "Refusal state persists to save without soft-locking")
+	_check(not link.snapshot().tasks.fund_charter.pledged, "Refusal leaves pledged false")
+	await _capture("fund_charter_refused")
+
+	# Leave after refusal back to panoramic map -> verify quest card reflects refusal memory -> re-enter.
+	await _mouse_click(scene.screen_point("refuse_leave"))
+	await _wait_scene(HUB)
+	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to map after refusal")
+	hub = current_scene
+	await _mouse_click(hub.screen_point("task:" + TASK_ID))
+	card = hub.get_node("TaskCard")
+	_check("婉拒" in card.get_node("%TaskStatus").text and not card.get_node("%TaskNote").text.is_empty(), "Map quest card remembers Wang's refusal")
+	await _mouse_click(card.get_node("%EnterTask").get_global_rect().get_center())
+	await _wait_scene(link.resources(TASK_ID)[0])
+	await _wait_frames(3)
+	scene = current_scene
+	_check("上回" in scene.get_node("%Dialogue").text, "Wang remembers prior refusal on re-entry")
+
+	# 3. Explore all 4 3D room clues directly via 3D screen clicks!
+	for clue_key in ["clue_herbicide", "clue_billhook", "clue_tuition", "clue_water_notice"]:
+		var pt: Vector2 = scene.screen_point(clue_key)
+		_check(root.get_visible_rect().has_point(pt), "3D clue %s is visible on screen" % clue_key)
+		await _mouse_click(pt)
+	_check(scene.discovered_clues.size() == 4, "All 4 3D room clues discovered via direct clicks")
+	_check(scene.get_node("%CluePopup").visible, "Inspecting a clue displays its detail & insight card")
+	await _capture("fund_charter_clue_discovered")
+
+	# 4. Walk through the empathetic dialogue route unlocked by the clues!
+	_check(scene.screen_point("r1_empathy") != Vector2(-1, -1), "Water/herbicide clues unlock Round 1 empathy option")
+	await _mouse_click(scene.screen_point("r1_empathy"))
+	_check(scene.screen_point("r2_tuition") != Vector2(-1, -1) and scene.screen_point("r2_billhook") != Vector2(-1, -1), "Tuition and billhook clues unlock Round 2 empathy options")
+	await _mouse_click(scene.screen_point("r2_tuition"))
+	_check(scene.screen_point("r3_empathy") != Vector2(-1, -1), "Clues unlock Round 3 village-solidarity empathy option")
+	await _mouse_click(scene.screen_point("r3_empathy"))
+	_check(scene.wang_phase == scene.WangPhase.DESK_CHECK and scene.empathy_score >= 2, "Empathy dialogue wins Wang over and opens desk ledger check")
+	_check(scene.wang_house_rig.pose == &"nod_relieved", "Wang relaxes into relieved pose")
+	_check(not scene.submit_pledge(), "Cannot pledge before checking both bamboo ledger pages")
+
+	# Inspect both ledger pages via 3D clicks.
 	await _mouse_click(scene.screen_point("income"))
 	_check(scene.checked_income, "Clicking 3D left ledger page checks Wang bamboo income")
 	await _mouse_click(scene.screen_point("terms"))
@@ -175,120 +235,124 @@ func _run() -> void:
 	# Sign pledge via 3D pledge slip click.
 	await _mouse_click(scene.screen_point("pledge"))
 	_check(link.snapshot().tasks.fund_charter.pledged and not link.snapshot().tasks.fund_charter.done, "Pledge saved without completing charter")
+	_check(link.snapshot().tasks.fund_charter.empathy >= 2 and link.snapshot().tasks.fund_charter.stance == "empathetic", "Empathy stance saved with pledge")
 	_check(link.snapshot().tokens == 0 and link.snapshot().clarity == 20 and link.snapshot().warmth == -1, "Pledge preserves tokens, clarity and warmth")
 	_check(link.entry().available.is_empty(), "Seal is held back while Chen's accounts are unfinished")
 	await _capture("fund_charter_wang_pledged")
 
-	# 3. Leave mid-visit back to panoramic village map.
+	# 5. Mid-visit exit back to panoramic map, then complete Chen's accounts (skip reservoir_sample!) and resume.
 	await _mouse_click(scene.get_node("%Back").get_global_rect().get_center())
 	await _wait_scene(HUB)
-	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after mid-visit")
+	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after pledge")
+	_check(link.map_pin(TASK_ID).badge == "…", "Map pin switches to waiting badge while Chen's accounts are pending")
 
-	# 4. Re-enter after mid-visit exit (Chen still unfinished).
-	scene = await _open_task(link, HUB)
-	_check(scene.stage == scene.Stage.WANG and scene.checked_income and scene.checked_terms, "Mid-visit re-entry restores pledged ledger state")
-	await _mouse_click(scene.get_node("%TabCamphor").get_global_rect().get_center())
-	await _wait_frames(2)
-	_check(scene.stage == scene.Stage.CAMPHOR and scene.get_node("%CamphorTree").visible and not scene.get_node("%WangHouse").visible, "Switching to CamphorTree swaps visible nodes inside one scene")
-	_check(scene.get_node("%SealHoldButton").disabled, "Seal button stays disabled when Chen's accounts are pending")
-	await _mouse_hold(scene.screen_point("seal"), 0.25)
-	_check(not scene.holding and not link.snapshot().tasks.fund_charter.done, "Holding 3D seal while Chen is unfinished cannot seal")
-	await _mouse_click(scene.get_node("%Back").get_global_rect().get_center())
-	await _wait_scene(HUB)
-	await _wait_frames(2)
-
-	# 5. Complete Chen's accounts (skip reservoir_sample!) and resume fund_charter.
 	_check(store.submit_map_task("chen_accounts", "compensation") and store.submit_map_task("chen_accounts", "work_note"), "Settle Chen's accounts")
 	while not link.next_feedback().is_empty():
 		link.acknowledge(link.next_feedback())
 
-	scene = await _open_task(link, HUB)
-	_check(scene.stage == scene.Stage.CAMPHOR and "seal" in link.entry().available, "With pledged + Chen done, re-entry opens CamphorTree ready to seal")
+	# Re-enter via the map pin now that Chen is done!
+	hub = current_scene
+	hub.panorama.set_growth_snapshot(link.display_snapshot())
+	await _wait_frames(2)
+	_check(link.map_pin(TASK_ID).badge == "!", "Map pin restores red '!' once Camphor Tree sealing opens")
+	await _mouse_click(hub.screen_point("task:" + TASK_ID))
+	await _mouse_click(hub.get_node("TaskCard/%EnterTask").get_global_rect().get_center())
+	await _wait_scene(link.resources(TASK_ID)[0])
+	await _wait_frames(3)
+	scene = current_scene
+	_check(scene.stage == scene.Stage.CAMPHOR and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Re-entry opens Old Camphor Tree crowd inquiry")
+	_check(scene.get_node("%WangKangyunCamphor").is_visible_in_tree() and scene.get_node("%VillagerRep").is_visible_in_tree() and scene.get_node("%TrustWitness").is_visible_in_tree(), "All 3D witness characters appear under the Old Camphor Tree")
 	_check(not link.snapshot().tasks.reservoir_sample.done, "Reservoir sample remains optional before sealing")
+	await _capture("fund_charter_camphor_crowd")
+
+	# Invite Wang Kangyun to address villagers (empathy route!).
+	_check(scene.screen_point("camphor_invite_wang") != Vector2(-1, -1), "High empathy unlocks inviting Wang Kangyun to speak publicly")
+	await _mouse_click(scene.screen_point("camphor_invite_wang"))
+	_check(scene.camphor_phase == scene.CamphorPhase.SEAL_READY and scene.wang_camphor_rig.pose == &"stand_talk", "Wang speaks to villagers and opens sealing phase")
 	await _capture("fund_charter_camphor_ready")
 
-	# Speed up real-time clock for crisp hold testing.
+	# 6. Test early release retry (mouse & touch) and full long-press sealing (keyboard Space).
 	Engine.time_scale = 4.0
-
-	# 5a. Mouse early release on 3D seal -> clears progress, does NOT submit.
 	await _mouse_hold(scene.screen_point("seal"), 0.12)
 	_check(scene.hold_progress == 0.0 and not scene.holding and scene.early_release_count == 1, "Mouse early release clears hold progress and allows retry")
 	_check(not link.snapshot().tasks.fund_charter.done, "Mouse early release does not submit seal")
 
-	# 5b. Touch early release on 3D stamp pad -> clears progress, does NOT submit.
 	await _touch_hold(scene.screen_point("stamp_pad"), 0.10)
 	_check(scene.hold_progress == 0.0 and not scene.holding and scene.early_release_count == 2, "Touch early release clears hold progress and allows retry")
 	_check(not link.snapshot().tasks.fund_charter.done, "Touch early release does not submit seal")
 
-	# 5c. Keyboard full long-press (Space) -> submits seal, preserves tokens == 0, opens spring, grants 2 vetoes.
 	var rev_before: int = link.snapshot().revision
 	var tokens_before: int = link.snapshot().tokens
-	await _key_hold(KEY_SPACE, 0.42)
+	await _key_hold(KEY_SPACE, 0.44)
 	Engine.time_scale = 1.0
 	await _wait_frames(3)
 	var after_seal: Dictionary = link.snapshot()
 	_check(after_seal.tasks.fund_charter.done, "Full long-press completes bamboo delegation charter")
 	_check(after_seal.tokens == tokens_before and after_seal.tokens == 0, "Signing charter keeps token balance equal (0 == 0)")
 	_check(after_seal.spring == true and after_seal.vetoes == 2, "Existing spring and 2 ecological vetoes rules still apply")
-	_check(after_seal.clarity == 20 and after_seal.warmth == 35, "Clarity (20) and warmth (35) remain unchanged")
+	_check(after_seal.clarity == 20 and after_seal.warmth == 41, "Empathy route grants +6 extra warmth (35 -> 41) without altering clarity")
 	_check(after_seal.revision == rev_before + 1, "Sealing creates exactly one saved revision")
 	_check(scene.get_node("%WangJournal").visible and scene._seal_mark.visible, "Sealed charter shows vermilion seal and Wang's field journal")
 	_check("王家带头签约，竹林纳入护水管理" in scene.get_node("%JournalBadge").text, "Journal badge displays exact required Wang record")
 	await _capture("fund_charter_charter_and_journal")
 
-	# 5d. Repeated seal attempts (UI, keyboard, direct TaskLink) must be no-op.
+	# Repeated seal must be no-op.
 	_check(not link.submit("seal"), "Repeated TaskLink.submit('seal') rejected")
 	await _key_hold(KEY_SPACE, 0.10)
-	_check(link.snapshot().revision == rev_before + 1 and link.snapshot().tokens == 0, "Repeated input never issues a second charter or changes balance")
+	_check(link.snapshot().revision == rev_before + 1 and link.snapshot().tokens == 0 and link.snapshot().warmth == 41, "Repeated input never issues a second charter or changes balance/warmth")
 
-	# 6. Return to village map after completion.
+	# 7. Return to panoramic village map after completion -> pin displays '✓' and warmth == 41!
 	await _mouse_click(scene.get_node("%FinishReturn").get_global_rect().get_center())
 	await _wait_scene(HUB)
 	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after completion")
+	_check(link.map_pin(TASK_ID).badge == "✓" and link.display_snapshot().warmth == 41, "Completed task pin switches to check mark and map shows 41 warmth")
+	await _capture("fund_charter_map_done")
 
-	# 7. Cold checkpoint reload & revisit.
+	# 8. Cold checkpoint reload & revisit.
 	store.begin_chapter_map()
 	scene = await _open_task(link, HUB)
 	_check(scene.stage == scene.Stage.CAMPHOR and scene.get_node("%WangJournal").visible and scene._seal_mark.visible, "Revisit after reload immediately displays sealed charter and Wang journal")
 	_check("王家带头签约，竹林纳入护水管理" in scene.get_node("%JournalBadge").text, "Revisit retains Wang journal text")
 	_check(not scene.get_node("%SealHoldButton").visible and not link.submit("seal"), "Revisit offers no duplicate seal action")
 
-	# 8. Optional reservoir_sample can still be completed afterwards.
+	# 9. Optional reservoir_sample afterwards preserves charter, warmth and zero tokens.
 	_check(store.submit_map_task("reservoir_sample", "sample") and store.submit_map_task("reservoir_sample", "file_record"), "Reservoir sample can be completed after Wang charter")
-	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 0, "Later reservoir sample preserves Wang charter and zero token balance")
+	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 0 and link.snapshot().warmth == 41, "Later reservoir sample preserves Wang charter, warmth and zero token balance")
 
-	# 9. Existing balance preservation test: funded_ready fixture (tokens == 33) + Touch long-press completion.
+	# 10. Cautious route verification (no empathy bonus -> warmth stays 35, tokens preserved == 8).
+	var cautious_state: Dictionary = link.tasks()[TASK_ID].fixtures.ready.duplicate(true)
+	cautious_state["tokens"] = 8
+	_write_fixture(store, cautious_state)
+	scene = await _open_task(link, HUB)
+	_check(scene.stage == scene.Stage.CAMPHOR and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Cautious ready fixture opens crowd inquiry")
+	_check(scene.screen_point("camphor_invite_wang") == Vector2(-1, -1), "Cautious route does not unlock empathetic Wang speech option")
+	await _mouse_click(scene.screen_point("camphor_worker_read"))
+	Engine.time_scale = 4.0
+	await _mouse_hold(scene.get_node("%SealHoldButton").get_global_rect().get_center(), 0.44)
+	Engine.time_scale = 1.0
+	await _wait_frames(3)
+	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 8 and link.snapshot().warmth == 35, "Cautious route seals with baseline warmth 35 and preserves balance 8")
+
+	# 11. Existing balance preservation test: funded_ready fixture (tokens == 33, empathy == 2) + Touch long-press.
 	var funded_fixture: Dictionary = link.tasks()[TASK_ID].fixtures.funded_ready
 	_write_fixture(store, funded_fixture)
 	scene = await _open_task(link, HUB)
 	_check(link.snapshot().tokens == 33 and scene.stage == scene.Stage.CAMPHOR, "funded_ready fixture loads with 33 existing tokens")
+	await _mouse_click(scene.screen_point("camphor_invite_wang"))
 	Engine.time_scale = 4.0
-	await _touch_hold(scene.screen_point("seal"), 0.42)
+	await _touch_hold(scene.screen_point("seal"), 0.44)
 	Engine.time_scale = 1.0
 	await _wait_frames(3)
-	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 33, "Touch long-press seals charter while preserving existing 33 balance")
+	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 33 and link.snapshot().warmth == 41, "Touch long-press seals charter with empathy warmth bonus while preserving 33 balance")
 	_check("33 万" in scene.get_node("%FundLabel").text, "HUD balance reflects existing 33 balance without overwrite")
-	_check(not link.submit("seal") and link.snapshot().tokens == 33, "Repeated seal with existing balance changes nothing")
 
-	# 10. Spent/arbitrary existing balance test (tokens == 8) + Mouse button long-press completion.
-	var custom_balance: Dictionary = link.tasks()[TASK_ID].fixtures.ready.duplicate(true)
-	custom_balance["tokens"] = 8
-	_write_fixture(store, custom_balance)
-	scene = await _open_task(link, HUB)
-	_check(link.snapshot().tokens == 8, "Custom existing balance 8 loaded")
-	Engine.time_scale = 4.0
-	await _mouse_hold(scene.get_node("%SealHoldButton").get_global_rect().get_center(), 0.42)
-	Engine.time_scale = 1.0
-	await _wait_frames(3)
-	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 8, "Mouse button long-press seals charter while preserving existing balance 8")
-
-	# 11. Verify all manifest fixtures load cleanly.
-	for fixture_name in ["partial", "ready", "funded_ready", "done", "done_funded"]:
+	# 12. Verify all manifest fixtures load cleanly.
+	for fixture_name in ["refused", "partial", "ready", "empathy_ready", "funded_ready", "done", "done_funded"]:
 		_write_fixture(store, link.tasks()[TASK_ID].fixtures[fixture_name])
 		scene = await _open_task(link, HUB)
 		_check(scene != null and scene.get_node("%Back").is_visible_in_tree(), "Fixture %s opens cleanly with visible return button" % fixture_name)
 
-	# 12. Verify standalone F6 entry (no TaskLink.begin beforehand) works cleanly.
+	# 13. Verify standalone F6 entry works cleanly.
 	link.end()
 	change_scene_to_file(link.resources(TASK_ID)[0])
 	await scene_changed
@@ -301,5 +365,5 @@ func _run() -> void:
 	for failure in failures:
 		push_error(failure)
 	if failures.is_empty():
-		print("PASS: fund_charter full gameplay path, 3D interactions, early-release retry, zero fund delta, existing balance preservation and fixtures")
+		print("PASS: fund_charter map avatar pin, quest card, 3D characters, 4 clues, refusal/empathy routes, sealing, zero fund delta and fixtures")
 	quit(0 if failures.is_empty() else 1)

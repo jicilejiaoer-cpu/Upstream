@@ -1,40 +1,42 @@
-# C · 王家走访｜托付第一片竹林
+# 任务三：《竹坡第一印》· 王家走访与托付第一片竹林（`fund_charter`）
 
-**你交付从王家旧屋到村口老樟树的一整次竹林托付走访。** 以王康云带头签约为人物原型，玩家先在王家旧屋摊开竹林账册，核对王家把林地承包经营权按期委托给善水基金管理、每年依约获得不低于原收益生态补偿的约定并留下意向；老陈确认保底和除草工钱后，再在同一场景内转到老樟树下长按落印签下委托契。
+## 1. 任务入口与地图发布
+- 在全景走访图（`village_hub`）的竹坡位置，通过通用清单声明 `map_pin`（`TaskLink.map_pins()`）以 **2D 水墨风格人物头像 + 朱红感叹号 `!`** 发布任务（等待老陈前置时切为 `…`，完成后切为松绿 `✓`）。
+- 点击头像弹出 **任务详情与目标单**（`FieldTaskCard`），展示任务背景、人物/地点、实时勾选目标列表及婉拒/前置提示，点「登门走访 / 继续走访 / 回访老樟树」即可直接进入 3D 现场。
 
-> 接入方式以[使用说明](../task-link-usage.md)和[通信开发手册](../task-link.md)为准。本任务的全部文件放在 `game/tasks/fund_charter/`，现场只通过 `TaskLink` 读数值、提交和返回。村图的七个地点里没有王家和樟树，本任务清单不写 `sites`，保留独立演练入口。
->
-> **资金归属修订**：王家签契前后资金余额保持不变（不改写 `tokens`）。第一笔 33 万元启动捐赠由任务四「善水基金｜礼堂里的第一笔公账」在老陈账桌、库岸取样与王家竹林托付三项前置齐备后登记。开春、水质、烟火与 2 次生态否决印沿用既有规则。
+## 2. 3D 角色、屋中线索与剧情分支
+- **4 位带关节动画的 3D 角色**（Blender 5.2 建模导出 + `character_rig.gd` 驱动坐/站姿态、呼吸、眉眼、点头、摇头拒签、指账、拱手与鼓掌）：
+  - `wang_kangyun.glb`（首户王康云）、`fieldworker_npc.glb`（驻村人员）、`villager_rep.glb`（村民代表）、`trust_witness.glb`（公益信托见证人）。
+- **王家旧屋 4 处可探索 3D 线索**（点击 3D 物件或左上角线索条均可察看）：
+  1. **半空除草剂桶与嫩冬笋篮**（`clue_herbicide_basket.glb`）：桶身贴手写「今年少打半遍」，揭示王康云其实护水，只怕停药后杂草砍不动与减产。
+  2. **孙女开春寄宿学费单**（`clue_tuition_slip.glb`）：1,600 元学费单与 1,840 元卖笋收条，揭示开春急需现钱的紧要关口。
+  3. **缠布条的旧竹山砍刀与补丁背心**（`clue_billhook_vest.glb`）：揭示他反感空口画饼，死守祖传林权绝不卖山。
+  4. **茶盏下压着的 Ⅳ 类水质告示**（`clue_water_notice.glb`）：自家也喝苦水，但怕独自带头签字背锅。
+- **多轮互动对话与三条走向**：
+  - **遭到拒绝（合账闭门）**：未摸清实情且反复强催，王康云摇头拒签（`refuse_close`），通过 `TaskLink.submit("refuse")` 持久化 `stance = "refused"`。不卡死：可留在屋里察看线索后重新开口，也可返回村图后再登门（王康云会记住上回冲突）。
+  - **勉强应承**：按规矩讲清条款但未体谅具体难处，留记后按基础结算（烟火保持 `35`）。
+  - **推心置腹（额外烟火 `+6`）**：结合屋中线索设身处地回应学费、林权证与村口公开立契，在老樟树下请王康云亲自向乡亲现身说法；落印完成时额外获得 **青山烟火 `+6`（`35 → 41`）**。
 
-| 本任务的文件 | 位置 |
-| --- | --- |
-| 现场场景与脚本 | `game/tasks/fund_charter/fund_charter.tscn`、`game/tasks/fund_charter/fund_charter.gd` |
-| 清单、文案与规则 | `game/tasks/fund_charter/task.json`、`game/tasks/fund_charter/content.json`、`game/tasks/fund_charter/rules.gd` |
-| 专属 3D 模型、贴图与音效 | `game/tasks/fund_charter/assets/` |
-| 自动化验证与实机图 | `game/tests/fund_charter_test.gd`、`game/screenshots/fund_charter*.png` |
+## 3. 规则、资金归属与凭据约定
+- 委托契明确写明委托标的为 **林地承包经营权**，以及 **每年不低于原先竹林经营收益的生态补偿**。
+- **资金归属**：本任务签约前后资金余额（`tokens`）**严格不变**（无论 0、8 还是 33 均保持原值）；首笔 33 万元启动资金归任务四（善水基金礼堂建账）。
+- 盖印沿用现有 `spring = true`、`vetoes = 2` 规则与 `requires: {"seal": ["chen_accounts"]}`，龙坞水库取样（`reservoir_sample`）保持可选。
+- 完成后手记明确留记 `王家带头签约，竹林纳入护水管理`，委托契作为任务四善水基金礼堂查账凭据，且禁止重复签约。
 
-- [x] 王家旧屋摆放 3D 榆木旧桌、线装竹林账册、老木算盘、首户试点意向单、粗陶茶盏与毛笔。玩家核对竹林年收账和经营权委托补偿条款后提交 `TaskLink.submit("pledge")`。老陈尚未确认保底和工钱时也能留意向，中途退出再进可接续。
-- [x] 进场用 `TaskLink.entry("fund_charter")` 读取 `entry.record`、`entry.progress`、`entry.done` 和 `entry.available`。已留意向时按 `"seal" in entry.available` 判断可否落印，前置 `chen_accounts` 写在清单 `requires` 里，规则脚本不出现别的任务 ID。条件未满足时提示先回公告栏确认老陈的保底补偿与人工除草帖。
-- [x] 在同一个场景里以显示/隐藏子节点切到村口老樟树石木长案，展开 3D《龙坞水源地竹林经营权委托契》、青瓷印泥盒与梨木「生态底线」契印。玩家可用鼠标、触屏或键盘（空格／回车）长按契印；提前松手立即清空进度并收回木印，允许重试。
-- [x] 长按满进度后调用 `TaskLink.submit("seal")`。成功后落朱砂印并展开《王家走访手记》，契面写清竹林经营权托付与生态补偿约定，手记留下「王家带头签约，竹林纳入护水管理」，作为第四项「善水基金」查账用第三份材料。签约前后资金余额相等，开春与 2 次生态否决印开启，库岸取样可在此后补做。
-- [x] 回访直接展示已盖印的委托契、王家手记与当前本局资金余额；重复落印、已有余额（如 33 万）签约、中途退出续办与读档重开均只生成一份委托契。提交契面与王家手记的实机图。
-
-## 独立演练与验证
-
-从仓库根目录运行：
+## 4. 本地验证与演练命令
 
 ```sh
+# 1. 无窗口导入素材
 godot --headless --path game --editor --import
+
+# 2. 契约、任务三全链路、全景图与转场测试
 godot --headless --path game --script res://tests/task_link_test.gd
 godot --headless --path game --script res://tests/fund_charter_test.gd
-```
+godot --headless --path game --script res://tests/village_hub_test.gd
+godot --headless --path game --script res://tests/field_arrival_test.gd
+godot --headless --path game --script res://tests/field_records_test.gd
+godot --headless --path game --script res://tests/chapter_map_test.gd
 
-按不同进度预设单跑本任务（离开现场后回到全景村图）：
-
-```sh
-godot --path game --script res://tests/task_preview.gd -- fund_charter fresh
-godot --path game --script res://tests/task_preview.gd -- fund_charter partial
-godot --path game --script res://tests/task_preview.gd -- fund_charter ready
-godot --path game --script res://tests/task_preview.gd -- fund_charter funded_ready
-godot --path game --script res://tests/task_preview.gd -- fund_charter done
+# 3. 预设演练（refused / partial / ready / empathy_ready / funded_ready / done / done_funded）
+godot --path game --script res://tests/task_preview.gd -- fund_charter empathy_ready
 ```

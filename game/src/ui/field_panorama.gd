@@ -7,6 +7,8 @@ const SurveyLayout = preload("res://src/ui/field_survey_layout.gd")
 const Rules = preload("res://src/sim/chapter_map.gd")
 const LandmarkInk := preload("res://src/ui/field_atlas_landmark.gdshader")
 const Atlas = preload("res://src/ui/field_illustration.gd")
+const TaskPin = preload("res://src/ui/field_task_pin.gd")
+const TASK_PREFIX := "task:"
 const PAPER_HEIGHT := 6.13
 const Navigation := preload("res://src/ui/field_map_navigation.gd")
 
@@ -23,6 +25,8 @@ var _colliders: Dictionary[String, CollisionShape3D] = {}
 var _hit_rects: Dictionary[String, Rect2] = {}
 var _focus: Dictionary[String, Button] = {}
 var _stamps: Dictionary[String, Label] = {}
+var _task_pins: Dictionary[String, Control] = {}
+var _task_points: Dictionary[String, Array] = {}
 var _actions: Dictionary[String, Button] = {}
 var _copy: Dictionary
 var _shown_tokens := -1
@@ -115,7 +119,7 @@ func show_map() -> void:
 
 func focus_item(id: String) -> void:
 	var target: Button = _actions.get(id)
-	if not target and _sites.has(id):
+	if not target and _focus.has(id):
 		target = _focus[id]
 	if target and target.is_visible_in_tree():
 		target.grab_focus()
@@ -142,8 +146,46 @@ func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> 
 		ink.set_shader_parameter("restoration", _illustration.building_mix)
 		var known := _illustration.site_label(id)
 		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if OldVisit.is_visited(id) else "")
+	_sync_task_pins(snapshot, developer_preview)
 	if _screen.size.y > 0.0:
 		_place_signs()
+
+
+func _sync_task_pins(snapshot: Dictionary, developer_preview: bool) -> void:
+	var pins := TaskLink.map_pins(snapshot)
+	var active_keys := {}
+	for pin: Dictionary in pins:
+		var key := TASK_PREFIX + String(pin.id)
+		active_keys[key] = true
+		_task_points[key] = pin.point
+		if not _task_pins.has(key):
+			var ctrl := TaskPin.new()
+			ctrl.name = "TaskPin" + String(pin.id).to_pascal_case()
+			%Signs.add_child(ctrl)
+			_task_pins[key] = ctrl
+			var sign := Button.new()
+			sign.name = "FocusTask" + String(pin.id).to_pascal_case()
+			sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for state_name in ["normal", "hover", "pressed"]:
+				sign.add_theme_stylebox_override(state_name, _blank)
+			sign.add_theme_stylebox_override("focus", _underline)
+			%Signs.add_child(sign)
+			sign.pressed.connect(_choose.bind(key, sign))
+			sign.focus_entered.connect(_reveal_focused.bind(key))
+			_focus[key] = sign
+		var ctrl: Control = _task_pins[key]
+		ctrl.apply_pin(pin)
+		var show_pin := not developer_preview and not _previewing
+		ctrl.visible = show_pin
+		var focus_btn: Button = _focus[key]
+		focus_btn.visible = show_pin
+		focus_btn.accessibility_name = "%s　%s" % [String(pin.title), String(pin.subtitle)]
+	for existing: String in _task_pins.keys():
+		if not active_keys.has(existing):
+			_task_pins[existing].visible = false
+			if _focus.has(existing):
+				_focus[existing].visible = false
+	_link_focus()
 
 
 func hud_rect() -> Rect2:
@@ -154,6 +196,12 @@ func set_sample_active(on: bool) -> void:
 	_previewing = on
 	_chart.cancel_gesture()
 	$Footer.set_sample_active(on)
+	for key: String in _task_pins:
+		_task_pins[key].visible = not on
+		if _focus.has(key):
+			_focus[key].visible = not on
+	if _screen.size.y > 0.0:
+		_place_signs()
 	_link_focus()
 
 
@@ -304,7 +352,7 @@ func _place_signs() -> void:
 	var units := PAPER_HEIGHT / _illustration.size.y
 	var center := _illustration.size * .5
 	var reserved: Array[Rect2] = []
-	for id: String in _focus:
+	for id: String in _sites:
 		var image := _illustration.image_box(id)
 		var mesh := _tickets[id]
 		var plane := mesh.mesh as PlaneMesh
@@ -331,6 +379,17 @@ func _place_signs() -> void:
 			stamp.add_theme_font_size_override("font_size", maxi(9,roundi(_illustration.font_size_for_site() * .64)))
 			stamp.reset_size()
 			stamp.position = caption.end - Vector2(0, caption.size.y * .53)
+	for key: String in _task_pins:
+		var pin_ctrl: Control = _task_pins[key]
+		if not pin_ctrl.visible:
+			_hit_rects.erase(key)
+			continue
+		var anchor := _illustration.world_point(_task_points[key])
+		var pin_hit: Rect2 = pin_ctrl.fit_at(anchor, _illustration.unit_scale().x, _illustration.view_zoom, _illustration.narrow())
+		_hit_rects[key] = pin_hit
+		_focus[key].position = pin_hit.position
+		_focus[key].size = pin_hit.size
+		reserved.append(pin_hit)
 	%FieldEcho.fit(Rect2(Vector2.ZERO, _illustration.size), reserved)
 
 
@@ -338,6 +397,9 @@ func _link_focus() -> void:
 	var order: Array[Button] = []
 	for id: String in _sites:
 		order.append(_focus[id])
+	for key: String in _task_pins:
+		if _task_pins[key].visible and _focus.has(key):
+			order.append(_focus[key])
 	order.append_array([_actions.fund, _actions.hearth, _actions.water])
 	order.append_array($ZoomBar.get_node("Marks").get_children())
 	if _actions.enter.visible:
@@ -365,6 +427,11 @@ func screen_point(id: String) -> Vector2:
 func _pick(at: Vector2) -> String:
 	if not Rect2(Vector2.ZERO, _chart.size).has_point(at):
 		return ""
+	if not _previewing:
+		var sheet_at := (at - _ink.position) / map_zoom
+		for key: String in _task_pins:
+			if _task_pins[key].visible and _hit_rects.has(key) and _hit_rects[key].has_point(sheet_at):
+				return key
 	var local := at * Vector2(_viewport.size) / _chart.size
 	var ray_from := _camera.project_ray_origin(local)
 	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_from + _camera.project_ray_normal(local) * _camera.far)
@@ -386,10 +453,14 @@ func _highlight(id: String) -> void:
 	_chart.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _focus.has(id) and not _previewing else cursor
 	if _hover == id:
 		return
-	if _focus.has(_hover):
+	if _task_pins.has(_hover):
+		_task_pins[_hover].set_hovered(false)
+	elif _focus.has(_hover):
 		_focus[_hover].add_theme_stylebox_override("normal", _blank)
 	_hover = id
-	if _focus.has(id):
+	if _task_pins.has(id):
+		_task_pins[id].set_hovered(true)
+	elif _focus.has(id):
 		_focus[id].add_theme_stylebox_override("normal", _underline)
 
 
