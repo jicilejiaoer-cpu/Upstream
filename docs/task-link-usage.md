@@ -29,7 +29,7 @@ godot --headless --path game --editor --import
 }
 ```
 
-`sites` 写这个任务挂在村图的哪个地点，可选值是 `market`、`school`、`hall`、`library`、`visitor`、`nature`、`lake`。`scene` 和 `rules` 是相对本目录的路径。
+`sites` 写这个任务属于村图的哪个地点，可选值是 `market`、`school`、`hall`、`library`、`visitor`、`nature`、`lake`。任务所在的地方不在其中时不写这一项。`scene` 和 `rules` 是相对本目录的路径。
 
 ### 第 2 步　写数值规则
 
@@ -43,18 +43,18 @@ const INITIAL_RECORD := {"sampled": false, "done": false}
 
 
 static func available(state: Dictionary) -> Array:
-    var task: Dictionary = state["tasks"]["creek_survey"]
-    if task["done"]:
-        return []
-    return ["file"] if task["sampled"] else ["sample"]
+	var task: Dictionary = state["tasks"]["creek_survey"]
+	if task["done"]:
+		return []
+	return ["file"] if task["sampled"] else ["sample"]
 
 
 static func apply(tx: Settlement, op: String) -> void:
-    if op == "sample":
-        tx.mark("sampled")
-        return
-    tx.mark("done")
-    tx.add_progress("clarity", 5)
+	if op == "sample":
+		tx.mark("sampled")
+		return
+	tx.mark("done")
+	tx.add_progress("clarity", 5)
 ```
 
 `INITIAL_RECORD` 是这个任务要存档的进度，必须有 `done`。`available` 返回现在能做的动作名，`apply` 写这个动作带来的变化。写的先后就是地图演出的先后。
@@ -70,19 +70,19 @@ const TASK := "creek_survey"
 
 
 func _ready() -> void:
-    var entry: Dictionary = TaskLink.entry(TASK)
-    %Take.text = "归档" if entry.record.sampled else "取样"
-    %Take.disabled = entry.available.is_empty()
-    %Take.pressed.connect(_act)
-    %Back.text = "返回主地图" if entry.back.is_empty() else entry.back
-    %Back.pressed.connect(TaskLink.leave)
+	var entry: Dictionary = TaskLink.entry(TASK)
+	%Take.text = "归档" if entry.record.sampled else "取样"
+	%Take.disabled = entry.available.is_empty()
+	%Take.pressed.connect(_act)
+	%Back.text = "返回主地图" if entry.back.is_empty() else entry.back
+	%Back.pressed.connect(TaskLink.leave)
 
 
 func _act() -> void:
-    var op: String = TaskLink.entry().available[0]
-    if TaskLink.submit(op):
-        %Take.text = "归档"
-        %Take.disabled = TaskLink.entry().available.is_empty()
+	var op: String = TaskLink.entry().available[0]
+	if TaskLink.submit(op):
+		%Take.text = "归档"
+		%Take.disabled = TaskLink.entry().available.is_empty()
 ```
 
 现场只做三件事：进场时按 `entry` 恢复画面，玩家做成一件事时 `submit`，离开时 `leave`。数值由规则算，存档由框架写。
@@ -125,7 +125,7 @@ godot --headless --path game --script res://tests/task_link_test.gd
 | 让玩家的选择影响结果 | `TaskLink.submit("choose", {"option": "b"})`，规则里用 `tx.args.option` 读取。 |
 | 存一个分数或一段文字 | 在 `INITIAL_RECORD` 里加整数或文本字段，规则里用 `tx.note("score", 7)` 写入。 |
 | 等别的任务办完才能做某个动作 | 清单里加 `"requires": {"动作名": ["对方任务ID"]}`。现场用 `"动作名" in entry.available` 判断。 |
-| 知道别的任务办完没有 | 读 `entry.done["对方任务ID"]`。 |
+| 告诉玩家还差哪件事没办 | 读 `entry.done["对方任务ID"]` 来选提示语。能不能做某个动作仍然只看 `entry.available`。 |
 | 让地图为我播一段专门的演出 | 规则里 `tx.cue("sample_filed")`，然后请地图负责人为这个名字配画面。 |
 | 3D 现场里记住玩家走到哪 | `TaskLink.remember(地点ID, {"x": …, "z": …})`。下次不选地点进入时，`entry.resume` 会把它还回来。 |
 | 直接按 F6 运行自己的场景 | 可以。`TaskLink.entry(TASK)` 里的 `TASK` 就是为这种情况准备的。 |
@@ -136,7 +136,7 @@ godot --headless --path game --script res://tests/task_link_test.gd
 | --- | --- |
 | `submit` 返回 false | 动作不在 `entry.available` 里，或已经做过，或规则里把数值改到了范围之外。数值不会变。 |
 | `entry` 是空字典 | 任务 ID 没登记。检查目录名和清单里的 `id` 是否一致。 |
-| 点村图上的地点进不了我的任务 | 该地点的默认入口是走访。任务的专属入口由地图负责人安排，先用演练命令开发。 |
+| 点村图上的地点进不了我的任务 | 清单里的 `sites` 只声明任务属于哪个地点。村图点击地点目前只进入该地点 `order` 最小的任务，也就是走访。其余任务的入口样式由地图负责人来做，这之前用演练命令开发。 |
 | 契约测试报「reaches past TaskLink」 | 现场脚本里用了 `OldVisit`、`GameStore` 的地图存档接口或地图界面的文件。改用 `TaskLink`。 |
 | 契约测试报「is not a saved field」 | 预设里写了 `INITIAL_RECORD` 没有的字段，或类型不对。 |
 
@@ -169,5 +169,6 @@ godot --headless --path game --script res://tests/village_hub_test.gd
 
 - 一个任务一个分支，只提交自己 `game/tasks/<任务ID>/` 里的文件，以及 `game/tests/<任务ID>_test.gd` 和自己的截图。
 - 不改 `game/src/link/`、`game/src/sim/`、`game/src/store/`、`game/project.godot` 和村图的脚本。需要改时找地图负责人。
-- 不改别人的任务目录。
+- 不改别人的任务目录，规则里不写别的任务的 ID。
+- 一个任务一个现场场景，内部换景不切换场景。
 - 满足这三条的分支可以按任意顺序合并。

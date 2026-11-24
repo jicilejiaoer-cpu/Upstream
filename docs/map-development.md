@@ -1,6 +1,6 @@
 # 第一章地图任务 · 并行开发手册
 
-> 地图与任务现场的通信自 2026-11-24 起以[通信开发手册 v2](task-link.md)为准。新任务按该手册登记和接入。本页描述二维图集托管现场的做法，保留作兼容参考。
+> **旧版，仅作参考。** 本页描述二维图集 `chapter_map` 用 `GameStore` 托管 Control 现场的做法（接口 v1）。新任务一律按[使用说明](task-link-usage.md)和[通信开发手册 v2](task-link.md)开发：文件放在 `game/tasks/<id>/`，现场只调用 `TaskLink`。两处说法不一致时以 v2 为准。
 
 先读[地图与任务接口 v1](map-task-api.md)。主地图锁定为原版旅行图集，三个任务分别提交自己的动作，跨地点的数值和动画由公共框架处理。[原版主地图](https://zhaozhaoyue.top/qingshan/chatgpt/)
 

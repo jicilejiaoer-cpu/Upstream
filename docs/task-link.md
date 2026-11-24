@@ -2,6 +2,27 @@
 
 **接口版本 v2，2026-11-24 定稿。** 地图和任务现场只通过自动加载 `TaskLink` 说话。地图不写任何任务场景的路径，任务现场不加载地图脚本，也不直接读写存档。各人改各自的目录，合并时不碰同一个文件。照着做一遍的步骤见[使用说明](task-link-usage.md)。[TaskLink 源码](../game/src/link/task_link.gd) · [契约测试](../game/tests/task_link_test.gd)
 
+## 为什么这样分
+
+地图由 0.5 人维护，任务由 2.5 人分头做。如果现场要加载地图脚本才能返回、地图要写死场景路径才能进入、加一个任务要改公共的注册表，那么每个人的分支都会碰到同一批文件，合并时互相冲突，一处改名会让别处失效。所以这里把往来压缩成一个很小的接口，两边都只认识它。
+
+判断一个改动对不对，看三件事：做任务的人是否只动了自己的目录，做地图的人是否不需要知道任何任务的文件名和 ID，以及去掉一个新任务的目录后其余部分是否照常运行。
+
+| 用语 | 含义 |
+| --- | --- |
+| 村图 | 全景走访图 `village_hub`，现行主地图，也是主场景。本手册说的「地图」都指它。 |
+| 二维图集 | 旧的第一章任务地图 `chapter_map`，使用接口 v1，保留兼容，不再接新任务。 |
+| 任务 | `game/tasks/<id>/` 下的一个目录，含清单 `task.json`，可选规则 `rules.gd`。 |
+| 现场 | 清单 `scene` 指向的场景，玩家在里面完成任务。可以是 3D，也可以是 Control。 |
+| 地点 | 村图上的七处地标，ID 为 `market`、`school`、`hall`、`library`、`visitor`、`nature`、`lake`。 |
+| 动作 | 现场提交给规则的名字，如 `sample`。一个动作结算一次，整笔存档。 |
+| 记录 | 一个任务自己存档的进度，即 `INITIAL_RECORD` 的各字段。 |
+| 养成数值 | 全局的水质 `clarity`、烟火 `warmth`、筹码 `tokens`、否决次数 `vetoes` 等。 |
+| 春季节点 | `bamboo`、`school`、`workshop`、`tea_house` 四处投资点。属于核心规则，不是任务包。 |
+| 核心 | `TaskLink`、模拟规则 `game/src/sim/` 和存档 `game/src/store/`，由地图负责人维护。 |
+
+## 一次往来
+
 ```mermaid
 sequenceDiagram
     participant M as 地图（村图）
@@ -30,11 +51,12 @@ sequenceDiagram
 | 地图与核心（0.5 人） | `game/src/link/`、`game/src/sim/`、`game/src/store/`、`game/src/ui/village_hub.gd` 和 `field_*.gd`、`game/scenes/ui/`、`game/data/field_*.json`、本手册 | `TaskLink`、模拟规则 |
 | 任务（2.5 人，按任务分人） | `game/tasks/<id>/` 整个目录，清单里 `scene` 指向的场景和它的脚本、素材，以及 `game/tests/<id>_test.gd`、`game/screenshots/<id>*.png` | `TaskLink`、`GameStore.content` 里的内容表、`EntryPreferences` |
 
-前两条边界由契约测试检查，越界时测试会指出文件名。第三条靠清单声明来保证。
+这四条都由契约测试检查，越界时测试会指出文件名和改法。地图侧同样不能出现任何任务 ID，对所有任务一视同仁。
 
 1. 任务侧脚本里不出现 `OldVisit`、`GameStore` 的地图存档接口、`village_hub`、`field_*`、`chapter_map` 界面。
 2. 地图侧脚本里不出现任何清单登记的场景路径，也不出现 `res://tasks/`。
-3. 任务之间互不读取记录。需要先后次序时，在清单的 `requires` 里声明。
+3. 任务之间互不读写记录，`rules.gd` 里不出现别的任务的 ID。需要先后次序时，在清单的 `requires` 里声明。现场只在向玩家说明「还差哪件事」时读 `entry.done`。
+4. 一个任务一个现场场景。现场内部换景用显示和隐藏子节点，不切换场景。离开只用 `TaskLink.leave()`。
 
 需要改 `TaskLink`、结算对象或事件格式时，由地图负责人提 PR，同一个 PR 更新本手册和契约测试。
 
@@ -53,8 +75,8 @@ game/tasks/creek_survey/
 | --- | --- | --- |
 | `id` | 是 | 与目录同名。 |
 | `scene` | 可进入时 | 现场场景路径。`res://` 开头，或相对本目录。多个任务可以指向同一个场景。 |
-| `sites` | 否 | 这个任务挂在村图的哪些地点上。取值是 [村图地点表](../game/data/field_atlas.json) `sites` 的键。 |
-| `order` | 否 | 同一地点有多个任务时的先后，数值小的是点击地点的默认入口。缺省 100，走访为 0。 |
+| `sites` | 否 | 这个任务属于村图的哪些地点，由任务自己声明。取值是 [村图地点表](../game/data/field_atlas.json) `sites` 的键。任务所在的地方不在其中时不写。 |
+| `order` | 否 | 同一地点有多个任务时的先后，数值小的是点击地点的默认入口。缺省 100，走访为 0。村图目前只做了默认入口，其余任务的入口样式由地图负责人决定。 |
 | `preload` | 否 | 场景运行时才按表加载的资源。地图在转场时一并预载。 |
 | `rules` | 有结算时 | 规则脚本路径，通常是 `rules.gd`。 |
 | `requires` | 否 | `{"动作": ["别的任务 ID"]}`。列出的任务都办妥后，这个动作才可提交。 |
@@ -74,17 +96,17 @@ var entry: Dictionary
 
 
 func _ready() -> void:
-    entry = TaskLink.entry(TASK)
-    %Bottle.visible = entry.record.sampled
-    %Take.disabled = "sample" not in entry.available
-    %Take.pressed.connect(_take)
-    %Back.pressed.connect(TaskLink.leave)
+	entry = TaskLink.entry(TASK)
+	%Bottle.visible = entry.record.sampled
+	%Take.disabled = "sample" not in entry.available
+	%Take.pressed.connect(_take)
+	%Back.pressed.connect(TaskLink.leave)
 
 
 func _take() -> void:
-    if TaskLink.submit("sample"):
-        %Bottle.show()
-        %Take.disabled = true
+	if TaskLink.submit("sample"):
+		%Bottle.show()
+		%Take.disabled = true
 ```
 
 `entry(TASK)` 的参数只在直接按 F6 或从测试打开场景时生效，表示「没有地图送我进来时，按这个任务运行」。由地图进入时以地图的选择为准。[已接好的 3D 现场](../game/src/world/old_qingshan.gd)
@@ -101,20 +123,20 @@ const INITIAL_RECORD := {"sampled": false, "spot": "", "done": false}
 
 
 static func available(state: Dictionary) -> Array:
-    var task: Dictionary = state["tasks"]["creek_survey"]
-    if task["done"]:
-        return []
-    return ["file_record"] if task["sampled"] else ["sample"]
+	var task: Dictionary = state["tasks"]["creek_survey"]
+	if task["done"]:
+		return []
+	return ["file"] if task["sampled"] else ["sample"]
 
 
 static func apply(tx: Settlement, op: String) -> void:
-    if op == "sample":
-        tx.mark("sampled")
-        tx.note("spot", String(tx.args.get("spot", "")))
-        return
-    tx.mark("done")
-    tx.add_progress("clarity", 5)
-    tx.cue("sample_filed")
+	if op == "sample":
+		tx.mark("sampled")
+		tx.note("spot", String(tx.args.get("spot", "")))
+		return
+	tx.mark("done")
+	tx.add_progress("clarity", 5)
+	tx.cue("sample_filed")
 ```
 
 `INITIAL_RECORD` 必须含 `done = false`。字段只能是布尔、整数或文本，类型由初值决定，读旧档时缺失或类型不符的字段回到初值。整笔结算要么全部存档，要么全部作废。
@@ -147,9 +169,9 @@ static func apply(tx: Settlement, op: String) -> void:
 | `tx.mark(key)` | 把本任务记录里的布尔字段置为真。 |
 | `tx.note(key, value)` | 写本任务记录里的整数或文本字段。类型不符则整笔作废。 |
 | `tx.set_progress(key, value)`、`tx.add_progress(key, delta)` | 改养成数值。水质和烟火限定在 0–100，筹码不能为负，否决次数在 0–2。 |
-| `tx.set_node_level(level)`、`tx.open_spring()` | 春季节点升级、开春。 |
+| `tx.set_node_level(level)`、`tx.open_spring()` | 春季节点升级、开春。`spring` 只能用 `open_spring()` 打开，`set_progress("spring", …)` 会让整笔作废。 |
 | `tx.cue(name, data := {})` | 报告一件只发生一次的事，不改任何存档数值。用过去式短语命名，如 `charter_sealed`。地图决定要不要为它配演出。 |
-| `tx.state` | 结算中的本章状态，只读使用。 |
+| `tx.state` | 结算中的本章状态，只用来读。直接写它会让整笔作废。 |
 
 规则里的调用次序就是地图上的播放次序。
 
@@ -228,3 +250,4 @@ godot --headless --path game --script res://tests/chapter_map_test.gd
 - 村志里的「地标今昔」和「故事回看」仍通过 `field_menu.gd` 的静态方法回到村图。
 - 地点 ID 是地图和现场共用的词汇，村图地点表和旧村测绘表各存一份，由契约测试核对清单里的地点。
 - 春季节点投资属于核心规则，暂时只能在二维图集里操作。
+- `chen_accounts`、`reservoir_sample`、`fund_charter` 三个旧任务被二维图集的点位表 `game/data/chapter_map.json` 按 ID 引用。删除或改名这三个目录要同时改点位表。新任务没有这层牵连。

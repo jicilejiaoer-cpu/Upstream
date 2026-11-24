@@ -58,6 +58,11 @@ git pull --ff-only
 
 **地图与任务现场通过 `TaskLink` 通信。** 每个任务是 `game/tasks/<id>/` 下的一个目录，放入 `task.json` 即登记。现场用 `TaskLink.entry()` 带入数值，用 `submit()` 结算，用 `leave()` 回地图，地图按存档顺序逐条演出。0.5 人维护地图与核心，2.5 人按任务维护各自的目录和场景。[使用说明](docs/task-link-usage.md) · [通信开发手册 v2](docs/task-link.md) · [给代理的规则](game/tasks/AGENTS.md)
 
+已登记的三个任务各有一份现场清单，写明要做的操作、对白和验收。[老陈账桌](docs/tasks/chen_accounts.md) · [库岸取样](docs/tasks/reservoir_sample.md) · [王家立契](docs/tasks/fund_charter.md)
+
+<details>
+<summary>二维图集阶段的做法（接口 v1，仅作参考，新任务不要照此开发）</summary>
+
 第一章二维主地图固定使用青山村旅行图集的三张原版 PNG，默认水墨。每个任务在进场时读取 `GameStore.read_map_task(id)`，办妥时用 `submit_map_task(id, op)` 结算。GameStore 保存后，地图依次播放水纹、灯火、筹码与节点反馈。三人以同一份契约实现读数、写入与回访。[地图与任务接口 v1](docs/map-task-api.md) · [原版旅行图集](https://zhaozhaoyue.top/qingshan/chatgpt/)
 
 从原有标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。A 认领「烟火 · 公告栏」，B 认领「水质 · 茶棚」，C 认领「资金 · 王家」并完成樟树立契和开春。三人分别交付从进入、操作、结算到回访的完整任务。地图、养成栏、存档和单点演练场已接好。[分工总览](docs/map-collaboration.md) · [框架接入](docs/map-integration.md)
@@ -65,6 +70,8 @@ git pull --ff-only
 三人按同一份开发手册建场景、独立试跑和验收，各自的现场细节见个人清单。[第一章并行开发手册](docs/map-development.md) · [A · 老陈账桌](docs/tasks/chen_accounts.md) · [B · 库岸取样](docs/tasks/reservoir_sample.md) · [C · 王家立契](docs/tasks/fund_charter.md)
 
 团队自制的 UI 图标放 `game/assets/chapter_map/icons/`，公用场景底图放 `game/assets/chapter_map/scenes/`，画风参考放 `docs/images/第一章风格基准/`。[素材名与放置位置](docs/map-art-direction.md) · [基准提示词](docs/art-prompts.md)
+
+</details>
 
 <details>
 <summary>基座阶段的目录分工、T01—T16 与分支示例</summary>

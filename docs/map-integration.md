@@ -1,6 +1,6 @@
 # 第一章地图 · 任务接入
 
-> 地图与任务现场的通信自 2026-11-24 起以[通信开发手册 v2](task-link.md)为准。新任务按该手册登记和接入。本页描述二维图集托管现场的做法，保留作兼容参考。
+> **旧版，仅作参考。** 本页描述二维图集 `chapter_map` 用 `GameStore` 托管 Control 现场的做法（接口 v1）。新任务一律按[使用说明](task-link-usage.md)和[通信开发手册 v2](task-link.md)开发：文件放在 `game/tasks/<id>/`，现场只调用 `TaskLink`。两处说法不一致时以 v2 为准。
 
 F5 在标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。原画上的三枚名签打开走访手记，手记按任务 ID 找现场场景。地图、养成栏、状态规则和存档已经可运行。任务作者负责本点的现场内容与回访，实施顺序和整章联调路线见开发手册。[第一章并行开发手册](map-development.md) · [地图分工](map-collaboration.md) · [素材放置位置](map-art-direction.md)
 

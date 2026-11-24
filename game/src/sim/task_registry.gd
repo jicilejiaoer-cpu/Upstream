@@ -36,8 +36,9 @@ static func rules() -> Dictionary:
 		if path.is_empty():
 			continue
 		var script := load(path) as Script if ResourceLoader.exists(path) else null
-		if script == null or not script.get_script_constant_map().get("INITIAL_RECORD") is Dictionary:
-			_problems.append("%s: rules need INITIAL_RECORD, available() and apply()" % path)
+		var record: Variant = script.get_script_constant_map().get("INITIAL_RECORD") if script else null
+		if not record is Dictionary or record.get("done") != false:
+			_problems.append("%s: rules need INITIAL_RECORD with done = false, available() and apply()" % path)
 			continue
 		found[id] = script
 	return found

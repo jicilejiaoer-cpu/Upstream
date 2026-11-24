@@ -1,6 +1,6 @@
 # 任务包 · 代理工作规则
 
-本目录的每个子目录是一个任务包。地图和任务现场只通过自动加载 `TaskLink` 通信。字段和事件的完整定义见 `docs/task-link.md`，按步骤的示例见 `docs/task-link-usage.md`。动手前先读清单 `task.json` 和同目录的 `rules.gd`。
+本目录的每个子目录是一个任务包。地图和任务由不同的人并行开发，为了让各自的分支能按任意顺序合并，两边不引用对方的文件，只通过自动加载 `TaskLink` 往来。判断自己的改动对不对：是否只动了自己的任务目录，以及自己的任务是否不依赖别的任务目录里的任何文件。字段和事件的完整定义见 `docs/task-link.md`，按步骤的示例见 `docs/task-link-usage.md`。动手前先读清单 `task.json` 和同目录的 `rules.gd`。`docs/map-task-api.md`、`map-integration.md`、`map-development.md` 是旧版接口，不要照着做，尤其不要在 `game/scenes/map_tasks/` 建场景或继承 `map_task_shell.gd`。
 
 ## 可以改和不可以改
 
@@ -11,13 +11,14 @@
 ## 硬性规则
 
 1. 现场脚本与外界的往来只有 `TaskLink.entry()`、`TaskLink.submit()`、`TaskLink.remember()`、`TaskLink.leave()`。可以读 `GameStore.content` 的内容表和 `EntryPreferences`。
-2. 现场脚本里不出现 `OldVisit`、`GameStore` 名字带 `map` 的方法、`village_hub`、`field_*`、`chapter_map` 界面的路径，也不用 `change_scene_to_file` 回地图。
-3. 养成数值只在 `rules.gd` 的 `apply()` 里通过 `tx` 改。现场不计算也不保存数值。
-4. 规则不读写别的任务的记录。先后次序写进清单的 `requires`。
-5. 目录名等于清单的 `id`。`INITIAL_RECORD` 含 `done = false`，字段只用布尔、整数、文本。
-6. 已发布的记录字段和动作名不改名、不删除，旧存档靠它们读回。新增字段给出初值即可。
-7. 界面文案放在清单或自己的内容表里，由脚本读取。
-8. GDScript 用制表符缩进。新文件带上 Godot 生成的 `.uid` 和 `.import`。
+2. 现场脚本里不出现 `OldVisit`、`GameStore` 名字带 `map` 的方法、`village_hub`、`field_*`、`chapter_map` 界面的路径。
+3. 一个任务一个现场场景。不调用 `change_scene_to_file`、`change_scene_to_packed`、`reload_current_scene`。现场内部换景用显示和隐藏子节点，离开只用 `TaskLink.leave()`。
+4. 养成数值只在 `rules.gd` 的 `apply()` 里通过 `tx` 改。现场不计算也不保存数值。
+5. `rules.gd` 不读写别的任务的记录，里面不出现别的任务的 ID。先后次序写进清单的 `requires`。现场判断某个动作能不能做，只看 `"动作名" in entry.available`。现场确实要向玩家说明「还差哪件事」时，可以读 `entry.done["对方任务ID"]`，这是现场脚本里唯一允许出现别的任务 ID 的地方。
+6. 目录名等于清单的 `id`。`INITIAL_RECORD` 含 `done = false`，字段只用布尔、整数、文本。
+7. 已发布的记录字段和动作名不改名、不删除，旧存档靠它们读回。新增字段给出初值即可。
+8. 界面文案放在清单或自己的内容表里，由脚本读取。
+9. GDScript 用制表符缩进。新文件带上 Godot 生成的 `.uid` 和 `.import`。
 
 ## 清单
 
@@ -40,6 +41,9 @@
 - `preload` 列出场景运行时才按表加载的资源，需要同时有 `scene`。
 - `requires` 的键是本任务的动作名，值是必须先办妥的任务 ID。
 - `fixtures` 是本章状态的片段，键只能是已有的存档字段。预设名 `fresh` 保留给新开局。
+- `sites` 由任务自己声明，表示它属于哪个地点。村图上点击地点目前只进入 `order` 最小的任务，同一地点其余任务的入口样式由地图负责人决定，这之前用演练命令进入。任务所在的地方不在七个地点里时不写 `sites`，不要借用别的地点。
+- 三个旧任务的清单里还有 `pin`、`place`、`name`、`brief`、`result`、`track`、`art`、`advice`。它们只被二维图集的走访手记读取，保留原样即可。新任务不需要这些字段，前置条件也不要写进 `advice`。
+- 本任务的图片、模型、声音放在自己的任务目录里。`game/assets/chapter_map/` 是二维图集的公用素材目录，任务清单文档里提到而仓库里还没有的图，做好后同样放进自己的任务目录。
 
 ## 规则
 
@@ -73,8 +77,9 @@ static func apply(tx: Settlement, op: String) -> void:
 | `tx.mark(key)` | 本任务的布尔字段置真。 |
 | `tx.note(key, value)` | 写本任务的整数或文本字段，类型须与初值一致。 |
 | `tx.add_progress(key, delta)`、`tx.set_progress(key, value)` | `clarity`、`warmth` 限 0–100，`tokens`、`nextRebate` 不为负，`vetoes` 限 0–2。越界则整笔作废。 |
+| `tx.open_spring()`、`tx.set_node_level(level)` | 开春、春季节点升级。`spring` 只能用 `open_spring()` 打开，写 `set_progress("spring", …)` 会让整笔作废。 |
 | `tx.cue(name, data := {})` | 报告一次性事件，不改存档。名字用过去式短语。 |
-| `tx.state` | 结算中的状态，只读。 |
+| `tx.state` | 结算中的状态，只用来读。直接写它会让整笔作废。 |
 
 `apply()` 里调用的先后就是地图演出的先后。一个动作的全部变化要么一起存档，要么都不生效。
 
@@ -131,4 +136,4 @@ godot --path game --script res://tests/task_preview.gd -- <id> [预设名] [地�
 
 ## 改地图一侧时
 
-村图脚本是 `game/src/ui/village_hub.gd` 和 `field_*.gd`。它们只通过 `TaskLink` 的 `tasks_at`、`resources`、`begin`、`end`、`take_return`、`snapshot`、`display_snapshot`、`next_feedback`、`acknowledge` 和两个信号与任务往来，不写任何任务场景的路径，也不出现 `res://tasks/`。变化到画面的对应关系只写在 `village_hub.gd` 的 `_react(event)` 里。持久外观从 `display_snapshot()` 推出，一次性演出才消费事件队列。改动后加跑 `field_arrival_test.gd` 和 `village_hub_test.gd`。
+村图脚本是 `game/src/ui/village_hub.gd` 和 `field_*.gd`。它们只通过 `TaskLink` 的 `tasks_at`、`resources`、`begin`、`end`、`take_return`、`snapshot`、`display_snapshot`、`next_feedback`、`acknowledge` 和两个信号与任务往来，不写任何任务场景的路径和任务 ID，也不出现 `res://tasks/`。变化到画面的对应关系只写在 `village_hub.gd` 的 `_react(event)` 里。持久外观从 `display_snapshot()` 推出，一次性演出才消费事件队列。改动后加跑 `field_arrival_test.gd` 和 `village_hub_test.gd`。

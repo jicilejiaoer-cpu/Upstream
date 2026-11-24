@@ -63,6 +63,7 @@ func _check_packages(link: Node) -> void:
 		for site in task.get("sites", []):
 			_check(atlas.sites.has(site), "%s: site %s is not on the village atlas" % [id, site])
 		for op: String in task.get("requires", {}):
+			_check(not task.has("rules") or ("\"%s\"" % op) in FileAccess.get_file_as_string(Registry.resolve(id, task.rules)), "%s: requires holds back \"%s\", an action its rules never offer" % [id, op])
 			for other in task.requires[op]:
 				_check(Rules.RULES.has(other), "%s: %s requires the unknown task %s" % [id, op, other])
 		if not task.has("rules"):
@@ -89,6 +90,7 @@ func _check_packages(link: Node) -> void:
 ## A task scene may talk to TaskLink only. A map may not name a task scene.
 func _check_boundary(link: Node) -> void:
 	var to_map := RegEx.create_from_string("\\bOldVisit\\b|GameStore\\.\\w*(map_|_map)\\w*|res://(src|scenes)/ui/(village_hub|field_|chapter_map)")
+	var own_exit := RegEx.create_from_string("change_scene_to_(file|packed)|reload_current_scene")
 	var task_scripts := {}
 	_collect_scripts("res://tasks", task_scripts)
 	var named := PackedStringArray(["res://tasks/"])
@@ -97,16 +99,25 @@ func _check_boundary(link: Node) -> void:
 			named.append(link.resources(id)[0])
 			_scene_scripts(link.resources(id)[0], task_scripts, {})
 	for path: String in task_scripts:
-		var found := to_map.search(FileAccess.get_file_as_string(path))
-		_check(found == null, "%s reaches past TaskLink: %s" % [path, found.get_string() if found else ""])
+		var source := FileAccess.get_file_as_string(path)
+		var found := to_map.search(source)
+		_check(found == null, "%s reaches past TaskLink with \"%s\". A task scene uses only TaskLink.entry(), submit(), remember() and leave(). See docs/task-link.md section 3" % [path, found.get_string() if found else ""])
+		found = own_exit.search(source)
+		_check(found == null, "%s calls %s. A task keeps one scene and returns with TaskLink.leave(). Swap places by showing and hiding nodes" % [path, found.get_string() if found else ""])
+	for id: String in Rules.RULES:
+		var rules := FileAccess.get_file_as_string(Registry.resolve(id, link.tasks()[id].rules))
+		for other: String in link.tasks():
+			_check(other == id or ("\"%s\"" % other) not in rules, "tasks/%s rules name the task %s. Rules stay inside their own record. Put the order in task.json as \"requires\": {\"<action>\": [\"%s\"]}" % [id, other, other])
 	var map_scripts := {}
 	_scene_scripts(HUB, map_scripts, {})
 	var to_store := RegEx.create_from_string("GameStore\\.\\w*(map_|_map)\\w*")
 	for path: String in map_scripts:
 		var source := FileAccess.get_file_as_string(path)
 		for scene in named:
-			_check(scene not in source, "%s names a task file: %s" % [path, scene])
-		_check(to_store.search(source) == null, "%s reads the chapter save without TaskLink" % path)
+			_check(scene not in source, "%s names a task file: %s. A map asks TaskLink.tasks_at(site) and TaskLink.resources(task) instead. See docs/task-link.md section 4" % [path, scene])
+		for id: String in link.tasks():
+			_check(("\"%s\"" % id) not in source, "%s names the task %s. A map treats every task alike: look tasks up with TaskLink.tasks_at(site), read snapshot().tasks, and match a cue name in _react()" % [path, id])
+		_check(to_store.search(source) == null, "%s reads the chapter save directly. A map uses TaskLink.snapshot() and TaskLink.display_snapshot()" % path)
 
 
 func _collect_scripts(folder: String, into: Dictionary) -> void:
@@ -146,6 +157,15 @@ func _check_settlement() -> void:
 	var stray := Rules.Settlement.new(sim.chapterMap, "probe")
 	stray.note("chen_accounts", true)
 	_check(not wrong.valid and not stray.valid, "A note of another type or outside the task's own record fails the settlement")
+	# Writing into the state behind tx's back, here another task's record, voids the action.
+	probe.source_code = PROBE.replace("tx.mark(\"done\")", "tx.mark(\"done\")\n\ttx.state[\"tasks\"][\"chen_accounts\"][\"done\"] = true")
+	probe.reload()
+	var fresh := {"chapterMap": Rules.initial_state()}
+	var show_errors := Engine.print_error_messages
+	Engine.print_error_messages = false
+	var rejected := Rules.settle(fresh, "probe", "finish", {"score": 1})
+	Engine.print_error_messages = show_errors
+	_check(rejected.is_empty() and fresh.chapterMap == Rules.initial_state(), "Rules that write to tx.state directly settle nothing")
 	Rules.RULES.erase("probe")
 
 

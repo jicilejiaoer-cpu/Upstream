@@ -83,6 +83,14 @@ static func settle(sim: Dictionary, id: String, op: String, args: Dictionary = {
 		Growth.apply(tx)
 	if not tx.valid or tx.events.is_empty():
 		return []
+	# Rules change values only through tx. Whatever they wrote straight into
+	# tx.state has no event, so the map could never show it.
+	var replayed := state.duplicate(true)
+	for event in tx.events:
+		Settlement.project(replayed, event)
+	if replayed != tx.state:
+		push_error("Rules for %s wrote to tx.state directly. Use tx.mark(), tx.note() and tx.add_progress(), which stay inside the task's own record" % id)
+		return []
 	tx.state["revision"] = int(state["revision"]) + 1
 	sim["chapterMap"] = tx.state
 	return tx.events
