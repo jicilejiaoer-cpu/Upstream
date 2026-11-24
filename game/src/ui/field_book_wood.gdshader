@@ -12,6 +12,7 @@ void fragment() {
 	// Lay one continuous timber sample across the assembly so cup rings and knots
 	// occur once on the desk. The bevels and gaps still belong to each actual plank.
 	vec2 uv = desk / vec2(13.1, 8.9) + vec2(0.51, 0.50);
+	uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
 	vec3 wood = texture(grain, uv).rgb;
 	float luma = dot(wood, vec3(0.27, 0.59, 0.14));
 	vec2 book = mat2(vec2(0.990, -0.139), vec2(0.139, 0.990)) * desk;

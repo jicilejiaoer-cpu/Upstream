@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/restart_journal.gd" id="input"]
+
+[node name="RestartPrompt" type="Control"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 40
+script = ExtResource("input")
+
+[node name="KeepJournal" type="Button" parent="."]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0)
+mouse_filter = 2
+focus_next = NodePath("../StartNew")
+focus_previous = NodePath("../StartNew")
+focus_neighbor_left = NodePath("../StartNew")
+focus_neighbor_right = NodePath("../StartNew")
+
+[node name="StartNew" type="Button" parent="."]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0)
+mouse_filter = 2
+focus_next = NodePath("../KeepJournal")
+focus_previous = NodePath("../KeepJournal")
+focus_neighbor_left = NodePath("../KeepJournal")
+focus_neighbor_right = NodePath("../KeepJournal")

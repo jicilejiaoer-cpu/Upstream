@@ -2,7 +2,11 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。点击封面，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
+**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。首次点「打开首页」，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
+
+再次打开游戏，手记右侧多了一张夹着回形针的旧走访单，表头下用手写笔迹填着书签停留的地点和已访旧址数。点纸上的「继续阅读」会接回上次的步行位置与视角。只翻过地图时，书签就停在全景图。想自己选个地点，点书封「打开首页」即可，原有记录仍保留。七处走齐后仍可回村重访。[桌上的走访单](game/screenshots/field_book_return.png) · [观看续读实机](game/screenshots/field_reading.mp4)
+
+书封上的「重新翻开」会翻到一对登记页。左页是这次走访的存根，点「保留这册」或按 Esc 可合上手记。右页说明重开会清除本册的走访印记和停留位置，点木戳或「开始新一册」盖印后，新册从全景图开始。主线存档、地图任务与声画设置各自保存。[存根、启用联与木戳](game/screenshots/field_book_restart.png)
 
 进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。「返回主地图」会回到展开的地图，已走过的地点有「已访」印记。「继续走访」可恢复上次的地点和步行位置。本入口只记录游览，主线任务和圆桌进度独立保存。[第一幕实机](game/screenshots/old_qingshan.png)
 
@@ -172,6 +176,8 @@ godot --path game
 
 ```sh
 godot --headless --path game --script res://tests/village_hub_test.gd
+godot --headless --path game --script res://tests/book_progress_test.gd
+godot --headless --path game --script res://tests/old_visit_test.gd
 godot --headless --path game --script res://tests/field_menu_test.gd
 godot --headless --path game --script res://tests/field_arrival_test.gd
 godot --headless --path game --script res://tests/old_qingshan_test.gd
@@ -186,6 +192,8 @@ godot --path game --script res://tests/village_exhibits_test.gd -- --screenshots
 mkdir -p build
 godot --headless --path game --export-release macOS ../build/OldQingshan.app
 godot --headless --main-pack "build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck" --script "$PWD/game/tests/village_hub_test.gd"
+pck="$PWD/build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck"
+godot --headless --main-pack "$pck" --script "$PWD/game/tests/book_progress_test.gd" -- --cold-pack "$pck"
 open build/OldQingshan.app
 ```
 
@@ -206,12 +214,17 @@ godot --headless --path game --export-pack Web ../build/upstream.pck
 
 ## 重制走访手记与折图
 
-走访手记从 Blender GLB 导入封面、书芯、纸页与旧木桌，在 Godot 里绕书脊翻开。折页和全景图使用同一版水墨印刷图，全景图中保留三维地点签。重制美术素材时，在仓库根目录指定中西文衬线字体并执行下列命令。
+书封、书芯、折页、木桌、独立走访单与木戳均由 Blender 建模。Godot 驱动书脊、登记页和木戳，按模型在当前机位下的位置响应点击。纸上的地点和计数取自本册存档。折页和全景图使用同一版水墨印刷图。重制时将 `CJK_SERIF_FONT` 和 `ROMAN_SERIF_FONT` 指向中西文衬线字体，`YOZAI_TTF` 指向悠哉字体的 Regular 原版文件，然后在仓库根目录执行下列命令。[手写字原版文件](https://github.com/lxgw/yozai-font/releases/tag/v0.868)
 
 ```sh
 godot --path game --script "$PWD/tools/qingshan/field_desk/survey.gd" -- "$PWD/build/field_desk"
 uv run --with pillow --with numpy --with scipy python tools/qingshan/field_desk/printwork.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
 blender --background --python tools/qingshan/field_desk/model.py
+uv run --with fonttools python tools/qingshan/field_desk/visit_hand.py "$YOZAI_TTF"
+uv run --with pillow --with numpy python tools/qingshan/field_desk/register_paper.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
+blender --background --python tools/qingshan/field_desk/reading_slip.py
+blender --background --python tools/qingshan/field_desk/register_seal.py
+python3 tools/qingshan/field_desk_sound.py
 ```
 
 ## 青山村交互导览

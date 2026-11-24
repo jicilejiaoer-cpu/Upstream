@@ -1,5 +1,12 @@
 {
-  "open": "翻开手记",
+  "open": "打开首页",
+  "continue": "继续阅读",
+  "restart": "重新翻开",
+  "map_note": "上次读到　青山村走访图",
+  "site_note": "上次走到　%s",
+  "count": "已访 %d / %d",
+  "complete": "七处已访齐",
   "photograph": "东坞旧礼堂　·　冬末",
+  "site_photograph": "%s　·　冬末",
   "stamp": "青 山"
 }

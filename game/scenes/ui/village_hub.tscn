@@ -5,8 +5,14 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/field_panorama.tscn" id="map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_menu.tscn" id="menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_arrival.tscn" id="arrival"]
+[ext_resource type="PackedScene" path="res://scenes/ui/restart_journal.tscn" id="restart"]
 [ext_resource type="Script" path="res://src/audio/field_desk_audio.gd" id="sound"]
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="NotePaper"]
+bg_color = Color(0.93, 0.88, 0.75, 0.98)
+border_width_bottom = 1
+border_color = Color(0.44, 0.34, 0.23, 1)
 
 [node name="VillageHub" type="Control"]
 layout_mode = 3
@@ -36,6 +42,28 @@ visible = false
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("sound")
+
+[node name="SaveNotice" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -205
+offset_top = 12
+offset_right = 205
+offset_bottom = 56
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_styles/normal = SubResource("NotePaper")
+
+[node name="RestartPrompt" parent="." instance=ExtResource("restart")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="FieldMenu" parent="." instance=ExtResource("menu")]
 layout_mode = 1
