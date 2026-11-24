@@ -1,6 +1,7 @@
 extends Node
 ## Global GameStore Autoload: single source of truth for simulation state, phase flow, and auto-save.
 
+const CheckpointFile = preload("res://src/store/checkpoint_file.gd")
 const ContentCatalog = preload("res://src/content/content_catalog.gd")
 const SimConfig = preload("res://src/sim/config.gd")
 const SimStep = preload("res://src/sim/step.gd")
@@ -573,21 +574,7 @@ func save_game(checkpoint: Phase = Phase.ROUND_INTRO) -> void:
 
 
 func _write_checkpoint(path: String, payload: Dictionary) -> bool:
-	var temp_path := "%s.%d.tmp" % [path, OS.get_process_id()]
-	var f := FileAccess.open(temp_path, FileAccess.WRITE)
-	if f == null:
-		push_error("Could not open checkpoint: " + error_string(FileAccess.get_open_error()))
-		return false
-	f.store_string(JSON.stringify(payload, "", true, true))
-	f.flush()
-	var error := f.get_error()
-	f.close()
-	if error == OK:
-		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(path))
-	if error != OK:
-		push_error("Could not write checkpoint: " + error_string(error))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
-	return error == OK
+	return CheckpointFile.write(path, payload)
 
 
 func load_game() -> bool:

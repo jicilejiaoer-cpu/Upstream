@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/valley.tscn" id="1"]
+[ext_resource type="Script" path="res://src/ui/story_theater.gd" id="2"]
+[ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="3"]
+[ext_resource type="Shader" path="res://src/ui/guide_shade.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Shade"]
+shader = ExtResource("4")
+
+[node name="StoryTheater" type="Node"]
+script = ExtResource("2")
+
+[node name="Valley" parent="." instance=ExtResource("1")]
+exhibit_mode = true
+
+[node name="Screen" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("3")
+
+[node name="Mist" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.94, 0.93, 0.87, 0)
+
+[node name="Ink" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.06, 0.10, 0.095, 0)
+
+[node name="Shade" type="ColorRect" parent="Screen"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("Shade")
+
+[node name="Header" type="HBoxContainer" parent="Screen"]
+anchor_right = 1.0
+offset_left = 32.0
+offset_top = 25.0
+offset_right = -32.0
+theme_override_constants/separation = 20
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Screen/Header"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(1, 0.98, 0.90, 1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.1, 0.15, 0.13, 0.75)
+
+[node name="Year" type="Label" parent="Screen/Header"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.98, 0.90, 1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.1, 0.15, 0.13, 0.75)
+
+[node name="Back" type="Button" parent="Screen/Header" groups=["village_hub_return"]]
+unique_name_in_owner = true
+theme_type_variation = &"MapAction"
+mouse_default_cursor_shape = 2
+
+[node name="Subtitles" type="VBoxContainer" parent="Screen"]
+anchor_left = 0.11
+anchor_top = 1.0
+anchor_right = 0.89
+anchor_bottom = 1.0
+offset_top = -256.0
+offset_bottom = -114.0
+alignment = 2
+mouse_filter = 2
+
+[node name="Speaker" type="Label" parent="Screen/Subtitles"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.88, 0.65, 1)
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.06, 0.12, 0.10, 0.85)
+
+[node name="Subtitle" type="Label" parent="Screen/Subtitles"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.98, 0.92, 1)
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.06, 0.12, 0.10, 0.85)
+
+[node name="Deck" type="PanelContainer" parent="Screen"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -84.0
+
+[node name="Controls" type="HBoxContainer" parent="Screen/Deck"]
+theme_override_constants/separation = 10
+
+[node name="Clips" type="HBoxContainer" parent="Screen/Deck/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Playback" type="Button" parent="Screen/Deck/Controls"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(85, 0)
+
+[node name="Replay" type="Button" parent="Screen/Deck/Controls"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2

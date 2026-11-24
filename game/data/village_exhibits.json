@@ -1,0 +1,27 @@
+{
+  "back": "返回主地图",
+  "backJournal": "返回村志",
+  "gallery": {
+    "title": "素材总览",
+    "historic": "旧村模型",
+    "modern": "现代实景",
+    "historicHint": "拖动旋转模型 · 滚轮缩放",
+    "modernHint": "拖动环顾 · 滚轮缩放",
+    "photos": "实景对照",
+    "previous": "上一张",
+    "next": "下一张",
+    "closePhoto": "收起照片"
+  },
+  "theater": {
+    "title": "剧情演绎",
+    "setting": "%s　／　现代村景重演",
+    "pause": "暂停",
+    "resume": "继续",
+    "replay": "重播",
+    "clips": [
+      {"title": "冬雨入山", "beats": ["arrival", "fall"]},
+      {"title": "竹根与暗渠", "beats": ["bamboo", "creek"]},
+      {"title": "一盏苦茶", "beats": ["reservoir", "teacup", "pullback"]}
+    ]
+  }
+}

@@ -405,5 +405,14 @@
     "bottle": "%s　·　C %.1f",
     "receipt": "溪口实收 %.2f 万　·　进棚 %d 人　·　吃面 %d 人　·　过桥 %d 人",
     "earned": "守住集市约定，手记 +%d 点"
+  },
+  "villageHub": {
+    "chapter": "第一幕　／　二零一四年冬末",
+    "title": "老青山村",
+    "enter": "进入村庄　→",
+    "gallery": "素材总览",
+    "theater": "剧情演绎",
+    "zoom": "滚轮缩放　·　拖动画卷",
+    "close": "收起"
   }
 }

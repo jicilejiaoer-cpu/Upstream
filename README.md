@@ -2,9 +2,19 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
+**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。点击封面，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
+
+进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。「返回主地图」会回到展开的地图，已走过的地点有「已访」印记。「继续走访」可恢复上次的地点和步行位置。本入口只记录游览，主线任务和圆桌进度独立保存。[第一幕实机](game/screenshots/old_qingshan.png)
+
+地图下方的村志可翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
+
+### 原有模拟玩法
+
+从编辑器打开 `game/scenes/main.tscn` 按 F6，可进入原有标题与以下玩法。
+
 在青山村走访八户人家，决定给哪家补偿、村口挂多少个接待号，再到章末圆桌上看谁愿意签字。地图常显水质、善水池余额和常住人数。库水会晚一年显出今天的排水，游客的钱当季就能用来补偿上游。当前玩法、议案和成长门槛见 [开发规格](docs/spec.md)。
 
-**直接试玩「溪口赶集」**。用 Godot 打开 `game/project.godot`，按 F5，在标题选「试玩旺季」，或运行 `godot --path game -- --market-day`。把岔口的客人拖到竹编棚、老街面摊或回程桥，点路牌或按 1／2／3 也能指路。给上游凑够钱就能按 G 提前收摊，也能再接一拨。敲锣后到库岸点水样瓶。再过两个半年，瓶签会写出这场集留下的负荷。试玩独立于主存档。
+**直接试玩「溪口赶集」**。在原有标题选「试玩旺季」，或运行 `godot --path game -- --market-day`。把岔口的客人拖到竹编棚、老街面摊或回程桥，点路牌或按 1／2／3 也能指路。给上游凑够钱就能按 G 提前收摊，也能再接一拨。敲锣后到库岸点水样瓶。再过两个半年，瓶签会写出这场集留下的负荷。试玩独立于主存档。
 
 选「走进山谷」，可以从空中看清树岛和弧形库岸，再贴水穿过库湾，越过临水展馆的屋檐，沿村道进入「一滴雨」序章。[观看入村实机预览](game/screenshots/village_arrival.mp4) · [查看水库同机位对比](game/screenshots/reservoir_comparison.jpg)
 
@@ -21,9 +31,8 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
    ```
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
-4. 按 **F5** 运行主场景，点击「走进山谷」。序章后进入半年走访，左键拖动环顾、滚轮缩放、右键平移。「八户人家」会飞到学堂旁的村舍，点屋顶即可敲门。
-5. 「全村地图」或 **M** 可选择九个原稿视点，也可以点地图空白处前往该处。「步行」或 **V** 切换地面视角，使用 **WASD / 方向键** 移动、**Shift** 快走、拖动环顾。双击鸟瞰画面中的地面也能落脚。触屏步行时，左侧滑动行走，右侧滑动环顾。
-6. **T** 轮换晴日、午后、暮色和烟雨，**E** 打开当前地点的实景照片与来源，**H** 可收起操作栏。**Esc** 可合上手记或打开暂停菜单。
+4. 按 **F5**，点击《上游》封面翻到全景地图，再点「走进青山村」或地点签。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
+5. 点「返回主地图」，点「村志」打开「地标今昔」或「故事回看」。
 
 项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。村落模型、贴图及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
@@ -41,7 +50,7 @@ git pull --ff-only
 
 第一章二维主地图固定使用青山村旅行图集的三张原版 PNG，默认水墨。每个任务在进场时读取 `GameStore.read_map_task(id)`，办妥时用 `submit_map_task(id, op)` 结算。GameStore 保存后，地图依次播放水纹、灯火、筹码与节点反馈。三人以同一份契约实现读数、写入与回访。[地图与任务接口 v1](docs/map-task-api.md) · [原版旅行图集](https://zhaozhaoyue.top/qingshan/chatgpt/)
 
-按 F5 在标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。A 认领「烟火 · 公告栏」，B 认领「水质 · 茶棚」，C 认领「资金 · 王家」并完成樟树立契和开春。三人分别交付从进入、操作、结算到回访的完整任务。地图、养成栏、存档和单点演练场已接好。[分工总览](docs/map-collaboration.md) · [框架接入](docs/map-integration.md)
+从原有标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。A 认领「烟火 · 公告栏」，B 认领「水质 · 茶棚」，C 认领「资金 · 王家」并完成樟树立契和开春。三人分别交付从进入、操作、结算到回访的完整任务。地图、养成栏、存档和单点演练场已接好。[分工总览](docs/map-collaboration.md) · [框架接入](docs/map-integration.md)
 
 三人按同一份开发手册建场景、独立试跑和验收，各自的现场细节见个人清单。[第一章并行开发手册](docs/map-development.md) · [A · 老陈账桌](docs/tasks/chen_accounts.md) · [B · 库岸取样](docs/tasks/reservoir_sample.md) · [C · 王家立契](docs/tasks/fund_charter.md)
 
@@ -113,6 +122,13 @@ docs/design-content.md      用户提供的 Gemini 润色稿原文
 
 `game/data/qingshan_sites.json` 保存观察点、步行落点与实景对照图来源。`qingshan_walk.json` 与 `heightmap.res` 提供建筑和水面边界、地面高程、院坪和栈道高度。重建库湾的岸线、步行面与地形修订保存在 `longwu_waterfront.json`。巡库和采样共用右岸栈桥的落点，其余八处观察点沿用三维全景原稿的位置。游戏八户分配在学堂附近的现有建筑中，供虚构叙事使用。素材出处及使用范围见 [CREDITS.md](CREDITS.md)。
 
+第一幕复用同一份山谷地形和民居，并在旧址坐标装配七个独立的 Godot 模型。网格、材质和字号牌可从建模脚本重烘焙。此步骤仅用于修改模型，平时游玩直接读取已提交的 `.scn`。[旧址位置及镜头](game/data/old_sites.json) · [建模依据](CREDITS.md#第一幕旧址)
+
+```sh
+godot --headless --path game --editor --import
+godot --headless --path game --script "$PWD/tools/qingshan/build_old_qingshan.gd"
+```
+
 已提交的场景可直接运行。需要用修改后的原稿重建时，使用原始 `场景源码` 的 Three.js r170、Node.js、带 Pillow 的 Python 3 与项目指定 Godot。走访手册封面的中文字体会从系统宋体或 Noto 宋体中读取，也可通过 `QINGSHAN_FONT` 指定本机字体文件。以下命令在仓库根目录执行，将原稿路径换成本机位置。烘焙会更新生成的模型、地形、定位数据和对应的八户标记。
 
 ```sh
@@ -152,6 +168,27 @@ godot --path game
 
 首次克隆后先导入再运行测试。规则测试覆盖两季延迟、人口与反哺、经验与表决。冒烟测试加载真实主场景，走完六季、四次圆桌、十二次回访和最终账单，也验证旧存档迁移和独立试玩。它使用单独的临时存档。平衡脚本生成 [策略实测结果](tools/balance_report.md)。
 
+第一幕的回归检查实物点选、走访记录、入村转场、七个旧址、村志与设置，以及模型今昔切换和剧情播放。带画面的参数会更新对应实机截图。
+
+```sh
+godot --headless --path game --script res://tests/village_hub_test.gd
+godot --headless --path game --script res://tests/field_menu_test.gd
+godot --headless --path game --script res://tests/field_arrival_test.gd
+godot --headless --path game --script res://tests/old_qingshan_test.gd
+godot --headless --path game --script res://tests/village_exhibits_test.gd
+godot --path game --script res://tests/old_qingshan_test.gd -- --old-screenshot
+godot --path game --script res://tests/village_exhibits_test.gd -- --screenshots
+```
+
+安装 4.7.2 的 macOS 导出模板后，可构建独立游戏包。
+
+```sh
+mkdir -p build
+godot --headless --path game --export-release macOS ../build/OldQingshan.app
+godot --headless --main-pack "build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck" --script "$PWD/game/tests/village_hub_test.gd"
+open build/OldQingshan.app
+```
+
 在有图形桌面的环境运行下方命令，会生成标题、鸟瞰、全村地图、图书馆街景、水库栈道、八户定位和小林家人物面板的实机截图，保存到 `game/screenshots/`。
 
 ```sh
@@ -165,6 +202,16 @@ godot --path game --script res://tests/smoke_test.gd -- --market-screenshots
 ```sh
 mkdir -p build
 godot --headless --path game --export-pack Web ../build/upstream.pck
+```
+
+## 重制走访手记与折图
+
+走访手记从 Blender GLB 导入封面、书芯、纸页与旧木桌，在 Godot 里绕书脊翻开。折页和全景图使用同一版水墨印刷图，全景图中保留三维地点签。重制美术素材时，在仓库根目录指定中西文衬线字体并执行下列命令。
+
+```sh
+godot --path game --script "$PWD/tools/qingshan/field_desk/survey.gd" -- "$PWD/build/field_desk"
+uv run --with pillow --with numpy --with scipy python tools/qingshan/field_desk/printwork.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
+blender --background --python tools/qingshan/field_desk/model.py
 ```
 
 ## 青山村交互导览

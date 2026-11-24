@@ -18,6 +18,8 @@ const LIGHT := [
 
 const XUAN_MIST := Color(0.933, 0.933, 0.886)
 
+@export var exhibit_mode := false
+
 var mood := 0
 var eco_visuals: Node3D
 var prologue_director: Node3D
@@ -44,7 +46,7 @@ var _degrade_level: int = 0
 func _ready() -> void:
 	for marker: Marker3D in $HouseMarkers.get_children():
 		var id := String(marker.name)
-		if not GameStore.content.households.has(id):
+		if exhibit_mode or not GameStore.content.households.has(id):
 			continue
 		var house := HOUSE_SCENE.instantiate()
 		house.name = id
@@ -81,10 +83,12 @@ func _ready() -> void:
 	prologue_director.setup(rig.surface, rig)
 	prologue_director.beat_changed.connect(_on_prologue_beat_changed)
 
-	GameStore.world_view_changed.connect(_on_world_view_changed)
-	GameStore.phase_changed.connect(_on_phase_changed)
+	if exhibit_mode:
+		eco_visuals.hide()
+	else:
+		GameStore.world_view_changed.connect(_on_world_view_changed)
+		GameStore.phase_changed.connect(_on_phase_changed)
 	set_mood(0)
-	_on_world_view_changed(GameStore.world_view())
 	_apply_interpolated_atmosphere(1.0)
 
 
@@ -183,12 +187,18 @@ func set_mood(index: int) -> void:
 	sky.set_shader_parameter("sunset", 1.0 if mood == 1 else 0.0)
 	sky.set_shader_parameter("dusk", 1.0 if mood == 2 else 0.0)
 	sky.set_shader_parameter("mist", 1.0 if mood == 3 else 0.0)
-	if _eco_atmosphere_active:
+	if exhibit_mode:
+		_target_pollution = 0.12 if mood == 0 else 0.75
+		_target_fog_density = preset[8]
+		_target_fog_color = preset[7]
+		_reservoir_mat.set_shader_parameter("grazing_reflection", 1.0 if mood == 0 else 0.0)
+		_apply_interpolated_atmosphere(1.0)
+	elif _eco_atmosphere_active:
 		_on_world_view_changed(GameStore.world_view())
 
 
 func _process(delta: float) -> void:
-	var force_rain := mood == 3 and GameStore.phase in [GameStore.Phase.PROLOGUE, GameStore.Phase.INTERLUDE]
+	var force_rain := mood == 3 and (exhibit_mode or GameStore.phase in [GameStore.Phase.PROLOGUE, GameStore.Phase.INTERLUDE])
 	$Air.follow(rig.camera.global_position, rig.walking or force_rain)
 	# 1.5s smooth ecological transitions per docs/spec.md
 	var alpha := clampf(delta / 0.55, 0.0, 1.0)

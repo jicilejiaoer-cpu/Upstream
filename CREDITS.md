@@ -13,7 +13,7 @@
 
 ## 第一章二维主地图
 
-第一章二维主地图使用用户指定的《青山村 · 旅行图集》。水墨、彩铅手绘和青绿山水三张 4224 × 2140 PNG 按原文件保存，原图保有制图署名。地标标签、建筑和右栏热区来自同版 `map-points.js`。原站制图说明记录了美国地质调查局 SRTM 地形与 OpenStreetMap 数据来源。任务和养成反馈由游戏另层绘制。[原站](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](https://zhaozhaoyue.top/qingshan/chatgpt/制图说明.md) · [本地文件名与校验值](game/data/chapter_atlas.json)
+第一章二维主地图使用用户指定的《青山村 · 旅行图集》。水墨、彩铅手绘和青绿山水三张 4224 × 2140 PNG 按原文件保存，原图保有制图署名。地标标签、建筑和右栏热区来自同版 `map-points.js`。原站制图说明记录了美国地质调查局 SRTM 地形与 OpenStreetMap 数据来源。任务和养成反馈由游戏另层绘制。村志内页的山水插图截取自该图集水墨版的龙坞水库一带。[原站](https://zhaozhaoyue.top/qingshan/chatgpt/) · [制图说明](https://zhaozhaoyue.top/qingshan/chatgpt/制图说明.md) · [本地文件名与校验值](game/data/chapter_atlas.json)
 
 ## 溪口赶集
 
@@ -57,3 +57,22 @@
 | 实景对照与立面参考 | 原稿内的中国网艺术中国、融设计图书馆、大自然保护协会 TNC、埃及中国周报等来源。照片的逐图标题、发布方与链接随 `qingshan_sites.json` 保存，可在游戏的「实景对照」查看。融设计图书馆和访客中心的立面材质来自原稿对应建筑参考。[融设计图书馆](https://www.ronglibrary.com/zh/urban-rural/work/RongDesignLibrary) · [青山访客中心](https://www.ronglibrary.com/zh/urban-rural/work/QingshanVillageVisitorCenter) |
 
 原图库按内部调研资料整理。公开发布照片或用于商业版本前，应另行核对摄影与建筑作品授权，以及底图和建筑数据的非商业使用条款。八户人物与具体建筑的对应关系为游戏创作设定。
+
+## 第一幕旧址
+
+第一幕使用原村庄的地形、道路、水系和民居，在七处位置重新建模。建筑尺度、门窗排布、磨损、植被和道具是面向游览的美术重建。
+
+| 旧址模型 | 建模依据 |
+| --- | --- |
+| 东坞旧礼堂 | 根据项目图库的 R01_02、R01_03、R01_04 修缮前照片制作阶梯形门楼、阳台、砖封门洞与缺瓦木架。十一开间和估算占地沿用既有图书馆建模资料。[融设计图书馆项目档案](https://www.ronglibrary.com/urban-rural/work/RongDesignLibrary) |
+| 塔边小学旧厂院 | 塔边小学停用后曾作厂房、工地，场景用旧校舍、砖堆和木料表现这段使用史。[青山学堂项目档案](https://www.ronglibrary.com/urban-rural/work/QingshanSchool) |
+| 东坞小学 | 保留原址两层砖混校楼与单层夯土仓储用房的建筑组合。[青山自然学校项目档案](https://www.ronglibrary.com/urban-rural/work/QingshanNatureSchool) |
+| 村委旁旧文化礼堂 | 档案记载新礼堂建设前拆除了村委旁的旧文化礼堂。场景中的砖会堂、门廊、石阶和宣传栏为推想。[新文化礼堂项目档案](https://www.ronglibrary.com/urban-rural/work/QingshanVillageCulturalAuditorium) |
+| 塔边旧菜场 | 沿用旧菜市功能，以竹棚、摊案、菜筐推想改造前的日常使用。[塔边菜市场项目档案](https://www.ronglibrary.com/urban-rural/work/TaBianMarket) |
+| 村口竹料场、龙坞旧库岸 | 在现代访客中心所在位置设置竹料分拣棚，在原水库岸线设置取水石阶、小船和水尺。两处为结合村中竹业和取水生活的场景设定。[访客中心项目档案](https://www.ronglibrary.com/urban-rural/work/QingshanVillageVisitorCenter) · [龙坞水源地](https://tnc.org.cn/content/details33_933.html) |
+
+七个模型由 `tools/qingshan/build_old_qingshan.gd` 与 `old_architecture.gd` 调用原库岸项目的材质分组网格工具生成。旧墙使用程序材质和原村庄贴图。建筑题字由 `old_signs.py` 使用 Pillow 与 Noto Serif CJK SC Regular（SIL Open Font License 1.1）栅格化。[Noto CJK 项目](https://github.com/notofonts/noto-cjk)
+
+## 走访手记与旧木桌
+
+走访图沿用仓库「青山村交互导览」的无字水墨底图。山水和道路保留原绘图，建筑速写由第一幕的七件三维旧址模型出图。图上引线连接旧址位置与错开的纸签。桌面木纹使用村庄原有的木料贴图。布面、折痕、缺釉茶杯、竹影风声、纸页声及实时翻书动画均为项目制作。手记相片取自游戏实景。
