@@ -8,6 +8,8 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 地图下方的村志可翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
 
+九处地标有独立的三维素材包。每处包含发展前后的 Blender 文件、可导入游戏的 GLB、同机位对照图及历史依据。[素材使用指南](demos/qingshan-landmarks/README.md) · [发展前后总览](demos/qingshan-landmarks/新旧对照总览.jpg)
+
 ### 原有模拟玩法
 
 从编辑器打开 `game/scenes/main.tscn` 按 F6，可进入原有标题与以下玩法。

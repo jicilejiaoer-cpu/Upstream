@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+config/name="青山地标 · 发展前后"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
