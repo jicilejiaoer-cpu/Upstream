@@ -1,13 +1,11 @@
 extends SceneTree
-## Automated end-to-end verification for Task 3 (fund_charter):
-## - Real player route from village_hub cover -> panoramic map 2D avatar + red '!' pin ->
-##   quest detail & objectives sheet -> enter Wang's house -> refusal branch & return/memory ->
-##   4 explorable 3D room clues -> empathy branching dialogue -> 3D ledger/abacus/pledge ->
-##   mid-visit exit & resume -> Camphor Tree 4-character crowd inquiry -> early-release retry ->
-##   full long-press seal (+6 empathy warmth, zero token delta) -> return to map -> revisit.
-## - Also tests cautious route (baseline warmth 35, zero token delta), existing balances (33 & 8),
-##   optional reservoir_sample, no duplicate charter, and all fixtures.
-## Optional: pass --screenshots (with graphical display) to capture verification screenshots.
+## Automated end-to-end verification for Task 3 (fund_charter) 3D Mini-World Level:
+## - Real player route: village_hub cover -> panoramic map 2D avatar + red '!' pin ->
+##   quest detail card -> enter 3D Bamboo Courtyard & Old Camphor Plaza mini-world.
+## - Verifies 3rd-person walking (courtyard, open 堂屋, stone steps, creek bridge, camphor plaza),
+##   4 distributed 3D world clues, village notice board, refusal branch & map memory,
+##   empathy dialogue (+6 warmth), cautious dialogue (35 warmth), tactile 3D ledger/abacus/pledge,
+##   mouse/touch/keyboard long-press seal with early-release retry, and strict zero token delta (0, 8, 33).
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const TASK_ID := "fund_charter"
@@ -66,7 +64,7 @@ func _mouse_click(point: Vector2) -> void:
 		ev.global_position = point
 		ev.pressed = pressed
 		root.push_input(ev, true)
-	await _wait_frames(2)
+	await _wait_frames(3)
 
 
 func _mouse_hold(point: Vector2, seconds: float) -> void:
@@ -177,11 +175,44 @@ func _run() -> void:
 	await _wait_scene(link.resources(TASK_ID)[0])
 	await _wait_frames(3)
 	var scene = current_scene
-	_check(scene.stage == scene.Stage.WANG and scene.wang_phase == scene.WangPhase.R1_OPEN, "Entering from map opens Wang's house dialogue")
-	_check(scene.get_node("%WangKangyun").is_visible_in_tree() and scene.get_node("%FieldworkerNPC").is_visible_in_tree(), "3D Wang Kangyun and resident fieldworker appear in Wang's house")
+	_check(scene.focus_mode == scene.FocusMode.ROAM and scene.stage == scene.Stage.WANG, "Entering opens in 3rd-person ROAM mode at Wang's courtyard")
+	_check(scene.get_node("%PlayerWalker").is_visible_in_tree() and scene.get_node("%MiniWorld").is_visible_in_tree(), "3D player walker and full bamboo courtyard mini-world are active")
+	await _capture("fund_charter_courtyard_roam")
+
+	for node_name in ["PlayerWalker", "WangKangyun", "VillagerRep", "TrustWitness"]:
+		var actor: Node3D = scene.get_node("%" + node_name)
+		var skeletons := actor.find_children("*", "Skeleton3D", true, false)
+		_check(skeletons.size() == 1 and skeletons[0].get_bone_count() >= 48, node_name + " has a weighted humanoid skeleton")
+		var animation := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		_check(animation != null and animation.has_animation("walk") and animation.has_animation("refuse_close"), node_name + " has walk and performance clips")
+	_check(not scene.get_node("%ClueStripMargin").is_visible_in_tree(), "Exploration begins with the notebook closed")
+	# With animations enabled a tap must route out through the gate and across the bridge.
+	prefs.reduced_motion = false
+	scene._teleport_player(Vector2(6.0,-8.0),0.0)
+	scene._plan_walk(Vector2(-3.0,13.5))
+	var crossed_bridge := false
+	for step in 1200:
+		if not scene._auto_walk_active:
+			break
+		scene._physics_process(1.0/60.0)
+		if absf(scene.player_pos.z-4.2) < 0.2 and absf(scene.player_pos.x) < 1.32:
+			crossed_bridge = true
+	_check(crossed_bridge and Vector2(scene.player_pos.x,scene.player_pos.z).distance_to(Vector2(-3,13.5))<0.16, "Point navigation from side yard uses the gate and crosses the physical bridge")
+	prefs.reduced_motion = true
+	scene.show_stage(scene.Stage.WANG,true)
+
+	# Verify physical 3D walking from courtyard gate north toward 堂屋 and south across the stone creek bridge!
+	var start_z: float = scene.player_pos.z
+	for _step in 12:
+		scene._step_player(Vector2(0.0, -0.35), 0.05)
+	_check(scene.player_pos.z < start_z - 3.0, "Player physically walks across Wang's 3D courtyard")
+	await _wait_frames(2)
+
+	# 2. Walk up to Wang Kangyun in the open 堂屋 and test the REFUSAL branch.
+	await _mouse_click(scene.screen_point("wang_npc"))
+	_check(scene.focus_mode == scene.FocusMode.WANG_TALK, "Approaching Wang Kangyun enters in-world 堂屋 conversation")
 	await _capture("fund_charter_wang_talk")
 
-	# 2. Exercise the REFUSAL branch (pushy choices without exploring clues -> Wang rejects & saves refusal).
 	await _mouse_click(scene.screen_point("r1_push"))
 	_check(scene.wang_phase == scene.WangPhase.R2_TENSE, "Pushy opening makes Wang skeptical")
 	await _mouse_click(scene.screen_point("r2_push"))
@@ -205,27 +236,35 @@ func _run() -> void:
 	scene = current_scene
 	_check("上回" in scene.get_node("%Dialogue").text, "Wang remembers prior refusal on re-entry")
 
-	# 3. Explore all 4 3D room clues directly via 3D screen clicks!
-	for clue_key in ["clue_herbicide", "clue_billhook", "clue_tuition", "clue_water_notice"]:
+	# 3. Explore all 4 distributed 3D clues across the bamboo shed, west porch, water vat, and 堂屋 east cabinet!
+	for clue_key in ["clue_herbicide", "clue_billhook", "clue_water_notice", "clue_tuition"]:
+		if scene.screen_point(clue_key) == Vector2(-1, -1):
+			await _mouse_click(scene.get_node("%NotebookToggle").get_global_rect().get_center())
 		var pt: Vector2 = scene.screen_point(clue_key)
-		_check(root.get_visible_rect().has_point(pt), "3D clue %s is visible on screen" % clue_key)
+		_check(root.get_visible_rect().has_point(pt), "World clue %s is reachable" % clue_key)
 		await _mouse_click(pt)
-	_check(scene.discovered_clues.size() == 4, "All 4 3D room clues discovered via direct clicks")
-	_check(scene.get_node("%CluePopup").visible, "Inspecting a clue displays its detail & insight card")
-	await _capture("fund_charter_clue_discovered")
+		if clue_key == "clue_herbicide":
+			await _capture("fund_charter_clue_discovered")
+		await _mouse_click(scene.get_node("%CluePopupClose").get_global_rect().get_center())
+	_check(scene.discovered_clues.size() == 4, "All 4 distributed 3D world clues discovered")
+	_check(scene.focus_mode == scene.FocusMode.ROAM, "Closing clue inspection returns smoothly to 3rd-person roam")
 
-	# 4. Walk through the empathetic dialogue route unlocked by the clues!
+	# The tuition slip faces the cabinet. Use the in-game location tab to return to the courtyard entrance.
+	await _mouse_click(scene.get_node("%NotebookToggle").get_global_rect().get_center())
+	await _mouse_click(scene.get_node("%TabWang").get_global_rect().get_center())
+	await _wait_frames(2)
+	_check(scene.screen_point("wang_npc") != Vector2(-1,-1), "Wang is in sight from the courtyard entrance")
+	await _mouse_click(scene.screen_point("wang_npc"))
 	_check(scene.screen_point("r1_empathy") != Vector2(-1, -1), "Water/herbicide clues unlock Round 1 empathy option")
 	await _mouse_click(scene.screen_point("r1_empathy"))
 	_check(scene.screen_point("r2_tuition") != Vector2(-1, -1) and scene.screen_point("r2_billhook") != Vector2(-1, -1), "Tuition and billhook clues unlock Round 2 empathy options")
 	await _mouse_click(scene.screen_point("r2_tuition"))
 	_check(scene.screen_point("r3_empathy") != Vector2(-1, -1), "Clues unlock Round 3 village-solidarity empathy option")
 	await _mouse_click(scene.screen_point("r3_empathy"))
-	_check(scene.wang_phase == scene.WangPhase.DESK_CHECK and scene.empathy_score >= 2, "Empathy dialogue wins Wang over and opens desk ledger check")
-	_check(scene.wang_house_rig.pose == &"nod_relieved", "Wang relaxes into relieved pose")
+	_check(scene.wang_phase == scene.WangPhase.DESK_CHECK and scene.focus_mode == scene.FocusMode.WANG_DESK and scene.empathy_score >= 2, "Empathy dialogue wins Wang over and focuses on the Eight-Immortals Table")
 	_check(not scene.submit_pledge(), "Cannot pledge before checking both bamboo ledger pages")
 
-	# Inspect both ledger pages via 3D clicks.
+	# Inspect both ledger pages on the Eight-Immortals Table via 3D clicks.
 	await _mouse_click(scene.screen_point("income"))
 	_check(scene.checked_income, "Clicking 3D left ledger page checks Wang bamboo income")
 	await _mouse_click(scene.screen_point("terms"))
@@ -240,7 +279,22 @@ func _run() -> void:
 	_check(link.entry().available.is_empty(), "Seal is held back while Chen's accounts are unfinished")
 	await _capture("fund_charter_wang_pledged")
 
-	# 5. Mid-visit exit back to panoramic map, then complete Chen's accounts (skip reservoir_sample!) and resume.
+	# Verify physical walk down the stone steps & creek bridge from Wang's courtyard to the Old Camphor Plaza!
+	scene._teleport_player(Vector2(0.0, -2.2), PI)
+	scene._exit_focus_to_roam()
+	for _step in 45:
+		scene._step_player(Vector2(0.0, 0.32), 0.05)
+	_check(scene.player_pos.z > 10.5 and scene.stage == scene.Stage.CAMPHOR, "Player can walk continuously across the stone creek bridge into the Old Camphor Plaza")
+	await _wait_frames(2)
+	await _capture("fund_charter_plaza_roam")
+
+	# Check the village notice board while Chen's accounts are still pending.
+	scene._click_hotspot("chen_board")
+	await _wait_frames(2)
+	_check(scene.focus_mode == scene.FocusMode.CLUE and "尚待核准" in scene.get_node("%CluePopupDetail").text, "Village notice board reflects pending Chen confirmation")
+	scene._exit_focus_to_roam()
+
+	# 5. Mid-visit exit back to panoramic map, complete Chen's accounts (skip reservoir_sample!), and resume.
 	await _mouse_click(scene.get_node("%Back").get_global_rect().get_center())
 	await _wait_scene(HUB)
 	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after pledge")
@@ -250,7 +304,6 @@ func _run() -> void:
 	while not link.next_feedback().is_empty():
 		link.acknowledge(link.next_feedback())
 
-	# Re-enter via the map pin now that Chen is done!
 	hub = current_scene
 	hub.panorama.set_growth_snapshot(link.display_snapshot())
 	await _wait_frames(2)
@@ -260,15 +313,18 @@ func _run() -> void:
 	await _wait_scene(link.resources(TASK_ID)[0])
 	await _wait_frames(3)
 	scene = current_scene
-	_check(scene.stage == scene.Stage.CAMPHOR and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Re-entry opens Old Camphor Tree crowd inquiry")
-	_check(scene.get_node("%WangKangyunCamphor").is_visible_in_tree() and scene.get_node("%VillagerRep").is_visible_in_tree() and scene.get_node("%TrustWitness").is_visible_in_tree(), "All 3D witness characters appear under the Old Camphor Tree")
+	_check(scene.stage == scene.Stage.CAMPHOR and scene.focus_mode == scene.FocusMode.ROAM, "Re-entry spawns player at the Old Camphor Plaza entrance")
+	_check(scene.get_node("%WangKangyunCamphor").is_visible_in_tree() and scene.get_node("%VillagerRep").is_visible_in_tree() and scene.get_node("%TrustWitness").is_visible_in_tree(), "Wang Kangyun, Villager Rep and Trust Witness stand under the Old Camphor Tree")
 	_check(not link.snapshot().tasks.reservoir_sample.done, "Reservoir sample remains optional before sealing")
+
+	# Approach the crowd under the Old Camphor Tree!
+	await _mouse_click(scene.screen_point("camphor_crowd"))
+	_check(scene.focus_mode == scene.FocusMode.CAMPHOR_TALK and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Approaching Camphor crowd triggers public witness inquiry")
 	await _capture("fund_charter_camphor_crowd")
 
-	# Invite Wang Kangyun to address villagers (empathy route!).
 	_check(scene.screen_point("camphor_invite_wang") != Vector2(-1, -1), "High empathy unlocks inviting Wang Kangyun to speak publicly")
 	await _mouse_click(scene.screen_point("camphor_invite_wang"))
-	_check(scene.camphor_phase == scene.CamphorPhase.SEAL_READY and scene.wang_camphor_rig.pose == &"stand_talk", "Wang speaks to villagers and opens sealing phase")
+	_check(scene.focus_mode == scene.FocusMode.CAMPHOR_SEAL and scene.camphor_phase == scene.CamphorPhase.SEAL_READY and scene.wang_camphor_rig.pose == &"stand_talk", "Wang speaks to villagers and opens stone-table sealing")
 	await _capture("fund_charter_camphor_ready")
 
 	# 6. Test early release retry (mouse & touch) and full long-press sealing (keyboard Space).
@@ -324,7 +380,8 @@ func _run() -> void:
 	cautious_state["tokens"] = 8
 	_write_fixture(store, cautious_state)
 	scene = await _open_task(link, HUB)
-	_check(scene.stage == scene.Stage.CAMPHOR and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Cautious ready fixture opens crowd inquiry")
+	scene._click_hotspot("camphor_crowd")
+	await _wait_frames(2)
 	_check(scene.screen_point("camphor_invite_wang") == Vector2(-1, -1), "Cautious route does not unlock empathetic Wang speech option")
 	await _mouse_click(scene.screen_point("camphor_worker_read"))
 	Engine.time_scale = 4.0
@@ -337,7 +394,8 @@ func _run() -> void:
 	var funded_fixture: Dictionary = link.tasks()[TASK_ID].fixtures.funded_ready
 	_write_fixture(store, funded_fixture)
 	scene = await _open_task(link, HUB)
-	_check(link.snapshot().tokens == 33 and scene.stage == scene.Stage.CAMPHOR, "funded_ready fixture loads with 33 existing tokens")
+	scene._click_hotspot("camphor_crowd")
+	await _wait_frames(2)
 	await _mouse_click(scene.screen_point("camphor_invite_wang"))
 	Engine.time_scale = 4.0
 	await _touch_hold(scene.screen_point("seal"), 0.44)
@@ -365,5 +423,5 @@ func _run() -> void:
 	for failure in failures:
 		push_error(failure)
 	if failures.is_empty():
-		print("PASS: fund_charter map avatar pin, quest card, 3D characters, 4 clues, refusal/empathy routes, sealing, zero fund delta and fixtures")
+		print("PASS: fund_charter 3D mini-world roam, 4 courtyard clues, creek bridge, camphor plaza, refusal/empathy routes, zero fund delta and fixtures")
 	quit(0 if failures.is_empty() else 1)

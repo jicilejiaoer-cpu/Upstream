@@ -1,42 +1,48 @@
-# 任务三：《竹坡第一印》· 王家走访与托付第一片竹林（`fund_charter`）
+# 任务三：《竹坡第一印》· 竹坡王家院落与村口老樟树 3D 小世界（`fund_charter`）
 
-## 1. 任务入口与地图发布
-- 在全景走访图（`village_hub`）的竹坡位置，通过通用清单声明 `map_pin`（`TaskLink.map_pins()`）以 **2D 水墨风格人物头像 + 朱红感叹号 `!`** 发布任务（等待老陈前置时切为 `…`，完成后切为松绿 `✓`）。
-- 点击头像弹出 **任务详情与目标单**（`FieldTaskCard`），展示任务背景、人物/地点、实时勾选目标列表及婉拒/前置提示，点「登门走访 / 继续走访 / 回访老樟树」即可直接进入 3D 现场。
+## 1. 全景村图任务发布标
+- 在全景走访图（`village_hub`）的竹坡位置，通过通用清单声明 `map_pin`（`TaskLink.map_pins()`）以 **2D 水墨宣纸头像 + 朱红感叹号 `!`** 发布任务（等待老陈前置时为 `…`，办妥后变为松绿 `✓`）。
+- 点击头像弹出 **任务详情与目标清单**（`FieldTaskCard`），点「登门走访」进入完整 3D 场地关卡。
 
-## 2. 3D 角色、屋中线索与剧情分支
-- **4 位带关节动画的 3D 角色**（Blender 5.2 建模导出 + `character_rig.gd` 驱动坐/站姿态、呼吸、眉眼、点头、摇头拒签、指账、拱手与鼓掌）：
-  - `wang_kangyun.glb`（首户王康云）、`fieldworker_npc.glb`（驻村人员）、`villager_rep.glb`（村民代表）、`trust_witness.glb`（公益信托见证人）。
-- **王家旧屋 4 处可探索 3D 线索**（点击 3D 物件或左上角线索条均可察看）：
-  1. **半空除草剂桶与嫩冬笋篮**（`clue_herbicide_basket.glb`）：桶身贴手写「今年少打半遍」，揭示王康云其实护水，只怕停药后杂草砍不动与减产。
-  2. **孙女开春寄宿学费单**（`clue_tuition_slip.glb`）：1,600 元学费单与 1,840 元卖笋收条，揭示开春急需现钱的紧要关口。
-  3. **缠布条的旧竹山砍刀与补丁背心**（`clue_billhook_vest.glb`）：揭示他反感空口画饼，死守祖传林权绝不卖山。
-  4. **茶盏下压着的 Ⅳ 类水质告示**（`clue_water_notice.glb`）：自家也喝苦水，但怕独自带头签字背锅。
-- **多轮互动对话与三条走向**：
-  - **遭到拒绝（合账闭门）**：未摸清实情且反复强催，王康云摇头拒签（`refuse_close`），通过 `TaskLink.submit("refuse")` 持久化 `stance = "refused"`。不卡死：可留在屋里察看线索后重新开口，也可返回村图后再登门（王康云会记住上回冲突）。
-  - **勉强应承**：按规矩讲清条款但未体谅具体难处，留记后按基础结算（烟火保持 `35`）。
-  - **推心置腹（额外烟火 `+6`）**：结合屋中线索设身处地回应学费、林权证与村口公开立契，在老樟树下请王康云亲自向乡亲现身说法；落印完成时额外获得 **青山烟火 `+6`（`35 → 41`）**。
+## 2. 一体化可漫游 3D 场地小世界（`bamboo_courtyard_world.glb`）
+不再是单一静态谈判桌，而是连通三段真实乡村地形的 **1:1 比例第三人称可漫游 3D 小世界**（复用青山村白墙黛瓦、条石挡墙、竹林地面、山涧水体与全景天空材质）：
+1. **北侧高台 · 竹坡王家院落与三开间敞厅老屋**：
+   - 玩家操控驻村工作员（`fieldworker_npc.glb` 行走/待机骨骼动画）使用 `WASD`/方向键、点击地面寻路或拖拽旋转/滚轮缩放视角自由探索院落与敞厅。
+   - 4 处真实生活线索散落在院落各处：
+     - **西侧毛竹坡竹棚下**：发黄枯草边的半空除草剂桶（贴手写「今年少打半遍」）与带泥冬笋筐。
+     - **老屋西廊柴垛木墩**：缠防滑布条的旧竹山砍刀与补丁背心。
+     - **东侧天井大水缸石台**：静置山泉旁压着的龙坞水厂 Ⅳ 类水质告示。
+     - **敞厅东窗老木柜**：溪石压着的孙女开春 1,600 元寄宿学费单与冬笋收条。
+   - 走进三开间敞厅与王康云（`wang_kangyun.glb` 骨骼蒙皮动作）交谈，谈妥后走近 **堂屋八仙桌** 核对 3D 竹林收支账册、拨算盘并在试点意向单留记。
+2. **中段山径 · 石阶村道与山涧青石板桥**：
+   - 出王家院门顺着石阶走过山涧小石桥，直通南侧村口广场。
+3. **南侧广场 · 村口百年老樟树坪与木廊公告栏**：
+   - 西侧立有村口木廊公告栏（可随时查看老陈生态保底补偿与除草工钱是否张榜核准）。
+   - 10 米高的百年老樟树下设石木立契桌，王康云下山与村民代表、公益信托见证人围立树下；回应乡亲公开问询后，走近石桌用鼠标/触屏/键盘长按 3D 生态底线印完成立契。
 
-## 3. 规则、资金归属与凭据约定
-- 委托契明确写明委托标的为 **林地承包经营权**，以及 **每年不低于原先竹林经营收益的生态补偿**。
-- **资金归属**：本任务签约前后资金余额（`tokens`）**严格不变**（无论 0、8 还是 33 均保持原值）；首笔 33 万元启动资金归任务四（善水基金礼堂建账）。
-- 盖印沿用现有 `spring = true`、`vetoes = 2` 规则与 `requires: {"seal": ["chen_accounts"]}`，龙坞水库取样（`reservoir_sample`）保持可选。
-- 完成后手记明确留记 `王家带头签约，竹林纳入护水管理`，委托契作为任务四善水基金礼堂查账凭据，且禁止重复签约。
+## 3. 分支走向、烟火奖励与资金归属
+- **三条对话走向**：
+  - **遭到拒绝（合账闭门）**：未察看院落实情且强催，王康云摇头拒签（持久化 `stance = "refused"`）；不卡死，可留在院落自由探索线索后重谈，或回村图重访（记住上回冲突）。
+  - **勉强应承**：按基础条款签约，烟火保持 `35`。
+  - **推心置腹（额外烟火 `+6`）**：结合院落 4 处线索体谅学费、林权与带头顾虑，并在老樟树下请王康云亲自向乡亲现身说法，落印完成额外获得 **青山烟火 `+6`（`35 → 41`）**。
+- **资金归属与规则**：
+  - 委托契写明 **林地承包经营权委托** 与 **每年不低于原先竹林经营收益的生态补偿**；手记留记 `王家带头签约，竹林纳入护水管理`，委托契作为任务四善水基金礼堂查账凭据。
+  - **签约前后资金余额 `tokens` 严格不变**（0、8、33 均原样保留）；首笔 33 万元启动资金归任务四。
 
-## 4. 本地验证与演练命令
+## 场景美术与复建
+
+走访发生在 2015 年春。王康云穿袖口洗浅的蓝灰棉夹克和深色长裤，村民代表穿褐色长袖衬衫。驻村员的橄榄灰外套外斜挎帆布记录包，信托见证人穿浅灰青衬衫、直筒裤和平底鞋。院里保留木格窗、搪瓷杯、竹扫帚、进户电线和日常仍在使用的水缸，堂屋挂历可读出 2015 年 3 月。报道中的签约批次及游戏艺术处理见 [素材说明](../../CREDITS.md#竹坡第一印)。
+
+人物的 48 根变形骨骼同时驱动脸部网格、衣服、四肢和手指。每人导出 16 段动作，Godot 随对话交叉淡入，减少动态模式显示同一动作的定格。漫游默认只留手记和返回按钮，打开手记可查看线索或回到院口、树坪。点击地面通过院门和石桥寻路。
+
+从仓库根目录使用 Blender 5.2 和 Pillow 重建素材。将官方 CC0 素材包中的 clothes、eyebrows、eyes、hair、skins 目录解压到同一素材目录，另放入 hm08 的 base.obj、MPFB 的 weights.default.json 和 macrodetails 下 asian-{male,female}-{young,old}.target.gz。项目内的 [人物表](../../tools/qingshan/fund_charter/wardrobe.py) 列出了实际使用的资源。
 
 ```sh
-# 1. 无窗口导入素材
+python3 tools/qingshan/fund_charter/wall_calendar.py
+python3 tools/qingshan/fund_charter/textiles.py "$ASSET_DIR"
+blender -b --python-exit-code 1 -P tools/qingshan/fund_charter/people.py -- "$ASSET_DIR"
+blender -b --python-exit-code 1 -P tools/qingshan/fund_charter/courtyard.py
+blender -b --python-exit-code 1 -P tools/qingshan/fund_charter/portrait.py -- /tmp/wang.png
+python3 tools/qingshan/fund_charter/portrait.py /tmp/wang.png
 godot --headless --path game --editor --import
-
-# 2. 契约、任务三全链路、全景图与转场测试
-godot --headless --path game --script res://tests/task_link_test.gd
-godot --headless --path game --script res://tests/fund_charter_test.gd
-godot --headless --path game --script res://tests/village_hub_test.gd
-godot --headless --path game --script res://tests/field_arrival_test.gd
-godot --headless --path game --script res://tests/field_records_test.gd
-godot --headless --path game --script res://tests/chapter_map_test.gd
-
-# 3. 预设演练（refused / partial / ready / empathy_ready / funded_ready / done / done_funded）
-godot --path game --script res://tests/task_preview.gd -- fund_charter empathy_ready
 ```
