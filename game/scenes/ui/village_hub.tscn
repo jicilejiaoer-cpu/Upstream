@@ -1,25 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/village_hub.gd" id="hub"]
-[ext_resource type="PackedScene" path="res://assets/field_desk/writing_desk.glb" id="model"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_panorama.tscn" id="map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_menu.tscn" id="menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_arrival.tscn" id="arrival"]
 [ext_resource type="Script" path="res://src/audio/field_desk_audio.gd" id="sound"]
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="theme"]
 
-[ext_resource type="Texture2D" path="res://assets/field_desk/last_frame.webp" id="last_frame"]
-
-[sub_resource type="Environment" id="Room"]
-background_mode = 1
-background_color = Color(0.13, 0.11, 0.09, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.88, 0.92, 1.0, 1)
-ambient_light_energy = 0.26
-reflected_light_source = 1
-tonemap_mode = 0
-
 [node name="VillageHub" type="Control"]
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -27,62 +16,13 @@ mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("hub")
 
-[node name="Room" type="WorldEnvironment" parent="."]
-environment = SubResource("Room")
+[node name="Book" parent="." instance=ExtResource("book")]
 
-[node name="Tabletop" parent="." instance=ExtResource("model")]
-
-[node name="WindowLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-54, -39, 0)
-light_color = Color(0.96, 0.94, 1.0, 1)
-light_energy = 0.24
-shadow_enabled = true
-shadow_opacity = 0.56
-shadow_bias = 0.014
-directional_shadow_mode = 0
-directional_shadow_max_distance = 28.0
-
-[node name="DeskCamera" type="Camera3D" parent="."]
-projection = 1
-size = 8.0
-current = true
-far = 40.0
-near = 0.1
-
-[node name="FocusTargets" type="Control" parent="."]
-mouse_filter = 2
+[node name="Panorama" parent="." instance=ExtResource("map")]
+visible = false
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("sound")
-
-[node name="FilmTail" type="TextureRect" parent="."]
-visible = false
-mouse_filter = 2
-expand_mode = 1
-texture = ExtResource("last_frame")
-
-[node name="Opening" type="Control" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 0
-
-[node name="Film" type="VideoStreamPlayer" parent="Opening"]
-layout_mode = 0
-mouse_filter = 2
-expand = true
-
-[node name="Skip" type="Button" parent="Opening"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -135.0
-offset_top = 18.0
-offset_right = -20.0
-offset_bottom = 56.0
-theme_type_variation = &"MapAction"
-mouse_default_cursor_shape = 2
 
 [node name="FieldMenu" parent="." instance=ExtResource("menu")]
 

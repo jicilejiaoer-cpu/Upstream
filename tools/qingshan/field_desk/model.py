@@ -253,7 +253,3 @@ if args.film:
     scene.render.resolution_percentage=90
     scene.cycles.samples=6
     scene.render.filepath=str(WORK/"frames/frame_");bpy.ops.render.render(animation=True)
-    last_frame = bpy.data.images.load(str(WORK/"frames/frame_0052.jpg"))
-    last_frame.filepath_raw = str(DEST/"last_frame.webp")
-    last_frame.file_format = "WEBP"
-    last_frame.save()

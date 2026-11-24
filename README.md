@@ -2,11 +2,11 @@
 
 Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模拟与叙事探索游戏。
 
-**试玩第一幕「老青山村」**。按 F5，从一本青山村走访手记来到 2014 年冬末的旧木桌。桌上的走访图沿用原水墨导览图的山形、道路和水库，七张纸签用旧名和建筑速写标出旧址。点空白图面可以近看，点纸签就从相应地点进村。第一次点封面上的「走进青山村」，从东坞旧礼堂出发。[观看从桌边进村的预览](game/screenshots/field_desk_walk.mp4) · [桌面实机](game/screenshots/village_hub.png) · [入村过渡](game/screenshots/field_arrival.png) · [第一幕实机](game/screenshots/old_qingshan.png)
+**试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。点击封面，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
 
-进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。返回桌边，走过的地点会盖上「已访」印记。「继续走访」恢复上次的地点和步行位置。第一幕入口只记录走访，主线任务和圆桌进度独立保存。
+进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。「返回主地图」会回到展开的地图，已走过的地点有「已访」印记。「继续走访」可恢复上次的地点和步行位置。本入口只记录游览，主线任务和圆桌进度独立保存。[第一幕实机](game/screenshots/old_qingshan.png)
 
-点「翻阅村志」可去「地标今昔」素材总览，旋转每座旧址并对照现代三维场景及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。桌边的「设置」可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
+地图下方的村志可翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
 
 ### 原有模拟玩法
 
@@ -31,8 +31,8 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
    ```
 
 3. 在 Godot 项目管理器点击“导入”，选择 `game/project.godot`。等待首次资源导入完成。
-4. 按 **F5** 打开主地图，点「走进青山村」。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
-5. 点「返回主地图」，再「翻阅村志」打开「地标今昔」或「故事回看」。
+4. 按 **F5**，点击《上游》封面翻到全景地图，再点「走进青山村」或地点签。拖动环顾、滚轮缩放，点「落地步行」可沿旧村道路自由行走，**Shift** 快走。在地面视角，触屏左侧滑动行走、右侧滑动环顾。
+5. 点「返回主地图」，点「村志」打开「地标今昔」或「故事回看」。
 
 项目依赖为 Godot 自带的渲染、UI、GLB 导入和音频功能。村落模型、贴图及文案随仓库提交，首次启动无需安装第三方插件。引擎下载及对应版本归档见 [Godot 官方网站](https://godotengine.org/download/archive/4.7.2-stable/)。
 
@@ -203,16 +203,14 @@ mkdir -p build
 godot --headless --path game --export-pack Web ../build/upstream.pck
 ```
 
-## 重制走访桌面
+## 重制走访手记与折图
 
-走访桌面在 Blender 建模，Godot 载入同一份 GLB，并为纸签、照片、地图和封面标签创建三维拾取区域。开场的 52 帧镜头使用同一场景离线渲染。片尾机位与桌边视角对齐。有图形桌面的机器可从仓库根目录重新制作，先指定中西文衬线字体文件，再依次执行下列命令。
+走访手记从 Blender GLB 导入封面、书芯、纸页与旧木桌，在 Godot 里绕书脊翻开。折页和全景图使用同一版水墨印刷图，全景图中保留三维地点签。重制美术素材时，在仓库根目录指定中西文衬线字体并执行下列命令。
 
 ```sh
 godot --path game --script "$PWD/tools/qingshan/field_desk/survey.gd" -- "$PWD/build/field_desk"
 uv run --with pillow --with numpy --with scipy python tools/qingshan/field_desk/printwork.py "$CJK_SERIF_FONT" "$ROMAN_SERIF_FONT"
-blender --background --python tools/qingshan/field_desk/model.py -- --film
-blender --background build/field_desk/writing_desk.blend --python tools/qingshan/field_desk/wood_light.py
-ffmpeg -framerate 24 -i build/field_desk/frames/frame_%04d.jpg -frames:v 52 -c:v libtheora -q:v 7 -pix_fmt yuv420p -an -y game/assets/field_desk/desk_open.ogv
+blender --background --python tools/qingshan/field_desk/model.py
 ```
 
 ## 青山村交互导览

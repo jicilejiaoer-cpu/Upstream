@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/field_book.gd" id="Book"]
+[ext_resource type="PackedScene" path="res://assets/field_desk/writing_desk.glb" id="Desk"]
+
+[sub_resource type="Environment" id="Room"]
+background_mode = 1
+background_color = Color(0.16, 0.12, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.88, 0.91, 0.96, 1)
+ambient_light_energy = 0.36
+reflected_light_source = 1
+tonemap_mode = 0
+
+[node name="FieldBook" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 2
+script = ExtResource("Book")
+
+[node name="Frame" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+
+[node name="Stage" type="SubViewport" parent="Frame"]
+unique_name_in_owner = true
+size = Vector2i(1280, 800)
+handle_input_locally = false
+own_world_3d = true
+render_target_update_mode = 2
+msaa_3d = 1
+
+[node name="Room" type="WorldEnvironment" parent="Frame/Stage"]
+environment = SubResource("Room")
+
+[node name="Desk" parent="Frame/Stage" instance=ExtResource("Desk")]
+unique_name_in_owner = true
+
+[node name="Window" type="DirectionalLight3D" parent="Frame/Stage"]
+rotation_degrees = Vector3(-48, -34, 0)
+light_color = Color(0.99, 0.965, 0.93, 1)
+light_energy = 0.54
+shadow_enabled = true
+shadow_opacity = 0.68
+shadow_bias = 0.012
+shadow_normal_bias = 0.12
+directional_shadow_mode = 0
+directional_shadow_max_distance = 28.0
+
+[node name="Camera" type="Camera3D" parent="Frame/Stage"]
+unique_name_in_owner = true
+projection = 1
+near = 0.08
+far = 32.0
+current = true

@@ -1,7 +1,7 @@
 extends Node3D
 
 const OldSurface = preload("res://src/world/qingshan/old_walk_surface.gd")
-const HUB := "res://scenes/ui/village_hub.tscn"
+const VillageHub = preload("res://src/ui/village_hub.gd")
 const EARTH := preload("res://assets/textures/qingshan/footpath.webp")
 
 @onready var rig = $CameraRig
@@ -201,4 +201,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _return_to_hub() -> void:
-	get_tree().change_scene_to_file(HUB)
+	VillageHub.return_to_map(get_tree())

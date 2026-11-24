@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://biyto8yxmjowf"
-path="res://.godot/imported/wood_light.webp-65e45f23f2a541d79a283cc27e5c02f5.ctex"
+uid="uid://jqynr3b4ri1b"
+path="res://.godot/imported/field_survey.webp-f031690c337f2241938cfd6af36f73a9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/field_desk/wood_light.webp"
-dest_files=["res://.godot/imported/wood_light.webp-65e45f23f2a541d79a283cc27e5c02f5.ctex"]
+source_file="res://assets/field_desk/panorama/field_survey.webp"
+dest_files=["res://.godot/imported/field_survey.webp-f031690c337f2241938cfd6af36f73a9.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@ extends Control
 
 signal closed
 
-const HUB := "res://scenes/ui/village_hub.tscn"
+const VillageHub = preload("res://src/ui/village_hub.gd")
 const GALLERY := "res://scenes/ui/asset_gallery.tscn"
 const THEATER := "res://scenes/ui/story_theater.tscn"
 
@@ -23,7 +23,7 @@ static func take_journal_origin(scene_path: String) -> bool:
 
 static func leave_exhibit(tree: SceneTree, scene_path: String, from_journal: bool) -> void:
 	_return_bookmark = scene_path if from_journal else ""
-	tree.change_scene_to_file(HUB)
+	VillageHub.return_to_map(tree)
 
 
 func _ready() -> void:

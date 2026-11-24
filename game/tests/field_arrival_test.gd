@@ -22,9 +22,12 @@ func _run() -> void:
 
 	change_scene_to_file(HUB)
 	await scene_changed
+	current_scene.activate_item("book")
+	await _until(func() -> bool: return current_scene.get_node("Panorama").is_visible_in_tree())
 	var arrival = current_scene.get_node("Arrival")
-	var card := Rect2(676, 157, 492, 303)
-	# Failure leaves the desk and the player's last destination intact and permits retry.
+	var lake: Vector2 = current_scene.screen_point("lake")
+	var card := Rect2(lake - Vector2(30, 18), Vector2(60, 36))
+	# Failure leaves the panorama and last destination intact and permits retry.
 	arrival.travel("unknown", card)
 	_check(arrival.phase == arrival.Phase.ERROR and journal.pending_site.is_empty(), "Unknown destination")
 	arrival.get_node("%Action").pressed.emit()
@@ -34,7 +37,7 @@ func _run() -> void:
 	preferences.reduced_motion = true
 	arrival.travel("lake", card)
 	await _until(func() -> bool: return arrival.phase == arrival.Phase.ERROR)
-	_check(journal.visited.is_empty() and current_scene.scene_file_path == HUB, "Failed load keeps the desk")
+	_check(journal.visited.is_empty() and current_scene.scene_file_path == HUB, "Failed load keeps the panorama")
 	arrival._sites.lake.model = model
 	arrival.get_node("%Action").pressed.emit()
 
@@ -46,7 +49,7 @@ func _run() -> void:
 	await _until(func() -> bool: return Time.get_ticks_msec() - start > 420)
 	if captures:
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://screenshots/field_arrival.png")
+		_check(root.get_texture().get_image().save_png("res://screenshots/field_arrival.png") == OK, "Save the map-to-village transition")
 	await _until(func() -> bool: return arrival.phase == arrival.Phase.LOAD)
 	var photo: TextureRect = arrival.get_node("Print")
 	_check(photo.position.is_zero_approx() and photo.size.is_equal_approx(arrival.size), "Photo covers viewport before loading")
@@ -68,10 +71,11 @@ func _run() -> void:
 		_check(difference < 0.05, "Destination plate must match live camera")
 	print("Animated arrival and reveal: %d ms" % (Time.get_ticks_msec() - start))
 
-	change_scene_to_file(HUB)
+	current_scene.get_node("%Back").pressed.emit()
 	await scene_changed
+	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "The village returns directly to the panorama")
 	arrival = current_scene.get_node("Arrival")
-	arrival.travel("market", card)
+	current_scene.activate_item("market")
 	var key := InputEventKey.new()
 	key.keycode = KEY_ESCAPE
 	key.pressed = true
@@ -82,11 +86,12 @@ func _run() -> void:
 	await _wait_until_gone(arrival.get_instance_id())
 	_check(journal.last_site == "market", "Skip still honors destination")
 
-	change_scene_to_file(HUB)
+	current_scene.get_node("%Back").pressed.emit()
 	await scene_changed
+	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Skipping a trip preserves the return map")
 	arrival = current_scene.get_node("Arrival")
 	preferences.reduced_motion = true
-	arrival.travel("", card)
+	current_scene.activate_item("enter")
 	_check(arrival.phase == arrival.Phase.LOAD, "Reduced motion bypasses the push-in")
 	await _wait_until_gone(arrival.get_instance_id())
 	_check(journal.last_site == "market", "Continue uses the last destination")

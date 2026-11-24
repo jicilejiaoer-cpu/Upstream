@@ -20,5 +20,5 @@ scene.render.resolution_percentage = 100
 scene.cycles.samples = 20
 scene.render.image_settings.file_format = "WEBP"
 scene.render.image_settings.quality = 88
-scene.render.filepath = str(project / "game/assets/field_desk/wood_light.webp")
+scene.render.filepath = str(project / "build/field_desk/wood_light.webp")
 bpy.ops.render.render(write_still=True)

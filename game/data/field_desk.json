@@ -1,12 +1,5 @@
 {
   "enter": "走进青山村",
-  "continue": "继续走访",
   "journal": "翻阅村志",
-  "settings": "设置",
-  "skip": "跳过镜头",
-  "map": "近看走访图",
-  "table": "回到桌边",
-  "map_hint": "近看走访图　＋",
-  "table_hint": "回到桌边　−",
-  "visited": "已访"
+  "settings": "设置"
 }

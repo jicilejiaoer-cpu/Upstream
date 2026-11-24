@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dp75w5koex6l"
-path="res://.godot/imported/last_frame.webp-72d96925702cef4dbb35286c367483bc.ctex"
+uid="uid://dti8aa6jfei3p"
+path="res://.godot/imported/rag_paper.webp-e1dc4ec5ef62216772932839ef61900b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/field_desk/last_frame.webp"
-dest_files=["res://.godot/imported/last_frame.webp-72d96925702cef4dbb35286c367483bc.ctex"]
+source_file="res://assets/field_desk/panorama/rag_paper.webp"
+dest_files=["res://.godot/imported/rag_paper.webp-e1dc4ec5ef62216772932839ef61900b.ctex"]
 
 [params]
 

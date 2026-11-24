@@ -1,8 +1,9 @@
 extends SceneTree
-## Exercise the desk's 3D hit targets and the full round trip without advancing a task.
+## Trace the physical book, panoramic map and seven arrival cameras without starting a task.
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const VILLAGE := "res://scenes/world/old_qingshan.tscn"
+const PANORAMA := "res://scenes/ui/field_panorama.tscn"
 const EXHIBITS := {
 	"%Gallery": "res://scenes/ui/asset_gallery.tscn",
 	"%Theater": "res://scenes/ui/story_theater.tscn",
@@ -12,6 +13,11 @@ var failures: Array[String] = []
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures.append(message)
 
 
 func _click(point: Vector2) -> void:
@@ -26,8 +32,6 @@ func _click(point: Vector2) -> void:
 		click.global_position = point
 		click.pressed = down
 		root.push_input(click, true)
-	# Queue a complete click before Godot drains its 3D pick queue. The desktop
-	# cursor may live outside this test window, especially during parallel checks.
 	await physics_frame
 	await physics_frame
 	await process_frame
@@ -46,80 +50,150 @@ func _arrived(path: String) -> bool:
 	return false
 
 
-func _desk_item(id: String) -> void:
+func _map_visible(expected: bool) -> bool:
+	var map: Control = current_scene.get_node("Panorama")
+	var deadline := Time.get_ticks_msec() + 8000
+	# The map fades in over the turning cover; capture only after the cover exits.
+	var cover := current_scene.get_node("Book") as CanvasItem
+	while Time.get_ticks_msec() < deadline:
+		if map.is_visible_in_tree() == expected and cover.is_visible_in_tree() != expected:
+			await process_frame
+			return true
+		await process_frame
+	failures.append("Panorama visibility must be %s" % expected)
+	return false
+
+
+func _item(id: String) -> void:
 	var at: Vector2 = current_scene.screen_point(id)
 	if not root.get_visible_rect().has_point(at):
-		failures.append("Desk item is off screen: %s" % id)
+		failures.append("Item is off screen: %s" % id)
 		return
 	await _click(at)
 
 
-func _back_to_desk() -> bool:
+func _capture(name: String) -> void:
+	if "--desk-capture" not in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var path := "res://screenshots/%s.png" % name
+	_check(root.get_texture().get_image().save_png(path) == OK, "Save " + name)
+
+
+func _return_to_map() -> bool:
 	var back := get_first_node_in_group("village_hub_return") as Button
 	if not back or not back.is_visible_in_tree():
 		failures.append("Missing return button in %s" % current_scene.scene_file_path)
 		return false
 	await _click(back.get_global_rect().get_center())
-	return await _arrived(HUB)
+	if not await _arrived(HUB):
+		return false
+	return await _map_visible(true)
 
 
-func _journal() -> Control:
-	return current_scene.find_child("FieldMenu", true, false) as Control
-
-
-func _exercise_desk() -> void:
-	var desk = current_scene
-	var original_size: float = desk.camera.size
-	await _desk_item("map")
-	await process_frame
-	if desk.camera.size >= original_size:
-		failures.append("Clicking the folded sheet must bring the camera closer")
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/old_sites.json"))
-	for site: Dictionary in catalog.sites:
-		var point: Vector2 = desk.screen_point(site.id)
-		if not root.get_visible_rect().has_point(point) or desk._pick(point) != site.id:
-			failures.append("Cannot pick the physical label for %s in the map view" % site.name)
-	await _desk_item("map")
-	if not is_equal_approx(original_size, desk.camera.size):
-		failures.append("Clicking the map again must restore the original camera")
-	await _desk_item("settings")
-	var menu := _journal()
-	if not menu or not menu.get_node("%Settings").is_visible_in_tree():
-		failures.append("Clicking the settings object should open preferences")
+func _exercise_routes() -> void:
+	var hub = current_scene
+	var map: Control = hub.get_node("Panorama")
+	_check(map.scene_file_path == PANORAMA, "The opening book leads to the panorama scene")
+	_check(not map.visible, "A new game opens on the closed book")
+	for id in ["enter", "lake", "journal", "settings"]:
+		_check(not root.get_visible_rect().has_point(hub.screen_point(id)), "A closed book has no %s hotspot" % id)
+		hub.activate_item(id)
+	await _click(Vector2(4, 4))
+	_check(current_scene == hub and not hub.get_node("Arrival").busy and not hub.get_node("FieldMenu").visible,
+			"The closed book must not expose village or menu routes")
+	await _capture("field_book")
+	var book = hub.get_node("Book")
+	var cover := book.find_child("FrontCover", true, false) as Node3D
+	if not cover:
+		failures.append("The book must contain the hinged front cover")
 		return
-	await _click(menu.get_node("%Close").get_global_rect().get_center())
-	await _desk_item("lake")
+	var shut: float = cover.rotation.z
+	await _item("book")
+	var moving := false
+	var deadline := Time.get_ticks_msec() + 5000
+	while not map.visible and Time.get_ticks_msec() < deadline:
+		if book.opening_progress > 0.05 and absf(angle_difference(cover.rotation.z, shut)) > 0.05:
+			moving = true
+			break
+		await process_frame
+	_check(moving, "The physical cover turns before revealing the map")
+	if not await _map_visible(true):
+		return
+	_check(map.get_global_rect().is_equal_approx(root.get_visible_rect()), "The panorama fills the game viewport")
+	var map_surface := map.get_node("Screen") as Control
+	var footer := map.get_node("Footer") as Control
+	var draw_area := map_surface.get_global_rect()
+	var footer_bounds := footer.get_global_rect()
+	_check(draw_area.is_equal_approx(map.sheet_rect()), "The visible 3D survey fills its map sheet")
+	var fills_width := is_equal_approx(draw_area.size.x, map.size.x)
+	var reaches_footer := is_equal_approx(draw_area.end.y, footer_bounds.position.y)
+	_check((fills_width or reaches_footer) and draw_area.end.y <= footer_bounds.position.y + 1.0,
+			"The map uses the available screen while leaving its navigation reachable")
+	await _capture("village_hub")
+	root.get_node("EntryPreferences").set_reduced_motion(true)
+	await _item("close")
+	if not await _map_visible(false):
+		return
+	await _item("book")
+	if not await _map_visible(true):
+		return
+
+	await _item("enter")
 	if not await _arrived(VILLAGE):
 		return
 	var rig = current_scene.get_node("CameraRig")
-	if rig.sites[rig.site_index].id != "lake":
-		failures.append("The selected map pin must choose the arrival camera")
-	await _click(current_scene.get_node("%Mode").get_global_rect().get_center())
-	if not await _back_to_desk():
+	_check(rig.sites[rig.site_index].id == "library", "First entry starts at the old Dongwu hall")
+	if not await _return_to_map():
 		return
-	await _desk_item("enter")
+
+	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/old_sites.json"))
+	var visit = root.get_node("OldVisit")
+	_check(catalog.sites.size() == 7, "Seven site visits are available")
+	for site: Dictionary in catalog.sites:
+		await _item(site.id)
+		if not await _arrived(VILLAGE):
+			return
+		rig = current_scene.get_node("CameraRig")
+		_check(rig.sites[rig.site_index].id == site.id, "Clicking %s arrives at its camera" % site.name)
+		if site == catalog.sites.back():
+			await _click(current_scene.get_node("%Mode").get_global_rect().get_center())
+			_check(rig.walking, "Switch to walking at the final landmark")
+		if not await _return_to_map():
+			return
+		_check(visit.is_visited(site.id), "Remember the visit to %s" % site.name)
+		var stamp := current_scene.get_node("Panorama").get_node_or_null("Signs/Visit" + String(site.id).to_pascal_case()) as Label
+		_check(stamp != null and stamp.is_visible_in_tree() and stamp.text == "已访", "Show the visited stamp for %s" % site.name)
+
+	visit.load_journal()
+	_check(visit.visited.size() == 7, "All seven visits survive a checkpoint reload")
+	await _item("enter")
 	if not await _arrived(VILLAGE):
 		return
 	rig = current_scene.get_node("CameraRig")
-	if rig.sites[rig.site_index].id != "lake" or not rig.walking:
-		failures.append("The entry object must resume the previous landmark and walk")
-	if not await _back_to_desk():
+	_check(rig.sites[rig.site_index].id == catalog.sites.back().id and rig.walking,
+			"The panorama entry restores the last landmark and walking mode")
+	if not await _return_to_map():
 		return
 
-	await _desk_item("journal")
+	await _item("settings")
+	var menu = current_scene.get_node("FieldMenu")
+	_check(menu.get_node("%Settings").is_visible_in_tree(), "The map opens preferences")
+	await _click(menu.get_node("%Close").get_global_rect().get_center())
+	await _item("journal")
 	for entry: String in EXHIBITS:
-		menu = _journal()
-		if not menu or not menu.get_node(entry).is_visible_in_tree():
-			failures.append("The village journal must open to its contents")
+		menu = current_scene.get_node("FieldMenu")
+		if not menu.get_node(entry).is_visible_in_tree():
+			failures.append("The map journal must open to its contents")
 			return
 		await _click(menu.get_node(entry).get_global_rect().get_center())
-		if not await _arrived(EXHIBITS[entry]) or not await _back_to_desk():
+		if not await _arrived(EXHIBITS[entry]) or not await _return_to_map():
 			return
-	menu = _journal()
-	if not menu.get_node("%Journal").is_visible_in_tree():
-		failures.append("Exhibits must return to the village journal")
-	else:
-		await _click(menu.get_node("%Close").get_global_rect().get_center())
+	menu = current_scene.get_node("FieldMenu")
+	_check(menu.get_node("%Journal").is_visible_in_tree(), "Exhibits reopen the journal over the panorama")
+	await _click(menu.get_node("%Close").get_global_rect().get_center())
+	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Closing the journal leaves the panorama visible")
 
 
 func _run() -> void:
@@ -129,7 +203,7 @@ func _run() -> void:
 	root.get_node("OldVisit").save_path = path.path_join("visits.json")
 	var preferences = root.get_node("EntryPreferences")
 	preferences.save_path = path.path_join("prefs.json")
-	preferences.set_reduced_motion(true)
+	preferences.set_reduced_motion(false)
 	store.save_path = path.path_join("campaign.json")
 	store.map_save_path = path.path_join("chapter.json")
 	var phase_before: int = store.phase
@@ -139,19 +213,16 @@ func _run() -> void:
 		if await _arrived("res://scenes/main.tscn") and store.phase != store.Phase.MARKET_DAY:
 			failures.append("The market demo launch argument must enter market day")
 	elif await _arrived(HUB):
-		if "--desk-capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://screenshots/village_hub.png")
-		await _exercise_desk()
-		if store.phase != phase_before or store.sim != sim_before:
-			failures.append("Touring changed simulation progress")
-		if FileAccess.file_exists(store.map_save_path) or FileAccess.file_exists(store.save_path):
-			failures.append("Touring created a simulation checkpoint")
+		await _exercise_routes()
+		_check(store.phase == phase_before and store.sim == sim_before, "Touring preserves simulation progress")
+		_check(not FileAccess.file_exists(store.map_save_path) and not FileAccess.file_exists(store.save_path),
+				"Touring must not create a campaign or task checkpoint")
 	unload_current_scene()
+	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
 	for frame in 6:
-		await process_frame
+		await physics_frame
 	for message in failures:
 		push_error(message)
 	if failures.is_empty():
-		print("PASS: village hub navigation")
+		print("PASS: book, full-screen panorama and seven village routes")
 	quit(0 if failures.is_empty() else 1)

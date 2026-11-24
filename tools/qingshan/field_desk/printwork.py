@@ -146,7 +146,27 @@ def map_print(font, roman):
     data-=fold_band[:,:,None]*np.array([29,32,36])
     grime=np.exp(-np.hypot((W-xx)*.48,(H-yy)*.79)/103)*(.7+noise(W,H,29))
     data-=grime[:,:,None]*np.array([38,48,61])
-    Image.fromarray(np.uint8(data.clip(0,255))).save(OUT/"map.jpg",quality=94,subsampling=0)
+    survey = Image.fromarray(np.uint8(data.clip(0,255)))
+    survey.save(OUT/"map.jpg", quality=94, subsampling=0)
+    # Book leaves and the fullscreen survey share the same print. The small
+    # blank header sample extends the paper beneath the controls and side margins.
+    panorama = GAME/"assets/field_desk/panorama"
+    panorama.mkdir(parents=True, exist_ok=True)
+    with Image.open(OUT/"map.jpg") as printed:
+        printed.save(panorama/"field_survey.webp", quality=94, method=6)
+        fibers = printed.crop((930, 40, 1330, 156))
+        # Remove the original page's broad lighting gradient and mirror the edges
+        # so the small stock sample tiles without bands on tall displays.
+        sample = np.asarray(fibers, dtype="float32")
+        smooth = np.asarray(fibers.filter(ImageFilter.GaussianBlur(16)), dtype="float32")
+        fibers = Image.fromarray(np.uint8(np.clip(sample.mean(axis=(0, 1)) + 0.8 * (sample - smooth), 0, 255)))
+        strip = Image.new("RGB", (fibers.width * 2, fibers.height))
+        strip.paste(fibers)
+        strip.paste(ImageOps.mirror(fibers), (fibers.width, 0))
+        stock = Image.new("RGB", (strip.width, strip.height * 2))
+        stock.paste(strip)
+        stock.paste(ImageOps.flip(strip), (0, strip.height))
+        stock.save(panorama/"rag_paper.webp", quality=86, method=6)
 
 
 def cover_print(font, roman):
@@ -201,12 +221,9 @@ def remaining_prints(font):
     for key,word,color,ink in [
         ("entry",COPY["enter"]+"　→",(123,66,49),(239,224,189)),
         ("journal",COPY["journal"],(62,78,64),(224,208,162)),
-        ("settings","　".join(COPY["settings"]),(62,78,64),(224,208,162)),
-        ("continue",COPY["continue"]+"　→",(123,66,49),(239,224,189))
+        ("settings","　".join(COPY["settings"]),(62,78,64),(224,208,162))
     ]:
-        if key == "continue":
-            texture_seed = rng.bit_generator.state
-        w,h=(880,162) if key in ("entry", "continue") else (440,136)
+        w,h=(880,162) if key == "entry" else (440,136)
         yy,xx=np.indices((h,w),dtype='f')
         edge=np.minimum.reduce([xx,w-1-xx,yy,h-1-yy])
         rub=np.exp(-edge/9)*np.clip(noise(w,h,12)+.45,0,1)
@@ -214,11 +231,8 @@ def remaining_prints(font):
         slip=Image.fromarray(arr.clip(0,255).astype('uint8'))
         draw=ImageDraw.Draw(slip)
         draw.rectangle((7,7,w-8,h-8),outline=tuple(int(a*.72+b*.28) for a,b in zip(color,ink)),width=2)
-        lettering(draw,(w/2,h*.49),word,font,75 if key in ("entry", "continue") else 55,ink)
+        lettering(draw,(w/2,h*.49),word,font,75 if key == "entry" else 55,ink)
         slip.save(OUT/(key+".jpg"),quality=94)
-        if key == "continue":
-            slip.save(GAME/"assets/field_desk/continue.webp", quality=91)
-            rng.bit_generator.state = texture_seed
     board=Image.open(GAME/"assets/textures/qingshan/timber.webp").rotate(90)
     board=ImageOps.grayscale(board.resize((1600,1024)))
     g=np.asarray(board).astype("f")/255

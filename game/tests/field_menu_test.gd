@@ -15,7 +15,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _capture(name: String) -> void:
-	if "--screenshots" not in OS.get_cmdline_user_args():
+	if "--screenshots" not in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
 		return
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -36,14 +36,24 @@ func _run() -> void:
 	var temporary := DirAccess.create_temp("qingshan-notebook-test")
 	settings.save_path = temporary.get_current_dir().path_join("settings.json")
 	root.get_node("OldVisit").save_path = temporary.get_current_dir().path_join("visits.json")
-	settings.set_reduced_motion(false)
+	settings.set_reduced_motion(true)
 	settings.set_subtitles_enabled(true)
 	settings.set_master_volume(1.0)
 	change_scene_to_file(HUB)
 	await scene_changed
-	current_scene.skip_opening()
+	var panorama: Control = current_scene.get_node("Panorama")
 	var menu = current_scene.get_node("FieldMenu")
-	_check(not menu.visible, "The book starts closed")
+	_check(not menu.visible and not panorama.visible, "The first screen contains the closed book")
+	current_scene.activate_item("book")
+	var timeout := Time.get_ticks_msec() + 8000
+	while not panorama.visible and Time.get_ticks_msec() < timeout:
+		await process_frame
+	if not panorama.visible:
+		push_error("Opening the book must reveal the panorama")
+		quit(1)
+		return
+	await process_frame
+	settings.set_reduced_motion(false)
 	var opener := get_first_node_in_group("village_journal_opener") as Button
 	opener.grab_focus()
 	_press_key(KEY_ENTER)
@@ -53,7 +63,7 @@ func _run() -> void:
 	_check(root.gui_get_focus_owner() == menu.get_node("%Theater"), "Tab reaches the second entry")
 	_press_key(KEY_ESCAPE)
 	_check(not menu.visible and root.gui_get_focus_owner() == opener, "Escape restores the opener")
-	current_scene.get_node("FocusTargets/Settings").pressed.emit()
+	current_scene.activate_item("settings")
 	await _capture("settings")
 	menu.get_node("%Volume").value = 42
 	_press_key(KEY_RIGHT)
@@ -92,7 +102,8 @@ func _run() -> void:
 		await process_frame
 		_check(menu.visible and root.gui_get_focus_owner() == menu.get_node(entry), "Return restores the journal and its selected entry")
 		menu.close()
-		_check(root.gui_get_focus_owner() == get_first_node_in_group("village_journal_opener"), "Closing after an exhibit restores the desk book")
+		_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Closing the journal returns to the full map")
+		_check(root.gui_get_focus_owner() == get_first_node_in_group("village_journal_opener"), "Closing after an exhibit restores the map's journal control")
 	change_scene_to_file("res://scenes/ui/story_theater.tscn")
 	await scene_changed
 	_check(current_scene.get_node("%Back").text == "返回主地图", "Direct launches return to the map")
