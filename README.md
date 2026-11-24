@@ -185,6 +185,7 @@ godot --path game --script res://tests/village_exhibits_test.gd -- --screenshots
 ```sh
 mkdir -p build
 godot --headless --path game --export-release macOS ../build/OldQingshan.app
+godot --headless --main-pack "build/OldQingshan.app/Contents/Resources/上游 · Upstream.pck" --script "$PWD/game/tests/village_hub_test.gd"
 open build/OldQingshan.app
 ```
 

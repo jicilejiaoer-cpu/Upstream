@@ -9,6 +9,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="theme"]
 
 [node name="VillageHub" type="Control"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -17,13 +18,37 @@ theme = ExtResource("theme")
 script = ExtResource("hub")
 
 [node name="Book" parent="." instance=ExtResource("book")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="Panorama" parent="." instance=ExtResource("map")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 visible = false
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("sound")
 
 [node name="FieldMenu" parent="." instance=ExtResource("menu")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="Arrival" parent="." instance=ExtResource("arrival")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
