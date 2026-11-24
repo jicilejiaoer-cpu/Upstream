@@ -135,6 +135,97 @@ func _open_task(link: Node, home: String = HUB) -> Node:
 	return current_scene
 
 
+func _finish_approach(scene: Node) -> void:
+	for frame in 1800:
+		if not scene._auto_walk_active:
+			break
+		scene._physics_process(1.0 / 60.0)
+	await _wait_frames(2)
+
+
+func _check_walking(scene: Node) -> void:
+	var actor: Node3D = scene.get_node("%PlayerWalker")
+	var skeleton: Skeleton3D = actor.find_children("*", "Skeleton3D", true, false)[0]
+	var animation := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var left := skeleton.find_bone("Foot.L")
+	var right := skeleton.find_bone("Foot.R")
+	var wrist := skeleton.find_bone("Hand.L")
+	_check(left >= 0 and right >= 0 and wrist >= 0, "Imported stride drives both feet and the opposite arm")
+	if left < 0 or right < 0 or wrist < 0:
+		return
+	var dt := 1.0 / 60.0
+	# Use the normal input path with reduced motion enabled. Advancing the engine
+	# clip explicitly makes the measurements independent of headless frame rate.
+	scene._teleport_player(Vector2(0, -4.0), 0)
+	Input.action_press("walk_forward")
+	var peak_lift := Vector2.ZERO
+	var first_plant := Vector3.ZERO
+	var planted_distance := 0.0
+	var plant_samples := 0
+	var legs: Array[float] = []
+	var hands: Array[float] = []
+	for frame in 121:
+		scene._physics_process(dt)
+		animation.advance(dt)
+		var foot_l := skeleton.global_transform * skeleton.get_bone_global_pose(left).origin
+		var foot_r := skeleton.global_transform * skeleton.get_bone_global_pose(right).origin
+		var hand_l := skeleton.global_transform * skeleton.get_bone_global_pose(wrist).origin
+		if frame < 61:
+			continue
+		peak_lift.x = maxf(peak_lift.x, foot_l.y - foot_r.y)
+		peak_lift.y = maxf(peak_lift.y, foot_r.y - foot_l.y)
+		legs.append(foot_l.z - foot_r.z)
+		hands.append(hand_l.z - scene.player_pos.z)
+		var phase := animation.current_animation_position / animation.current_animation_length
+		if phase >= 0.15 and phase <= 0.32:
+			if plant_samples == 0:
+				first_plant = foot_l
+			planted_distance = maxf(planted_distance, first_plant.distance_to(foot_l))
+			plant_samples += 1
+	_check(scene.player_rig.pose == &"walk" and peak_lift.x > 0.09 and peak_lift.y > 0.09,
+		"With reduced motion on, both feet still lift alternately during real movement")
+	_check(plant_samples >= 6 and planted_distance < 0.055, "The planted ankle stays in place as the walker travels over it")
+	var back := legs.find(legs.max())
+	var ahead := legs.find(legs.min())
+	_check(hands[ahead] > hands[back] + 0.15, "The left wrist swings back when the left leg reaches forward")
+	Input.action_release("walk_forward")
+	for frame in 30:
+		scene._physics_process(dt)
+		animation.advance(dt)
+	var stopped_at: Vector3 = scene.player_pos
+	scene._physics_process(dt)
+	_check(scene.player_rig.pose == &"idle_walker" and scene.player_pos.is_equal_approx(stopped_at),
+		"Releasing movement settles into a stationary idle")
+	# Cross the speed boundary at a known phase; switching lead legs would pop.
+	scene.player_rig.set_ground_speed(1.55)
+	animation.seek(animation.current_animation_length * 0.67, true)
+	scene.player_rig.set_ground_speed(2.95)
+	_check(scene.player_rig.pose == &"jog" and is_equal_approx(animation.current_animation_position / animation.current_animation_length, 0.67),
+		"Shift-speed jogging carries the current stride phase across the blend")
+	# Half deflection on the existing touch stick should produce a shorter
+	# distance over time and a proportionally slower stride.
+	var touch := InputEventScreenTouch.new()
+	touch.index = 2
+	touch.position = Vector2(100, 220)
+	touch.pressed = true
+	root.push_input(touch, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 2
+	drag.position = touch.position + Vector2(26, 0)
+	drag.relative = Vector2(26, 0)
+	root.push_input(drag, true)
+	var touch_start: Vector3 = scene.player_pos
+	for frame in 60:
+		scene._physics_process(dt)
+		animation.advance(dt)
+	var distance: float = scene.player_pos.distance_to(touch_start)
+	_check(distance > 0.65 and distance < 0.85 and scene.player_rig.pose == &"walk"
+		and animation.speed_scale < 0.60, "Half-strength touch walking reduces both pace and cadence")
+	touch.pressed = false
+	root.push_input(touch, true)
+	scene.show_stage(scene.Stage.WANG,true)
+
+
 func _run() -> void:
 	capture_screenshots = "--screenshots" in OS.get_cmdline_user_args()
 	scratch = DirAccess.create_temp("upstream-fund-charter-test")
@@ -186,6 +277,7 @@ func _run() -> void:
 		var animation := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		_check(animation != null and animation.has_animation("walk") and animation.has_animation("refuse_close"), node_name + " has walk and performance clips")
 	_check(not scene.get_node("%ClueStripMargin").is_visible_in_tree(), "Exploration begins with the notebook closed")
+	_check_walking(scene)
 	# With animations enabled a tap must route out through the gate and across the bridge.
 	prefs.reduced_motion = false
 	scene._teleport_player(Vector2(6.0,-8.0),0.0)
@@ -210,6 +302,8 @@ func _run() -> void:
 
 	# 2. Walk up to Wang Kangyun in the open 堂屋 and test the REFUSAL branch.
 	await _mouse_click(scene.screen_point("wang_npc"))
+	_check(scene._auto_walk_active, "Tapping Wang in the world starts an approach with reduced motion enabled")
+	await _finish_approach(scene)
 	_check(scene.focus_mode == scene.FocusMode.WANG_TALK, "Approaching Wang Kangyun enters in-world 堂屋 conversation")
 	await _capture("fund_charter_wang_talk")
 
@@ -243,6 +337,7 @@ func _run() -> void:
 		var pt: Vector2 = scene.screen_point(clue_key)
 		_check(root.get_visible_rect().has_point(pt), "World clue %s is reachable" % clue_key)
 		await _mouse_click(pt)
+		await _finish_approach(scene)
 		if clue_key == "clue_herbicide":
 			await _capture("fund_charter_clue_discovered")
 		await _mouse_click(scene.get_node("%CluePopupClose").get_global_rect().get_center())
@@ -255,6 +350,8 @@ func _run() -> void:
 	await _wait_frames(2)
 	_check(scene.screen_point("wang_npc") != Vector2(-1,-1), "Wang is in sight from the courtyard entrance")
 	await _mouse_click(scene.screen_point("wang_npc"))
+	_check(scene._auto_walk_active, "Tapping Wang in the world starts an approach with reduced motion enabled")
+	await _finish_approach(scene)
 	_check(scene.screen_point("r1_empathy") != Vector2(-1, -1), "Water/herbicide clues unlock Round 1 empathy option")
 	await _mouse_click(scene.screen_point("r1_empathy"))
 	_check(scene.screen_point("r2_tuition") != Vector2(-1, -1) and scene.screen_point("r2_billhook") != Vector2(-1, -1), "Tuition and billhook clues unlock Round 2 empathy options")
@@ -290,6 +387,7 @@ func _run() -> void:
 
 	# Check the village notice board while Chen's accounts are still pending.
 	scene._click_hotspot("chen_board")
+	await _finish_approach(scene)
 	await _wait_frames(2)
 	_check(scene.focus_mode == scene.FocusMode.CLUE and "尚待核准" in scene.get_node("%CluePopupDetail").text, "Village notice board reflects pending Chen confirmation")
 	scene._exit_focus_to_roam()
@@ -319,6 +417,7 @@ func _run() -> void:
 
 	# Approach the crowd under the Old Camphor Tree!
 	await _mouse_click(scene.screen_point("camphor_crowd"))
+	await _finish_approach(scene)
 	_check(scene.focus_mode == scene.FocusMode.CAMPHOR_TALK and scene.camphor_phase == scene.CamphorPhase.CROWD_INQUIRY, "Approaching Camphor crowd triggers public witness inquiry")
 	await _capture("fund_charter_camphor_crowd")
 
@@ -381,6 +480,7 @@ func _run() -> void:
 	_write_fixture(store, cautious_state)
 	scene = await _open_task(link, HUB)
 	scene._click_hotspot("camphor_crowd")
+	await _finish_approach(scene)
 	await _wait_frames(2)
 	_check(scene.screen_point("camphor_invite_wang") == Vector2(-1, -1), "Cautious route does not unlock empathetic Wang speech option")
 	await _mouse_click(scene.screen_point("camphor_worker_read"))
@@ -395,6 +495,7 @@ func _run() -> void:
 	_write_fixture(store, funded_fixture)
 	scene = await _open_task(link, HUB)
 	scene._click_hotspot("camphor_crowd")
+	await _finish_approach(scene)
 	await _wait_frames(2)
 	await _mouse_click(scene.screen_point("camphor_invite_wang"))
 	Engine.time_scale = 4.0

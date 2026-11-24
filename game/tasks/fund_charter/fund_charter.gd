@@ -107,6 +107,11 @@ var player_yaw := 0.0
 var cam_yaw := 0.0
 var cam_pitch := 0.18
 var cam_distance := 5.5
+const WALK_SPEED := 1.55
+const JOG_SPEED := 2.95
+const WALK_ACCELERATION := 7.0
+const WALK_BRAKING := 10.0
+var _velocity := Vector2.ZERO
 var _auto_walk_active := false
 var _walk_path := PackedVector2Array()
 var _pending_hotspot := ""
@@ -420,7 +425,7 @@ func _connect_ui() -> void:
 		chip.name = "ClueChip_" + id
 		chip.theme_type_variation = &"PaperTab"
 		chip.add_theme_font_size_override("font_size", 13)
-		chip.pressed.connect(_click_hotspot.bind("clue_" + id))
+		chip.pressed.connect(_click_hotspot.bind("clue_" + id, true))
 		%ClueChips.add_child(chip)
 		_clue_chips[id] = chip
 
@@ -491,6 +496,7 @@ func _sync_npc_locations(pledged: bool, done: bool) -> void:
 
 
 func _teleport_player(xz: Vector2, yaw: float) -> void:
+	_velocity = Vector2.ZERO
 	_auto_walk_active = false
 	_pending_hotspot = ""
 	if _walk_ring:
@@ -631,12 +637,12 @@ func _step_player(move_xz: Vector2, delta: float) -> bool:
 		next = Vector2(cur.x + move_xz.x, cur.y)
 	elif _walkable(cur.x, cur.y + move_xz.y):
 		next = Vector2(cur.x, cur.y + move_xz.y)
-	var moved := next.distance_squared_to(cur) > 0.000004
+	var moved := not next.is_equal_approx(cur)
 	if moved:
 		player_pos.x = next.x
 		player_pos.z = next.y
 		player_pos.y = lerpf(player_pos.y, _floor_height(next.x, next.y), 1.0 - exp(-20.0 * delta))
-		var target_yaw := atan2(-move_xz.x, -move_xz.y)
+		var target_yaw := atan2(cur.x - next.x, cur.y - next.y)
 		player_yaw = lerp_angle(player_yaw, target_yaw, 1.0 - exp(-14.0 * delta))
 		%PlayerWalker.position = player_pos
 		%PlayerWalker.rotation.y = player_yaw + PI
@@ -665,21 +671,23 @@ func _is_hotspot_available(id: String) -> bool:
 	return true
 
 
-func _click_hotspot(id: String) -> void:
+func _click_hotspot(id: String, from_notebook := false) -> void:
 	if not _hotspots.has(id) or not _is_hotspot_available(id):
 		return
 	%NotebookToggle.button_pressed = false
 	var info: Dictionary = _hotspots[id]
 	var stand: Vector2 = info.stand
 	var cur := Vector2(player_pos.x, player_pos.z)
-	# Same terrace & close enough (or reduced_motion enabled): trigger immediately after stepping in!
-	if EntryPreferences.reduced_motion or cur.distance_to(stand) <= INTERACT_RANGE:
-		if cur.distance_to(stand) > 0.25:
-			var look_pt: Vector3 = info.anchor
-			_teleport_player(stand, atan2(stand.x - look_pt.x, stand.y - look_pt.z))
+	# World interactions approach on foot. The notebook also offers an accessible
+	# shortcut for players who explicitly select a clue with reduced motion on.
+	if from_notebook and EntryPreferences.reduced_motion:
+		var look_pt: Vector3 = info.anchor
+		_teleport_player(stand, atan2(stand.x - look_pt.x, stand.y - look_pt.z))
 		_activate_hotspot(id)
 		return
-	# Walk smoothly across the courtyard / bridge to the hotspot!
+	if cur.distance_to(stand) < 0.18:
+		_activate_hotspot(id)
+		return
 	focus_mode = FocusMode.ROAM
 	%CluePopup.hide()
 	_plan_walk(stand, id)
@@ -687,6 +695,7 @@ func _click_hotspot(id: String) -> void:
 
 
 func _activate_hotspot(id: String) -> void:
+	_velocity = Vector2.ZERO
 	_auto_walk_active = false
 	_pending_hotspot = ""
 	if _walk_ring:
@@ -1123,36 +1132,44 @@ func _physics_process(delta: float) -> void:
 		if wake.length_squared() > 0.01:
 			_exit_focus_to_roam()
 
-	var moving := false
-	if focus_mode == FocusMode.ROAM:
-		var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
-		var manual := (keys + _touch_stick_axis).limit_length()
-		if manual.length_squared() > 0.001:
+	if focus_mode != FocusMode.ROAM:
+		return
+	var start := Vector2(player_pos.x, player_pos.z)
+	var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
+	var manual := (keys + _touch_stick_axis).limit_length()
+	if manual.length_squared() > 0.001:
+		_auto_walk_active = false
+		_pending_hotspot = ""
+		_walk_ring.hide()
+		var speed := JOG_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
+		var target := manual.rotated(-cam_yaw) * speed
+		_velocity = _velocity.move_toward(target, WALK_ACCELERATION * delta)
+		_step_player(_velocity * delta, delta)
+	elif _auto_walk_active:
+		var diff := _walk_path[0] - start
+		# Keep momentum through intermediate waypoints. Brake only at the last one.
+		var speed := WALK_SPEED
+		if _walk_path.size() == 1:
+			speed = minf(speed, sqrt(2.0 * WALK_BRAKING * diff.length()))
+		var approach := move_toward(_velocity.length(), speed, WALK_ACCELERATION * delta)
+		_velocity = diff.normalized() * approach
+		var moved := _step_player(diff.limit_length(approach * delta), delta)
+		if Vector2(player_pos.x, player_pos.z).distance_to(_walk_path[0]) < 0.038:
+			_walk_path.remove_at(0)
+		if _walk_path.is_empty() or (not moved and diff.length() > 0.038):
 			_auto_walk_active = false
-			_pending_hotspot = ""
-			if _walk_ring:
-				_walk_ring.visible = false
-			var world_dir := manual.rotated(-cam_yaw)
-			var speed := 6.6 if Input.is_key_pressed(KEY_SHIFT) else 4.3
-			moving = _step_player(world_dir * speed * delta, delta)
-		elif _auto_walk_active:
-			var cur := Vector2(player_pos.x, player_pos.z)
-			var diff := _walk_path[0] - cur
-			moving = _step_player(diff.limit_length(4.3 * delta), delta)
-			if Vector2(player_pos.x, player_pos.z).distance_to(_walk_path[0]) < 0.10:
-				_walk_path.remove_at(0)
-			if _walk_path.is_empty() or not moving:
-				_auto_walk_active = false
-				_walk_ring.visible = false
-				if _walk_path.is_empty() and not _pending_hotspot.is_empty():
-					var destination := _pending_hotspot
-					_pending_hotspot = ""
-					_activate_hotspot(destination)
+			_walk_ring.hide()
+			_velocity = Vector2.ZERO
+			if _walk_path.is_empty() and not _pending_hotspot.is_empty():
+				_activate_hotspot(_pending_hotspot)
+	else:
+		_velocity = _velocity.move_toward(Vector2.ZERO, WALK_BRAKING * delta)
+		if not _velocity.is_zero_approx():
+			_step_player(_velocity * delta, delta)
 
-	if player_rig:
-		var want_pose := &"walk" if moving else &"idle_walker"
-		if player_rig.pose != want_pose:
-			player_rig.set_pose(want_pose)
+	if focus_mode == FocusMode.ROAM:
+		var displacement := Vector2(player_pos.x, player_pos.z) - start
+		player_rig.set_ground_speed(displacement.length() / delta)
 
 
 func _process(delta: float) -> void:

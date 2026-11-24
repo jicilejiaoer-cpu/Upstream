@@ -18,6 +18,7 @@ from mathutils import Euler, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gait import bake_stride
 from wardrobe import CAST
 
 DATA = Path(sys.argv[sys.argv.index("--") + 1])
@@ -169,7 +170,7 @@ def material(name, path, alpha=False):
     return mat
 
 
-def rig_for(joint):
+def rig_for(joint, bag_height=None):
     sk = bpy.data.armatures.new("VillageSkeleton")
     rig = bpy.data.objects.new("Performer", sk)
     bpy.context.collection.objects.link(rig)
@@ -185,6 +186,13 @@ def rig_for(joint):
 
     bone("Hips", joint("pelvis"), joint("spine-3"))
     bone("Chest", joint("spine-3"), joint("neck"), "Hips")
+    if bag_height is not None:
+        bone(
+            "Satchel",
+            (-0.16, 0.1, bag_height * 0.65),
+            (-0.15, 0.13, bag_height * 0.50),
+            "Chest",
+        )
     bone("Neck", joint("neck"), joint("head"), "Chest")
     bone("Head", joint("head"), joint("head-2"), "Neck")
     for side in ["L", "R"]:
@@ -222,107 +230,103 @@ def rig_for(joint):
     return rig
 
 
-def actions(rig, elder):
+def actions(rig, elder, walker):
     # Key rotations in character space, then express them in each bone's rest axes.
     data = rig.animation_data_create()
-    for pose in POSES:
+    for pose in POSES + (["jog"] if walker else []):
         act = bpy.data.actions.new(pose)
         data.action = act
-        duration = 24 if pose == "walk" else 72
-        for i in range(9):
-            t = i / 8
-            phase = math.sin(t * math.tau)
-            accent = (1 - math.cos(t * math.tau)) * 0.5
-            for bone in rig.pose.bones:
-                name = bone.name
-                part = name.split(".")[0]
-                side = 1 if name.endswith(".L") else -1
-                x = y = z = 0
-                if part == "Chest":
-                    x = (5 if elder else 1) + phase * 1.1
-                if part == "Head":
-                    x = 2 + phase * 1.7
-                    z = phase * 1.5
-                    if pose == "refuse_close":
-                        z += math.sin(t * math.tau * 2) * 13
-                    if pose in (
-                        "think_nod",
-                        "nod_relieved",
-                        "applaud_nod",
-                        "celebrate_bow",
-                    ):
-                        x += accent * 12
-                    if pose in ("point_ledger", "check_charter"):
-                        x += 14
-                    if pose == "lean_skeptical":
-                        y += 5
-                        z += 8
-                if part == "Arm":
-                    y = side * 35
-                    x = -3 + side * phase
-                    if pose == "walk":
-                        x += side * phase * 24
-                    if (
-                        pose
-                        in (
-                            "point_ledger",
-                            "stand_talk",
-                            "explain_hand",
-                            "comfort_gesture",
-                        )
-                        and side < 0
-                    ):
-                        x -= 28 + 24 * accent
-                        y -= side * 7
-                    if pose in ("applaud_nod", "check_charter"):
-                        x -= 24
-                if part == "Forearm":
-                    x = -15
-                    if pose in (
-                        "idle_guarded",
-                        "refuse_close",
-                        "check_charter",
-                        "applaud_nod",
-                    ):
-                        x -= 22
-                    if (
-                        pose in ("point_ledger", "stand_talk", "explain_hand")
-                        and side < 0
-                    ):
-                        x -= 14 + 10 * accent
-                    if pose == "applaud_nod":
-                        z = side * (19 + 8 * math.cos(phase * math.pi))
-                    if pose == "walk":
-                        x -= 7 * (1 + side * phase)
-                if part.startswith("finger"):
-                    digit = int(part[6])
-                    # Rest the fingers against the palm. Open the speaking hand,
-                    # extending the index alone when indicating a line in the ledger.
-                    curl = (10 + digit * 2.4) if digit > 1 else 6
-                    if pose in ("applaud_nod", "stand_talk", "explain_hand"):
-                        curl *= 0.50
-                    if pose == "point_ledger" and side < 0:
-                        curl = 2 if digit == 2 else 26
-                    y = side * curl
-                    z = -side * curl * 0.68
-                if part == "Thigh":
-                    y = side * 5
-                    if pose == "walk":
-                        x = side * phase * 23
-                if part == "Shin" and pose == "walk":
-                    x = max(0, -side * phase) * 34
-                if part == "Foot" and pose == "walk":
-                    x = -max(0, -side * phase) * 18
-                basis = bone.bone.matrix_local.to_quaternion()
-                q = Euler(tuple(math.radians(v) for v in (x, y, z))).to_quaternion()
-                bone.rotation_quaternion = basis.inverted() @ q @ basis
-                bone.keyframe_insert(
-                    "rotation_quaternion", frame=1 + t * duration, group=name
-                )
+        if pose in ("walk", "jog"):
+            bake_stride(rig, jogging=pose == "jog")
+        else:
+            hips = rig.pose.bones["Hips"]
+            hips.location.zero()
+            hips.keyframe_insert("location", frame=1, group=hips.name)
+            duration = 72
+            for i in range(9):
+                t = i / 8
+                phase = math.sin(t * math.tau)
+                accent = (1 - math.cos(t * math.tau)) * 0.5
+                for bone in rig.pose.bones:
+                    name = bone.name
+                    part = name.split(".")[0]
+                    side = 1 if name.endswith(".L") else -1
+                    x = y = z = 0
+                    if part == "Chest":
+                        x = (5 if elder else 1) + phase * 1.1
+                    if part == "Head":
+                        x = 2 + phase * 1.7
+                        z = phase * 1.5
+                        if pose == "refuse_close":
+                            z += math.sin(t * math.tau * 2) * 13
+                        if pose in (
+                            "think_nod",
+                            "nod_relieved",
+                            "applaud_nod",
+                            "celebrate_bow",
+                        ):
+                            x += accent * 12
+                        if pose in ("point_ledger", "check_charter"):
+                            x += 14
+                        if pose == "lean_skeptical":
+                            y += 5
+                            z += 8
+                    if part == "Arm":
+                        y = side * 35
+                        x = (17 if pose == "idle_walker" else -3) + side * phase
+                        if (
+                            pose
+                            in (
+                                "point_ledger",
+                                "stand_talk",
+                                "explain_hand",
+                                "comfort_gesture",
+                            )
+                            and side < 0
+                        ):
+                            x -= 28 + 24 * accent
+                            y -= side * 7
+                        if pose in ("applaud_nod", "check_charter"):
+                            x -= 24
+                    if part == "Forearm":
+                        x = -15
+                        if pose in (
+                            "idle_guarded",
+                            "refuse_close",
+                            "check_charter",
+                            "applaud_nod",
+                        ):
+                            x -= 22
+                        if (
+                            pose in ("point_ledger", "stand_talk", "explain_hand")
+                            and side < 0
+                        ):
+                            x -= 14 + 10 * accent
+                        if pose == "applaud_nod":
+                            z = side * (19 + 8 * math.cos(phase * math.pi))
+                    if part.startswith("finger"):
+                        digit = int(part[6])
+                        # Rest the fingers against the palm. Open the speaking hand,
+                        # extending the index alone when indicating a line in the ledger.
+                        curl = (10 + digit * 2.4) if digit > 1 else 6
+                        if pose in ("applaud_nod", "stand_talk", "explain_hand"):
+                            curl *= 0.50
+                        if pose == "point_ledger" and side < 0:
+                            curl = 2 if digit == 2 else 26
+                        y = side * curl
+                        z = -side * curl * 0.68
+                    if part == "Thigh":
+                        y = side * 5
+                    basis = bone.bone.matrix_local.to_quaternion()
+                    q = Euler(tuple(math.radians(v) for v in (x, y, z))).to_quaternion()
+                    bone.rotation_quaternion = basis.inverted() @ q @ basis
+                    bone.keyframe_insert(
+                        "rotation_quaternion", frame=1 + t * duration, group=name
+                    )
         data.action = None
         track = data.nla_tracks.new()
         track.name = pose
-        track.strips.new(pose, 1, act)
+        track.strips.new(pose, 0 if pose in ("walk", "jog") else 1, act)
         track.mute = True
 
 
@@ -341,11 +345,18 @@ def field_bag(rig, height):
     binding = canvas_material("CanvasBinding", (0.09, 0.081, 0.049), 0.94)
     brass = canvas_material("OldBrass", (0.23, 0.16, 0.07), 0.7)
 
-    def attach(obj, mat):
+    def attach(obj, mat, strap=False):
         obj.parent = rig
         obj.data.materials.append(mat)
-        group = obj.vertex_groups.new(name="Chest")
-        group.add(list(range(len(obj.data.vertices))), 1, "REPLACE")
+        bag = obj.vertex_groups.new(name="Satchel")
+        if strap:
+            chest = obj.vertex_groups.new(name="Chest")
+            for vertex in obj.data.vertices:
+                weight = max(0, min(1, (0.71 - vertex.co.z / height) / 0.17))
+                bag.add([vertex.index], weight, "REPLACE")
+                chest.add([vertex.index], 1 - weight, "REPLACE")
+        else:
+            bag.add(list(range(len(obj.data.vertices))), 1, "REPLACE")
         obj.modifiers.new("Skin", "ARMATURE").object = rig
 
     def pouch(name, center, dims, mat):
@@ -387,7 +398,7 @@ def field_bag(rig, height):
     )
     strap = bpy.data.objects.new("WovenShoulderStrap", mesh)
     bpy.context.collection.objects.link(strap)
-    attach(strap, binding)
+    attach(strap, binding, strap=True)
 
 
 def bake(role):
@@ -421,7 +432,7 @@ def bake(role):
     for bone, values in WEIGHTS.items():
         for index, weight in values:
             w[index][remap(bone)] += weight
-    rig = rig_for(joint)
+    rig = rig_for(joint, height if name == "fieldworker_npc" else None)
     parts = []
     hidden = set()
     for cat, model in [
@@ -454,14 +465,14 @@ def bake(role):
         mod.object = rig
     if name == "fieldworker_npc":
         field_bag(rig, height)
-    actions(rig, age > 0.5)
+    actions(rig, age > 0.5, name == "fieldworker_npc")
     bpy.context.scene.render.fps = 24
     bpy.ops.export_scene.gltf(
         filepath=str(OUT / (name + ".glb")),
         export_format="GLB",
         export_animation_mode="NLA_TRACKS",
         export_force_sampling=True,
-        export_frame_step=3,
+        export_frame_step=1,
         export_yup=True,
         export_image_format="AUTO",
         export_skins=True,
