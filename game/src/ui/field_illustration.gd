@@ -3,7 +3,9 @@ extends Control
 ## receive separate measurements; the seven etched 3D landmarks use this same projection.
 const Walkers = preload("res://src/ui/field_atlas_walkers.gd")
 const Pigment := preload("res://src/ui/field_atlas_pigment.gdshader")
+const HomeInk := preload("res://src/ui/field_home_ink.gdshader")
 const ATLAS := "res://assets/field_atlas/"
+const HOME_INKS := [0, 2, 1, 0, 3, 2, 3]
 const DATA := "res://data/field_atlas.json"
 const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
 const SHEET := Vector2(1586, 992)
@@ -19,15 +21,17 @@ var capital := 0
 var water_mix := 0.0
 var building_mix := 0.0
 var motion: Walkers
-var _paper: TextureRect
 var _valley: TextureRect
 var _pigment: ShaderMaterial
 var _first_repairs := 0.0
 var _later_repairs := 0.0
+var _yards: Node2D
+var _inks: ShaderMaterial
 var _homes: Array[Texture2D] = []
 var _wash: Tween
 var _has_reading := false
-var _stage_text := ""
+var stage_text := ""
+var view_zoom := 1.0
 var _copy: Dictionary
 
 
@@ -36,19 +40,27 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	atlas = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	_copy = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_panorama.json"))
-	# Both plates sit behind this drawing so paper, houses, ink and walkers retain print order.
+	# The terrain lies below the homes, engraved place names and moving figures.
 	var backing := Control.new()
 	backing.name = "PaperAndTerrain"
 	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	backing.show_behind_parent = true
 	add_child(backing)
-	_paper = _backing_print(backing, "paper")
 	_valley = _backing_print(backing, "valley_winter")
 	_pigment = ShaderMaterial.new()
 	_pigment.shader = Pigment
 	_pigment.set_shader_parameter("clear_print", load(ATLAS + "valley_clear.webp"))
 	_valley.material = _pigment
-	for i in 3:
+	_yards = Node2D.new()
+	_yards.name = "Homes"
+	_yards.show_behind_parent = true
+	_inks = ShaderMaterial.new()
+	_inks.shader = HomeInk
+	_inks.set_shader_parameter("building_zones", load(ATLAS + "homes/materials.png"))
+	_yards.material = _inks
+	add_child(_yards)
+	_yards.draw.connect(_draw_homes)
+	for i in 5:
 		_homes.append(load(ATLAS + "homes/%d.webp" % i))
 	motion = Walkers.new()
 	motion.name = "Walkers"
@@ -82,7 +94,9 @@ func set_readings(balance: int, people: int, water: int, invested: int, complete
 	_first_repairs = maxf(smoothstep(0.0, 33.0, capital), completed)
 	building_mix = maxf(smoothstep(33.0, 43.0, capital), completed)
 	_later_repairs = maxf(smoothstep(43.0, 100.0, capital), smoothstep(.5, 1.0, completed))
-	_stage_text = _copy.new_village if building_mix >= .95 else (_copy.clear_water if clarity >= 61 else _copy.first_visit)
+	stage_text = _copy.new_village if building_mix >= .95 else (_copy.clear_water if clarity >= 61 else _copy.first_visit)
+	_inks.set_shader_parameter("warmth", clampf(warmth / 100.0, 0.0, 1.0))
+	_yards.queue_redraw()
 	motion.set_warmth(warmth)
 	if not _has_reading or clarity != previous:
 		if _wash:
@@ -148,7 +162,8 @@ func pin_center(id: String) -> Vector2:
 
 func font_size_for_site() -> int:
 	var s := size.x / SHEET.x
-	return maxi(10, roundi((40.0 if narrow() else 17.0) * s))
+	var original := maxi(10, roundi((40.0 if narrow() else 17.0) * s))
+	return maxi(4, roundi(original / maxf(1.0, view_zoom / 1.65)))
 
 
 func image_box(id: String) -> Rect2:
@@ -156,7 +171,7 @@ func image_box(id: String) -> Rect2:
 	var s := unit_scale()
 	# On a phone the illustrated slips are spaced outward from the same geographic pins.
 	var extra := 1.32 if narrow() else 1.0
-	var limit := Vector2(site.width, 39) * s * extra
+	var limit := Vector2(site.width, 39) * s * extra / maxf(1.0, view_zoom / 2.0)
 	var foot := pin_center(id) - Vector2(0, 3.0 * s.y)
 	return Rect2(foot - Vector2(limit.x * .5, limit.y), limit)
 
@@ -166,23 +181,22 @@ func label_rect(id: String) -> Rect2:
 	var words := site_label(id)
 	var w := PEN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var h := PEN.get_height(font_size)
-	var mid := pin_center(id) + Vector2(0, 9.0 * unit_scale().y)
+	var mid := pin_center(id) + Vector2(0, 9.0 * unit_scale().y / maxf(1.0, view_zoom / 1.65))
 	return Rect2(mid - Vector2(w, h) * .5, Vector2(w, h))
 
 
 func fit() -> void:
 	var plate := plate_rect()
-	_paper.size = size
 	_valley.position = plate.position
 	_valley.size = plate.size
+	_yards.queue_redraw()
 	motion.fit(plate)
 	queue_redraw()
 
 
 func _draw() -> void:
-	if not _paper or size.x <= 0:
+	if not _valley or size.x <= 0:
 		return
-	_draw_homes()
 	var s := unit_scale()
 	for id: String in atlas.sites:
 		var info: Dictionary = atlas.sites[id]
@@ -202,14 +216,13 @@ func _draw() -> void:
 		var bounds := label_rect(id)
 		var font_size := font_size_for_site()
 		var baseline := bounds.position + Vector2(0, PEN.get_ascent(font_size))
-		draw_string_outline(PEN, baseline, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+		# Rasterize lettering at its final screen size while the paper moves beneath it.
+		draw_set_transform(baseline, 0, Vector2.ONE / view_zoom)
+		var screen_font := roundi(font_size * view_zoom)
+		draw_string_outline(PEN, Vector2.ZERO, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font,
 			maxi(1, roundi(2.0 * s.x)), Color("e9e1c7"))
-		draw_string(PEN, baseline, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("3c4134"))
-	var stage_size := maxi(13, roundi(31.0 * s.x))
-	var stage := Vector2(1519.0 * s.x, 67.0 * s.y)
-	var tw := PEN.get_string_size(_stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, stage_size).x
-	stage += Vector2(-tw, PEN.get_ascent(stage_size) - PEN.get_height(stage_size) * .5)
-	draw_string(PEN, stage, _stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, stage_size, Color("655e49"))
+		draw_string(PEN, Vector2.ZERO, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font, Color("3c4134"))
+		draw_set_transform(Vector2.ZERO)
 
 
 func _draw_homes() -> void:
@@ -217,44 +230,54 @@ func _draw_homes() -> void:
 	for index: int in atlas.houses.size():
 		var house: Dictionary = atlas.houses[index]
 		var at := world_point(house.point)
-		var kind: int = house.late_kind
-		var progress := building_mix
-		if not house.early:
-			if progress <= .48:
-				continue
-			_home(kind, at, house.late_width, s, smoothstep(.48, 1.0, progress), house.flip)
-			continue
-		# Old walls dry and recover their original roofline before the first modern additions.
+		var palette: int = HOME_INKS[(index * 5 + floori(index / 7.0)) % HOME_INKS.size()]
 		var stagger := (index * 23 % 71) / 71.0
-		var repaired := smoothstep(stagger * .6, stagger * .6 + .4, _first_repairs)
-		var patina := Color("a69b87").lerp(Color.WHITE, repaired)
-		var width: float = house.width * lerpf(.89, 1.0, repaired)
-		var new_width: float = house.late_width
-		if kind == 0:
-			if index % 4 == 0 or _later_repairs == 0.0:
-				_home(0, at, width, s, 1.0, house.flip, patina)
-				continue
-			# After the proof's third stage, occupied old courtyards continue to be repaired.
-			kind = 2 if index % 3 == 0 else 1
-			new_width += 2.0 if kind == 2 else 0.0
-			progress = _later_repairs
-		progress = smoothstep(stagger * .62, stagger * .62 + .38, progress)
-		if progress <= .001:
-			_home(0, at, width, s, 1.0, house.flip, patina)
-		elif progress >= .999:
-			_home(kind, at, new_width, s, 1.0, house.flip)
-		else:
-			# Two-storey replacements pass through an on-site repair before the final roof.
-			var lower := 1 if kind == 2 and progress >= .5 else 0
-			var upper := 1 if kind == 2 and progress < .5 else kind
-			var blend := progress * 2.0 - lower if kind == 2 else progress
-			_home(lower, at, width, s, 1.0 - blend, house.flip, patina)
-			_home(upper, at, new_width, s, blend, house.flip)
+		# Keep historic yards and ordinary repaired homes among current self-builds.
+		var modern := 0.0
+		if index % 7 in [1, 2, 4, 5]:
+			modern = smoothstep(stagger * .48, stagger * .48 + .52, _later_repairs)
+		if modern < .999:
+			_draw_early_home(house, index, at, s, palette, stagger, 1.0 - modern)
+		if modern > .001:
+			var kind := 3 if index % 7 in [1, 4] else 4
+			_home(kind, at, house.late_width + (6.5 if kind == 3 else 5.0), s, modern, house.flip, palette)
 
 
-func _home(kind: int, at: Vector2, width: float, s: Vector2, alpha: float, flip: bool, patina: Color = Color.WHITE) -> void:
+func _draw_early_home(house: Dictionary, index: int, at: Vector2, s: Vector2, palette: int, stagger: float, alpha: float) -> void:
+	var kind: int = house.late_kind
+	var progress := building_mix
+	if not house.early:
+		if progress > .48:
+			_home(kind, at, house.late_width, s, alpha * smoothstep(.48, 1.0, progress), house.flip, palette)
+		return
+	var repaired := smoothstep(stagger * .6, stagger * .6 + .4, _first_repairs)
+	var width: float = house.width * lerpf(.89, 1.0, repaired)
+	var new_width: float = house.late_width
+	if kind == 0:
+		if index % 4 == 0 or _later_repairs == 0.0:
+			_home(0, at, width, s, alpha, house.flip, palette, repaired)
+			return
+		kind = 2 if index % 3 == 0 else 1
+		new_width += 2.0 if kind == 2 else 0.0
+		progress = _later_repairs
+	progress = smoothstep(stagger * .62, stagger * .62 + .38, progress)
+	if progress <= .001:
+		_home(0, at, width, s, alpha, house.flip, palette, repaired)
+	elif progress >= .999:
+		_home(kind, at, new_width, s, alpha, house.flip, palette)
+	else:
+		var lower := 1 if kind == 2 and progress >= .5 else 0
+		var upper := 1 if kind == 2 and progress < .5 else kind
+		var blend := progress * 2.0 - lower if kind == 2 else progress
+		_home(lower, at, width, s, alpha * (1.0 - blend), house.flip, palette, repaired)
+		_home(upper, at, new_width, s, alpha * blend, house.flip, palette)
+
+
+func _home(kind: int, at: Vector2, width: float, s: Vector2, alpha: float, flip: bool, palette: int, repaired: float = 1.0) -> void:
 	var tex := _homes[kind]
-	var dimensions := tex.get_size() * minf(width / tex.get_width(), 19.0 / tex.get_height()) * s
-	draw_set_transform(at, 0, Vector2(-1 if flip else 1, 1))
-	draw_texture_rect(tex, Rect2(Vector2(-dimensions.x * .5, -dimensions.y), dimensions), false, Color(patina, alpha * .85))
-	draw_set_transform(Vector2.ZERO)
+	var height_limit := 25.0 if kind >= 3 else 19.0
+	var dimensions := tex.get_size() * minf(width / tex.get_width(), height_limit / tex.get_height()) * s
+	var parcel := Color(palette / 3.0, kind / 4.0, repaired, alpha * .92)
+	_yards.draw_set_transform(at, 0, Vector2(-1 if flip else 1, 1))
+	_yards.draw_texture_rect(tex, Rect2(Vector2(-dimensions.x * .5, -dimensions.y), dimensions), false, parcel)
+	_yards.draw_set_transform(Vector2.ZERO)

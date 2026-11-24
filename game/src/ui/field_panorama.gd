@@ -8,12 +8,15 @@ const Rules = preload("res://src/sim/chapter_map.gd")
 const LandmarkInk := preload("res://src/ui/field_atlas_landmark.gdshader")
 const Atlas = preload("res://src/ui/field_illustration.gd")
 const PAPER_HEIGHT := 6.13
+const Navigation := preload("res://src/ui/field_map_navigation.gd")
 
-@onready var _illustration: Atlas = $FieldIllustration
-@onready var _screen: SubViewportContainer = $Screen
-@onready var _viewport: SubViewport = $Screen/Viewport
-@onready var _camera: Camera3D = $Screen/Viewport/Stage/Camera
-@onready var _survey: Node3D = $Screen/Viewport/Stage/Survey
+@onready var _chart: Navigation = $ChartClip
+@onready var _ink: Control = $ChartClip/MapInk
+@onready var _illustration: Atlas = %FieldIllustration
+@onready var _screen: SubViewportContainer = $ChartClip/Screen
+@onready var _viewport: SubViewport = $ChartClip/Screen/Viewport
+@onready var _camera: Camera3D = $ChartClip/Screen/Viewport/Stage/Camera
+@onready var _survey: Node3D = $ChartClip/Screen/Viewport/Stage/Survey
 var _sites: Dictionary = {}
 var _tickets: Dictionary[String, MeshInstance3D] = {}
 var _colliders: Dictionary[String, CollisionShape3D] = {}
@@ -25,9 +28,9 @@ var _copy: Dictionary
 var _shown_tokens := -1
 var _token_change := 0
 var _hover := ""
-var _pressed := ""
-var _touch := -1
-var _down := Vector2.ZERO
+var _previewing := false
+var map_zoom: float:
+	get: return _chart.zoom
 var _blank := StyleBoxEmpty.new()
 var _underline := StyleBoxFlat.new()
 
@@ -35,6 +38,13 @@ var _underline := StyleBoxFlat.new()
 func _ready() -> void:
 	_copy = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_panorama.json"))
 	_sites = _illustration.atlas.sites
+	$Sheet.draw.connect(_draw_map_scale)
+	$ZoomBar.setup(_copy.zoom)
+	$ZoomBar.stepped.connect(_chart.zoom_by)
+	$ZoomBar.reset_requested.connect(_chart.reset)
+	_chart.view_changed.connect(_apply_view)
+	_chart.tapped.connect(_tap_chart)
+	_chart.pointed.connect(func(at: Vector2) -> void: _highlight(_pick(at)))
 	$Footer.build(_copy)
 	_actions = $Footer.actions
 	for id: String in _actions:
@@ -44,7 +54,7 @@ func _ready() -> void:
 	_underline.border_width_bottom = 2
 	_build_survey()
 	resized.connect(_layout)
-	_viewport.size_changed.connect(_place_signs.call_deferred)
+	_viewport.size_changed.connect(_apply_view.call_deferred)
 	visibility_changed.connect(_refresh_visibility)
 	mouse_exited.connect(_highlight.bind(""))
 	_layout()
@@ -90,12 +100,14 @@ func _add_controls(id: String) -> void:
 	for state in ["normal", "hover", "pressed"]:
 		sign.add_theme_stylebox_override(state, _blank)
 	sign.add_theme_stylebox_override("focus", _underline)
-	$Signs.add_child(sign)
+	%Signs.add_child(sign)
 	sign.pressed.connect(_choose.bind(id, sign))
+	sign.focus_entered.connect(_reveal_focused.bind(id))
 	_focus[id] = sign
 
 
 func show_map() -> void:
+	_chart.reset()
 	show()
 	_refresh_visibility()
 	focus_item("enter")
@@ -124,6 +136,7 @@ func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> 
 	var completed := float(built_levels) / possible_levels if possible_levels > 0 else 0.0
 	_illustration.set_readings(snapshot.tokens, snapshot.warmth, snapshot.clarity, invested, completed)
 	$Footer.present(snapshot, developer_preview)
+	$Sheet/StageCaption.text = _illustration.stage_text
 	for id: String in _tickets:
 		var ink := _tickets[id].material_override as ShaderMaterial
 		ink.set_shader_parameter("restoration", _illustration.building_mix)
@@ -138,6 +151,8 @@ func hud_rect() -> Rect2:
 
 
 func set_sample_active(on: bool) -> void:
+	_previewing = on
+	_chart.cancel_gesture()
 	$Footer.set_sample_active(on)
 	_link_focus()
 
@@ -146,22 +161,20 @@ func show_field_echo(kind: String, brief: String) -> void:
 	var mark: String = {"level": "bamboo", "warmth": "hearth", "clarity": "water", "tokens": "fund"}.get(kind, kind)
 	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
 	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
-	$FieldEcho.accessibility_description = brief
-	$FieldEcho.present(mark, _copy.echo.get(mark, ""))
+	%FieldEcho.accessibility_description = brief
+	%FieldEcho.present(mark, _copy.echo.get(mark, ""))
 
 
 func clear_field_echo() -> void:
-	$FieldEcho.accessibility_description = ""
+	%FieldEcho.accessibility_description = ""
 	$Footer.highlight_record("")
-	$FieldEcho.present("", "")
+	%FieldEcho.present("", "")
 
 
 func _refresh_visibility() -> void:
 	var active := is_visible_in_tree()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
 	if not active:
-		_pressed = ""
-		_touch = -1
 		_highlight("")
 		clear_field_echo()
 		return
@@ -194,7 +207,7 @@ func _add_stamp(id: String) -> void:
 	box.content_margin_left = 3
 	box.content_margin_right = 3
 	stamp.add_theme_stylebox_override("normal", box)
-	$Signs.add_child(stamp)
+	%Signs.add_child(stamp)
 	_stamps[id] = stamp
 
 
@@ -203,20 +216,86 @@ func sheet_rect() -> Rect2:
 	return Rect2(global_position + rect.position, rect.size)
 
 
+func chart_rect() -> Rect2:
+	return _chart.get_global_rect()
+
+
 func _layout() -> void:
 	if not is_node_ready():
 		return
-	var rect := sheet_rect()
-	_screen.position = rect.position - global_position
-	_screen.size = rect.size
-	_illustration.position = _screen.position
-	_illustration.size = rect.size
+	var sheet := SurveyLayout.sheet_rect(size)
+	$Sheet.position = sheet.position
+	$Sheet.size = sheet.size
+	_ink.size = sheet.size
+	_illustration.size = sheet.size
 	_illustration.fit()
-	$Footer.position = Vector2.ZERO
+	var plate := _illustration.plate_rect()
+	_chart.position = sheet.position + plate.position
+	_chart.size = plate.size
+	_screen.size = plate.size
+	var units := _illustration.unit_scale()
+	var caption := $Sheet/StageCaption as Label
+	caption.add_theme_font_size_override("font_size", maxi(13, roundi(31.0 * units.x)))
+	caption.size = Vector2(sheet.size.x * .25, 66.0 * units.y)
+	caption.position = Vector2(1519.0 * units.x - caption.size.x, 67.0 * units.y - caption.size.y * .5)
 	$Footer.size = size
-	$Footer.fit(Rect2(_screen.position, rect.size), size)
+	$Footer.fit(sheet, size)
+	$ZoomBar.fit(Rect2(_chart.position, _chart.size), size)
 	_place_signs()
+	_apply_view()
 	_link_focus()
+
+
+func _apply_view() -> void:
+	if not is_node_ready() or _chart.size.y <= 0:
+		return
+	var plate := _illustration.plate_rect()
+	if not is_equal_approx(_illustration.view_zoom, map_zoom):
+		_illustration.view_zoom = map_zoom
+		_illustration.queue_redraw()
+		_place_signs()
+	var center_on_sheet := plate.position + _chart.center * plate.size
+	var origin := _chart.size * .5 - center_on_sheet * map_zoom
+	for layer: Control in [_ink, %Signs, %FieldEcho]:
+		layer.position = origin
+		layer.size = _illustration.size
+		layer.scale = Vector2.ONE * map_zoom
+	# The 3D ink is redrawn at the window's resolution, even at maximum zoom.
+	var units := PAPER_HEIGHT / _illustration.size.y
+	var eye := (center_on_sheet - _illustration.size * .5) * units
+	_camera.position = Vector3(eye.x, 6.0, eye.y)
+	_camera.size = _chart.size.y * units / map_zoom
+	$Sheet.queue_redraw()
+	$ZoomBar.show_zoom(map_zoom)
+	_highlight("")
+
+
+func _draw_map_scale() -> void:
+	if map_zoom <= 1.0:
+		return
+	# The original legend is printed on the paper. At detail scale, use stock from
+	# just below it and a measured rule derived from the survey's horizontal extent.
+	var sheet: TextureRect = $Sheet
+	var units := _illustration.unit_scale()
+	var patch := Rect2(Vector2(1368, 898) * units, Vector2(166, 39) * units)
+	sheet.draw_texture_rect_region(sheet.texture, patch, Rect2(1368, 940, 166, 39))
+	var meters := 100
+	for distance: int in [500, 250, 200]:
+		if distance * map_zoom <= 500.0:
+			meters = distance
+			break
+	var right := Vector2(1526, 931) * units
+	var length := _chart.size.x * map_zoom * meters / float(_illustration.atlas.extent[0])
+	var ink := Color("555844")
+	sheet.draw_line(right - Vector2(length, 0), right, ink, maxf(1.0, 1.5 * units.x), true)
+	for fraction: float in [0.0, .5, 1.0]:
+		var bottom := right - Vector2(length * fraction, 0)
+		sheet.draw_line(bottom - Vector2(0, 7 * units.y), bottom, ink, maxf(1.0, 1.5 * units.x), true)
+	var pen: Font = $Sheet/StageCaption.get_theme_font("font")
+	var px := maxi(11, roundi(18 * units.x))
+	var caption := str(meters) + str(_copy.meters)
+	var width := pen.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	sheet.draw_string(pen, right - Vector2(width, 13 * units.y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
 
 func _place_signs() -> void:
@@ -243,7 +322,7 @@ func _place_signs() -> void:
 		shape.size = Vector3(hit.size.x * units, .055, hit.size.y * units)
 		var middle := (hit.get_center() - center) * units
 		collision.position = Vector3(middle.x, .035, middle.y)
-		_hit_rects[id] = Rect2(_screen.position + hit.position, hit.size)
+		_hit_rects[id] = hit
 		_focus[id].position = _hit_rects[id].position
 		_focus[id].size = hit.size
 		reserved.append(_hit_rects[id])
@@ -251,8 +330,8 @@ func _place_signs() -> void:
 			var stamp := _stamps[id]
 			stamp.add_theme_font_size_override("font_size", maxi(9,roundi(_illustration.font_size_for_site() * .64)))
 			stamp.reset_size()
-			stamp.position = _screen.position + caption.end - Vector2(0, caption.size.y * .53)
-	$FieldEcho.fit(Rect2(_screen.position, _screen.size), reserved)
+			stamp.position = caption.end - Vector2(0, caption.size.y * .53)
+	%FieldEcho.fit(Rect2(Vector2.ZERO, _illustration.size), reserved)
 
 
 func _link_focus() -> void:
@@ -260,6 +339,7 @@ func _link_focus() -> void:
 	for id: String in _sites:
 		order.append(_focus[id])
 	order.append_array([_actions.fund, _actions.hearth, _actions.water])
+	order.append_array($ZoomBar.get_node("Marks").get_children())
 	if _actions.enter.visible:
 		order.append_array([_actions.enter, _actions.archive])
 	for i in order.size():
@@ -273,7 +353,8 @@ func item_rect(id: String) -> Rect2:
 		return _actions[id].get_global_rect() if _actions[id].is_visible_in_tree() else Rect2()
 	if not _hit_rects.has(id):
 		return Rect2()
-	return Rect2(global_position + _hit_rects[id].position, _hit_rects[id].size)
+	var hit: Rect2 = _hit_rects[id]
+	return Rect2(_ink.global_position + hit.position * map_zoom, hit.size * map_zoom).intersection(chart_rect())
 
 
 func screen_point(id: String) -> Vector2:
@@ -281,10 +362,10 @@ func screen_point(id: String) -> Vector2:
 	return bounds.get_center() if bounds.has_area() else Vector2(-1, -1)
 
 
-func _pick(point: Vector2) -> String:
-	var local := point - _screen.position
-	if not Rect2(Vector2.ZERO, _screen.size).has_point(local):
+func _pick(at: Vector2) -> String:
+	if not Rect2(Vector2.ZERO, _chart.size).has_point(at):
 		return ""
+	var local := at * Vector2(_viewport.size) / _chart.size
 	var ray_from := _camera.project_ray_origin(local)
 	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_from + _camera.project_ray_normal(local) * _camera.far)
 	query.collide_with_areas = true
@@ -293,7 +374,16 @@ func _pick(point: Vector2) -> String:
 	return str(hit.collider.get_meta(&"site")) if not hit.is_empty() else ""
 
 
+func _reveal_focused(id: String) -> void:
+	if map_zoom <= 1.0 or not _hit_rects.has(id) or item_rect(id).has_area():
+		return
+	var plate := _illustration.plate_rect()
+	_chart.center_on((_hit_rects[id].get_center() - plate.position) / plate.size)
+
+
 func _highlight(id: String) -> void:
+	var cursor := Control.CURSOR_DRAG if map_zoom > 1.0 else Control.CURSOR_ARROW
+	_chart.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _focus.has(id) and not _previewing else cursor
 	if _hover == id:
 		return
 	if _focus.has(_hover):
@@ -301,37 +391,33 @@ func _highlight(id: String) -> void:
 	_hover = id
 	if _focus.has(id):
 		_focus[id].add_theme_stylebox_override("normal", _underline)
-	mouse_default_cursor_shape = Control.CURSOR_ARROW if id.is_empty() else Control.CURSOR_POINTING_HAND
 
 
 func _choose(id: String, opener: Button) -> void:
+	if _previewing:
+		return
 	opener.grab_focus()
 	chosen.emit(id)
 
 
-func _pointer(point: Vector2, pressed: bool) -> void:
-	var id := _pick(point)
-	if pressed:
-		_pressed = id
-		_down = point
-	elif id != "" and id == _pressed and point.distance_to(_down) < 14.0:
-		_pressed = ""
+func _tap_chart(start: Vector2, at: Vector2) -> void:
+	if _previewing:
+		return
+	var id := _pick(at)
+	if _focus.has(id) and _pick(start) == id:
 		_choose(id, _focus[id])
-	else:
-		_pressed = ""
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		_highlight(_pick(event.position))
-	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
-		_pointer(event.position, event.pressed)
-		accept_event()
-	elif event is InputEventScreenTouch:
-		if event.pressed and _touch == -1:
-			_touch = event.index
-			_pointer(event.position, true)
-		elif not event.pressed and event.index == _touch:
-			_touch = -1
-			_pointer(event.position, false)
-		accept_event()
+func handle_zoom_key(event: InputEvent) -> bool:
+	if not event is InputEventKey or not event.pressed or event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+		return false
+	match event.keycode:
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			_chart.zoom_by(Navigation.STEP)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			_chart.zoom_by(1.0 / Navigation.STEP)
+		KEY_0, KEY_KP_0:
+			_chart.reset()
+		_:
+			return false
+	return true

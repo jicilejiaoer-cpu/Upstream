@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="Pen"]
+
+[ext_resource type="Script" path="res://src/ui/field_map_zoom_bar.gd" id="Rules"]
+
+[sub_resource type="StyleBoxFlat" id="Slip"]
+bg_color = Color(0.91, 0.88, 0.76, 0.94)
+border_width_bottom = 1
+border_color = Color(0.52, 0.46, 0.35, 0.80)
+content_margin_left = 2.0
+content_margin_right = 2.0
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[sub_resource type="StyleBoxFlat" id="Underlined"]
+bg_color = Color(0.67, 0.56, 0.38, 0.11)
+border_width_bottom = 2
+border_color = Color(0.55, 0.34, 0.23, 1)
+
+[sub_resource type="Theme" id="Markings"]
+default_font = ExtResource("Pen")
+default_font_size = 17
+Button/colors/font_color = Color(0.27, 0.28, 0.20, 1)
+Button/colors/font_disabled_color = Color(0.47, 0.45, 0.37, 1)
+Button/colors/font_hover_color = Color(0.46, 0.27, 0.16, 1)
+Button/colors/font_pressed_color = Color(0.46, 0.27, 0.16, 1)
+Button/colors/font_focus_color = Color(0.46, 0.27, 0.16, 1)
+Button/styles/normal = SubResource("Clear")
+Button/styles/disabled = SubResource("Clear")
+Button/styles/hover = SubResource("Underlined")
+Button/styles/pressed = SubResource("Underlined")
+Button/styles/focus = SubResource("Underlined")
+HBoxContainer/constants/separation = 0
+
+[node name="ZoomBar" type="PanelContainer"]
+script = ExtResource("Rules")
+mouse_filter = 0
+theme = SubResource("Markings")
+theme_override_styles/panel = SubResource("Slip")
+
+[node name="Marks" type="HBoxContainer" parent="."]
+mouse_filter = 2
+
+[node name="ZoomOut" type="Button" parent="Marks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 34)
+mouse_default_cursor_shape = 2
+
+[node name="ZoomIn" type="Button" parent="Marks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 34)
+mouse_default_cursor_shape = 2
+
+[node name="ZoomReset" type="Button" parent="Marks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(62, 34)
+mouse_default_cursor_shape = 2

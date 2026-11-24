@@ -181,7 +181,7 @@ func _exercise() -> void:
 	await scene_changed
 	hub = current_scene
 	panel = hub.developer_panel
-	art = hub.panorama.get_node("FieldIllustration")
+	art = hub.panorama.get_node("%FieldIllustration")
 	await _hold(1.1)
 	await _click(hub.screen_point("book"))
 	if not await _wait_for(_fully_open_map, "the open field map"):
@@ -316,7 +316,7 @@ func _returning_chapter() -> void:
 	await scene_changed
 	hub = current_scene
 	panel = hub.developer_panel
-	art = hub.panorama.get_node("FieldIllustration")
+	art = hub.panorama.get_node("%FieldIllustration")
 	await _click(hub.screen_point("index"))
 	if not await _wait_for(_fully_open_map, "the saved chapter's survey"):
 		return

@@ -221,6 +221,9 @@ func _return_to_archive() -> void:
 func _input(event: InputEvent) -> void:
 	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible:
 		return
+	if not records.visible and panorama.handle_zoom_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	var toggle: bool = event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo
 	if developer_panel.visible and (toggle or event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()

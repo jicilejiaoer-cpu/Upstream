@@ -139,7 +139,7 @@ func _exercise_routes() -> void:
 	_check(map.get_global_rect().is_equal_approx(root.get_visible_rect()), "The panorama fills the game viewport")
 	var screen := root.get_visible_rect()
 	var paper: Rect2 = map.sheet_rect()
-	_check(map.get_node("Screen").get_global_rect().is_equal_approx(paper) and paper.is_equal_approx(screen),
+	_check(map.get_node("Sheet").get_global_rect().is_equal_approx(paper) and paper.is_equal_approx(screen),
 			"The printed survey occupies the whole window")
 	var meters: Rect2 = map.hud_rect()
 	_check(meters.has_area() and screen.encloses(meters) and meters.get_center().y < screen.get_center().y,
@@ -176,7 +176,7 @@ func _exercise_routes() -> void:
 		if not await _return_to_map():
 			return
 		_check(visit.is_visited(site.id), "Remember the visit to %s" % site.name)
-		var stamp := current_scene.get_node("Panorama").get_node_or_null("Signs/Visit" + String(site.id).to_pascal_case()) as Label
+		var stamp := current_scene.get_node("Panorama").get_node_or_null("%Signs/Visit" + String(site.id).to_pascal_case()) as Label
 		_check(stamp != null and stamp.is_visible_in_tree() and stamp.text == "已访", "Show the visited stamp for %s" % site.name)
 
 	visit.load_journal()

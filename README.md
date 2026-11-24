@@ -4,7 +4,9 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 **试玩第一幕「老青山村」**。按 F5，桌上放着合拢的《上游》。首次点「打开首页」，书脊转动，内页的折图摊开，2014 年冬末的青山村水墨图铺满游戏窗口。七处旧址都在同一张图上。点「东坞旧礼堂」进入第一幕，或直接点另一处地名从那里出发。[观看翻书入村实机](game/screenshots/field_desk_walk.mp4) · [合上的《上游》](game/screenshots/field_book.png) · [全景走访图](game/screenshots/village_hub.png)
 
-**试调村貌**。在全景地图点「手记目录 → 开发者模式」，或按 **F3**。右下角的三根滑杆分别调节资金、烟火与水质。资金改变原址民居和地标的样式，烟火让更多人沿村路走动，水质改变龙坞库水和汇水山坡的颜色。筹码分两行，靛青每枚记十，赭黄每枚记一。点「还原数值」可重新比较，按 Esc、F3 或点「收起预览」即恢复本册地图。直接启动可用 `godot --path game -- --field-map-dev`。[观看同机位试调与入村](game/screenshots/field_developer_walkthrough.mp4) · [冬末初访](game/screenshots/field_developer_winter.png) · [库水回清](game/screenshots/field_developer_clear_water.png) · [村巷新貌](game/screenshots/field_developer_renewed.png)
+看村落细节时，可滚动鼠标滚轮或用双指捏合，以指向的位置为中心放大到四倍。放大后拖动地图，点右上角「看全村」或按 0 回到原来的全景。也可用图上 ＋、− 或键盘加减键逐级缩放。[放大后的新村实机](game/screenshots/field_map_zoom_future.png) · [同一批民居的烟火 0、50、100 对照](game/screenshots/field_map_house_warmth.jpg)
+
+**试调村貌**。在全景地图点「手记目录 → 开发者模式」，或按 **F3**。右下角的三根滑杆分别调节资金、烟火与水质。资金改变原址民居和地标的样式，烟火让更多人沿村路走动，也让屋瓦、墙面和门窗逐渐显色，水质改变龙坞库水和汇水山坡的颜色。筹码分两行，靛青每枚记十，赭黄每枚记一。点「还原数值」可重新比较，按 Esc、F3 或点「收起预览」即恢复本册地图。直接启动可用 `godot --path game -- --field-map-dev`。[观看同机位试调与入村](game/screenshots/field_developer_walkthrough.mp4) · [冬末初访](game/screenshots/field_developer_winter.png) · [库水回清](game/screenshots/field_developer_clear_water.png) · [村巷新貌](game/screenshots/field_developer_renewed.png)
 
 再次打开游戏，手记右侧多了一张夹着回形针的旧走访单，表头下用手写笔迹填着书签停留的地点和已访旧址数。点纸上的「继续阅读」会接回上次的步行位置与视角。只翻过地图时，书签就停在全景图。想自己选个地点，点书封「打开首页」即可，原有记录仍保留。七处走齐后仍可回村重访。[桌上的走访单](game/screenshots/field_book_return.png) · [观看续读实机](game/screenshots/field_reading.mp4)
 
@@ -183,6 +185,7 @@ godot --headless --path game --script res://tests/old_visit_test.gd
 godot --headless --path game --script res://tests/field_menu_test.gd
 godot --headless --path game --script res://tests/field_records_test.gd
 godot --headless --path game --script res://tests/field_developer_test.gd
+godot --headless --path game --script res://tests/field_map_zoom_test.gd
 godot --headless --path game --script res://tests/field_arrival_test.gd
 godot --headless --path game --script res://tests/old_qingshan_test.gd
 godot --headless --path game --script res://tests/village_exhibits_test.gd
