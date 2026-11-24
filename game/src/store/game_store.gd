@@ -491,12 +491,24 @@ func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
 
-func begin_chapter_map() -> void:
+func _stored_chapter_map() -> Dictionary:
 	var state := ChapterMap.initial_state()
 	if FileAccess.file_exists(map_save_path):
 		var payload: Variant = JSON.parse_string(FileAccess.get_file_as_string(map_save_path))
 		if payload is Dictionary and payload.get("version") == 1 and payload.get("map") is Dictionary:
 			state = ChapterMap.restore(payload["map"])
+	return state
+
+
+## Reading the field ledger must not start the chapter or consume queued events.
+func field_map_snapshot() -> Dictionary:
+	if _map_slot == map_save_path and sim.has("chapterMap"):
+		return chapter_map_snapshot()
+	return _stored_chapter_map()
+
+
+func begin_chapter_map() -> void:
+	var state := _stored_chapter_map()
 	var replaced: bool = _map_slot != map_save_path or sim.get("chapterMap", {}) != state
 	if replaced:
 		_map_feedback.clear()

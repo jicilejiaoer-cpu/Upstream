@@ -1,0 +1,168 @@
+extends Control
+## Brush marks are registered to the original atlas within the 2014 survey's printed border.
+
+const ATLAS_ON_SHEET := Rect2(75.0 / 2230.0, 249.0 / 1620.0, 2080.0 / 2230.0, 1150.0 / 1620.0)
+# Plain-ink plate coordinates from 游戏底图/地标与游线.geojson, also used by
+# field_desk/printwork.py to engrave the market and the reservoir on this sheet.
+const MARKET_ON_PLATE := Vector2(.2649467, .7804205)
+const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
+const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f")}
+
+var _anchors: Dictionary[String, Vector2] = {}
+var _kind := ""
+var _brief := ""
+var _sheet := Rect2()
+var _tickets: Array[Rect2] = []
+var _fade: Tween
+var _reveal := 1.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var atlas: Dictionary = GameStore.content.chapter_map
+	var chapter: Dictionary[String, Vector2] = {}
+	for node: Dictionary in atlas.nodes:
+		if node.id == "bamboo":
+			chapter.bamboo = Vector2(node.anchor[0], node.anchor[1])
+	for pin: Dictionary in atlas.pins:
+		if pin.id == "reservoir_sample":
+			chapter.water = Vector2(pin.anchor[0], pin.anchor[1])
+		elif pin.id == "chen_accounts":
+			chapter.hearth = Vector2(pin.anchor[0], pin.anchor[1])
+	# Chapter anchors include the guide's illustrated side column. Register the
+	# two common landmarks before projecting the uphill bamboo parcel.
+	var scale_on_plate := (RESERVOIR_ON_PLATE - MARKET_ON_PLATE) / (chapter.water - chapter.hearth)
+	for id: String in chapter:
+		var plate := MARKET_ON_PLATE + (chapter[id] - chapter.hearth) * scale_on_plate
+		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
+
+
+func fit(sheet: Rect2, ticket_bounds: Array[Rect2]) -> void:
+	_sheet = sheet
+	_tickets = ticket_bounds
+	queue_redraw()
+
+
+func present(kind: String, brief: String) -> void:
+	if _fade:
+		_fade.kill()
+	_kind = kind
+	_brief = brief
+	_reveal = 1.0
+	visible = _anchors.has(kind)
+	if visible and not EntryPreferences.reduced_motion:
+		_reveal = 0.0
+		_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_fade.tween_method(_set_reveal, 0.0, 1.0, .38)
+	queue_redraw()
+
+
+func _set_reveal(amount: float) -> void:
+	_reveal = amount
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not _anchors.has(_kind) or not _sheet.has_area():
+		return
+	var origin := _sheet.position + _anchors[_kind] * _sheet.size
+	var radius := clampf(minf(_sheet.size.x, _sheet.size.y) * .032, 12.0, 32.0)
+	var at := _ink_position(origin, radius)
+	var ink: Color = TINT[_kind]
+	ink.a = _reveal
+	draw_set_transform(at, 0, Vector2.ONE * radius)
+	match _kind:
+		"bamboo":
+			_bamboo(ink)
+		"water":
+			_water(ink)
+		"hearth":
+			_hearth(ink)
+	draw_set_transform(Vector2.ZERO)
+	if _brief.is_empty():
+		return
+	var font := get_theme_default_font()
+	var px := roundi(clampf(_sheet.size.x * (.027 if size.x < .78 * size.y else .016), 15.0, 36.0))
+	var max_width := _sheet.size.x * .39
+	var text_width := minf(max_width, font.get_string_size(_brief, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var box := _caption_bounds(at, Vector2(text_width + 16.0, font.get_height(px) + 7.0), radius)
+	var end := Vector2(clampf(at.x, box.position.x, box.end.x), clampf(at.y, box.position.y, box.end.y))
+	var direction := at.direction_to(end)
+	var middle := end - direction * minf(12.0, radius * .50)
+	draw_polyline(PackedVector2Array([at + direction * radius * .72, middle, end]), Color(ink, .8 * _reveal), 1.5, true)
+	draw_rect(box, Color(Color("e9dec2"), .95 * _reveal))
+	draw_line(Vector2(box.position.x, box.end.y), box.end, Color(ink, .76 * _reveal), 1.4, true)
+	draw_string(font, box.position + Vector2(8.0, 3.0 + font.get_ascent(px)), _brief,
+		HORIZONTAL_ALIGNMENT_LEFT, text_width + 1.0, px, ink)
+
+
+func _ink_position(origin: Vector2, r: float) -> Vector2:
+	# A bamboo parcel may lie beneath a pinned building. Paint on the adjoining
+	# visible part of the slope, without covering the original printed place name.
+	for direction: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP,
+			Vector2.DOWN, Vector2(-1, -.7), Vector2(1, -.7), Vector2(-1.8, 0), Vector2(1.8, 0)]:
+		var point := origin + direction * r * 2
+		var footprint := Rect2(point - Vector2.ONE * r, Vector2.ONE * r * 2)
+		var clear := true
+		for reserved in _tickets:
+			if reserved.intersects(footprint):
+				clear = false
+				break
+		if clear:
+			return point
+	return origin
+
+
+func _caption_bounds(at: Vector2, extent: Vector2, r: float) -> Rect2:
+	var inner := _sheet.grow(-6)
+	# The titles and their engraved buildings are reserved. Try the open slope first.
+	var choices: Array[Vector2] = [
+		Vector2(-extent.x - r * 1.2, -extent.y - r), Vector2(r * 1.3, -extent.y - r),
+		Vector2(r, r * 1.6), Vector2(-extent.x - r, r * 1.8),
+		Vector2(-extent.x * .55, -extent.y - r * 3.7), Vector2(-extent.x * .4, r * 3.5)]
+	var best := Rect2(at, extent)
+	var least := INF
+	for offset in choices:
+		var p := (at + offset).clamp(inner.position, inner.end - extent)
+		var box := Rect2(p, extent)
+		var overlap := 0.0
+		for reserved in _tickets:
+			overlap += box.intersection(reserved).get_area()
+		if overlap < least:
+			least = overlap
+			best = box
+			if overlap <= 0.0:
+				break
+	return best
+
+
+func _bamboo(ink: Color) -> void:
+	for stem in [-.49, .05, .50]:
+		var root := Vector2(stem * .66, .65)
+		var tip := Vector2(stem * 1.35, -.79 - .22 * cos(stem * 4.0))
+		draw_line(root, tip, ink, .057, true)
+		for n in 3:
+			var joint := root.lerp(tip, .22 + .24 * n)
+			var sign_x := -1.0 if n == 1 else 1.0
+			var leaf := joint + Vector2(.40 * sign_x, -.28)
+			draw_colored_polygon(PackedVector2Array([joint, joint.lerp(leaf, .5) + Vector2(0, -.068), leaf, joint.lerp(leaf, .6)]), ink)
+
+
+func _water(ink: Color) -> void:
+	for row in 3:
+		var wave := PackedVector2Array()
+		for i in 25:
+			var a := lerpf(.18, PI - .16, i / 24.0)
+			wave.append(Vector2(cos(a) * (.50 + row * .28), -.42 + row * .25 + sin(a) * .23))
+		draw_polyline(wave, ink, .06, true)
+
+
+func _hearth(ink: Color) -> void:
+	for i in 3:
+		var smoke := PackedVector2Array()
+		for j in 14:
+			var y := j / 13.0
+			smoke.append(Vector2((i - 1) * .31 + sin(y * 5.1 + i) * .11, .20 - y * (1.18 - .15 * i)))
+		draw_polyline(smoke, Color(ink, ink.a * (.8 - i * .09)), .068, true)
+	draw_polyline(PackedVector2Array([Vector2(-.72,.52),Vector2(-.10,.18),Vector2(.72,.53)]), ink, .093, true)
+	draw_line(Vector2(.29,.36), Vector2(.29,.03), ink, .11, true)

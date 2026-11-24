@@ -4,50 +4,17 @@
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/field_desk/panorama/rag_paper.webp" id="3"]
 
+[ext_resource type="Script" path="res://src/ui/field_map_footer.gd" id="FooterScript"]
+[ext_resource type="Script" path="res://src/ui/field_map_echo.gd" id="EchoScript"]
+
+[ext_resource type="Script" path="res://src/ui/field_illustration.gd" id="IllustrationScript"]
+
 [sub_resource type="Environment" id="PaperRoom"]
 background_mode = 1
 ambient_light_source = 2
 ambient_light_color = Color(1, 0.98, 0.92, 1)
 ambient_light_energy = 0.44
 reflected_light_source = 1
-
-[sub_resource type="StyleBoxFlat" id="Bar"]
-bg_color = Color(0.87, 0.83, 0.715, 0.2)
-border_color = Color(0.43, 0.41, 0.32, 0.50)
-border_width_top = 1
-
-[sub_resource type="StyleBoxFlat" id="Quiet"]
-bg_color = Color(0, 0, 0, 0)
-content_margin_left = 15
-content_margin_right = 15
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="Raised"]
-bg_color = Color(0.29, 0.32, 0.24, 0.085)
-content_margin_left = 15
-content_margin_right = 15
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="Ticket"]
-bg_color = Color(0.43, 0.225, 0.16, 1)
-border_color = Color(0.61, 0.40, 0.26, 1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
-content_margin_left = 18
-content_margin_right = 18
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="TicketHover"]
-bg_color = Color(0.49, 0.27, 0.19, 1)
-content_margin_left = 18
-content_margin_right = 18
-content_margin_top = 8
-content_margin_bottom = 8
 
 [node name="FieldPanorama" type="Control"]
 visible = false
@@ -65,6 +32,10 @@ mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 1
+
+[node name="FieldIllustration" type="Control" parent="."]
+mouse_filter = 2
+script = ExtResource("IllustrationScript")
 
 [node name="Screen" type="SubViewportContainer" parent="."]
 mouse_filter = 2
@@ -97,59 +68,18 @@ far = 10.0
 
 [node name="Survey" type="Node3D" parent="Screen/Viewport/Stage"]
 
+[node name="FieldEcho" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("EchoScript")
+
 [node name="Signs" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Index" type="GridContainer" parent="."]
-visible = false
-columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 3
-
-[node name="Footer" type="Panel" parent="."]
+[node name="Footer" type="Control" parent="."]
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Bar")
-
-[node name="Actions" type="HBoxContainer" parent="Footer"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_constants/separation = 8
-offset_left = 28
-offset_right = -28
-mouse_filter = 2
-
-[node name="Enter" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_type_variation = &"MapAction"
-theme_override_styles/normal = SubResource("Ticket")
-theme_override_styles/hover = SubResource("TicketHover")
-theme_override_styles/pressed = SubResource("TicketHover")
-mouse_default_cursor_shape = 2
-
-[node name="Space" type="Control" parent="Footer/Actions"]
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Journal" type="Button" parent="Footer/Actions" groups=["village_journal_opener"]]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
-
-[node name="Settings" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
-
-[node name="Close" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
+script = ExtResource("FooterScript")

@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/field_developer_panel.gd" id="panel"]
+
+[ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="hand"]
+
+[sub_resource type="Theme" id="PaperText"]
+default_font = ExtResource("hand")
+
+[sub_resource type="StyleBoxFlat" id="Rule"]
+bg_color = Color(0.64, 0.60, 0.48, 0.65)
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="Active"]
+bg_color = Color(0.30, 0.39, 0.35, 0.93)
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+
+[sub_resource type="Gradient" id="KnobInk"]
+offsets = PackedFloat32Array(0, 0.32, 0.39, 0.72, 0.78, 0.89, 0.94, 1)
+colors = PackedColorArray(0.74,0.65,0.45,1, 0.77,0.69,0.49,1, 0.48,0.40,0.28,1, 0.59,0.50,0.35,1, 0.28,0.25,0.19,1, 0.37,0.32,0.23,1, 0.34,0.28,0.20,0.4, 0.34,0.28,0.20,0)
+
+[sub_resource type="GradientTexture2D" id="Knob"]
+gradient = SubResource("KnobInk")
+width = 19
+height = 19
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.99, 0.5)
+
+[sub_resource type="StyleBoxFlat" id="KeyFocus"]
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.54, 0.29, 0.18, 0.93)
+
+[sub_resource type="Theme" id="Sliders"]
+HSlider/icons/grabber = SubResource("Knob")
+HSlider/icons/grabber_highlight = SubResource("Knob")
+HSlider/styles/slider = SubResource("Rule")
+HSlider/styles/grabber_area = SubResource("Active")
+HSlider/styles/grabber_area_highlight = SubResource("Active")
+HSlider/styles/focus = SubResource("KeyFocus")
+
+[node name="FieldDeveloperPanel" type="Control"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+z_index = 39
+script = ExtResource("panel")
+
+[node name="Panel" type="MarginContainer" parent="."]
+mouse_filter = 0
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 9
+theme_override_constants/margin_bottom = 7
+
+[node name="Contents" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme = SubResource("PaperText")
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="Panel/Contents"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Hint" type="Label" parent="Panel/Contents"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.37, 0.36, 0.29, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="FundsRow" type="HBoxContainer" parent="Panel/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Caption" type="Label" parent="Panel/Contents/FundsRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(39, 0)
+theme_override_font_sizes/font_size = 17
+
+[node name="Funds" type="HSlider" parent="Panel/Contents/FundsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+scrollable = false
+theme = SubResource("Sliders")
+step = 1.0
+
+[node name="Value" type="Label" parent="Panel/Contents/FundsRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(38, 0)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+
+[node name="WarmthRow" type="HBoxContainer" parent="Panel/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Caption" type="Label" parent="Panel/Contents/WarmthRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(39, 0)
+theme_override_font_sizes/font_size = 17
+
+[node name="Warmth" type="HSlider" parent="Panel/Contents/WarmthRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+scrollable = false
+theme = SubResource("Sliders")
+step = 1.0
+
+[node name="Value" type="Label" parent="Panel/Contents/WarmthRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(38, 0)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+
+[node name="ClarityRow" type="HBoxContainer" parent="Panel/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Caption" type="Label" parent="Panel/Contents/ClarityRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(39, 0)
+theme_override_font_sizes/font_size = 17
+
+[node name="Clarity" type="HSlider" parent="Panel/Contents/ClarityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+scrollable = false
+theme = SubResource("Sliders")
+step = 1.0
+
+[node name="Value" type="Label" parent="Panel/Contents/ClarityRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(38, 0)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Contents"]
+layout_mode = 2
+alignment = 2
+
+[node name="ResetPreview" type="Button" parent="Panel/Contents/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="ExitDeveloper" type="Button" parent="Panel/Contents/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16

@@ -14,6 +14,8 @@ var _uses_full_window := false
 
 @onready var book = $Book
 @onready var panorama = $Panorama
+@onready var records = $FieldRecords
+@onready var developer_panel = $DeveloperPanel
 @onready var prompt = $RestartPrompt
 @onready var menu = $FieldMenu
 @onready var arrival = $Arrival
@@ -46,11 +48,32 @@ func _ready() -> void:
 	prompt.cancelled.connect(_keep_journal)
 	prompt.confirmed.connect(_restart_journal)
 	panorama.chosen.connect(activate_item)
-	if _returning_from_visit:
+	records.dismissed.connect(_leave_records)
+	records.navigate.connect(activate_item)
+	records.sample_updated.connect(_show_sample_step)
+	developer_panel.changed.connect(_show_developer_preview)
+	developer_panel.dismissed.connect(_leave_developer)
+	GameStore.map_checkpoint_loaded.connect(_refresh_live_map)
+	GameStore.map_feedback_available.connect(_refresh_live_map)
+	menu.closed.connect(_return_to_archive)
+	if not _returning_from_visit and _start_in_developer():
+		_display_map(false, false)
+		activate_item("developer")
+	elif _returning_from_visit or ProjectSettings.get_setting("field_records/start_on_map", false):
 		_returning_from_visit = false
 		_display_map(false)
 	else:
 		_show_cover()
+
+
+func _start_in_developer() -> bool:
+	if "--field-map-dev" in OS.get_cmdline_user_args() or ProjectSettings.get_setting("field_records/start_in_developer", false):
+		return true
+	if OS.has_feature("web"):
+		var browser_window := JavaScriptBridge.get_interface("window")
+		var query := String(browser_window.location.search).trim_prefix("?")
+		return query.split("&").has("mode=developer")
+	return false
 
 
 func _show_cover() -> void:
@@ -66,10 +89,10 @@ func _show_cover() -> void:
 	book.focus_default()
 
 
-func _display_map(from_book: bool) -> void:
+func _display_map(from_book: bool, mark_opened := true) -> void:
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
-	$SaveNotice.visible = not OldVisit.mark_opened()
+	$SaveNotice.visible = mark_opened and not OldVisit.mark_opened()
 	panorama.modulate.a = 1.0
 	panorama.show_map()
 	if from_book and not EntryPreferences.reduced_motion:
@@ -116,7 +139,7 @@ func _restart_journal() -> void:
 
 
 func activate_item(id: String) -> void:
-	if prompt.visible or menu.visible or arrival.busy:
+	if prompt.visible or menu.visible or records.visible or developer_panel.visible or arrival.busy:
 		return
 	if page == Page.COVER:
 		if id == "book":
@@ -131,6 +154,13 @@ func activate_item(id: String) -> void:
 	if page != Page.MAP:
 		return
 	match id:
+		"archive", "fund", "hearth", "water":
+			$Sound.turn_page()
+			records.open_page(id, GameStore.field_map_snapshot())
+		"developer":
+			$Sound.turn_page()
+			panorama.set_sample_active(true)
+			developer_panel.open_for(GameStore.field_map_snapshot())
 		"close":
 			$Sound.turn_page()
 			_show_cover()
@@ -147,6 +177,66 @@ func activate_item(id: String) -> void:
 			if origin.has_area():
 				$Sound.turn_page()
 				arrival.travel(id, origin)
+
+
+func _refresh_live_map() -> void:
+	if page == Page.MAP and not developer_panel.visible and not records.sample_active:
+		panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+
+
+func _show_developer_preview(snapshot: Dictionary) -> void:
+	panorama.set_growth_snapshot(snapshot, true)
+
+
+func _leave_developer() -> void:
+	panorama.set_sample_active(false)
+	panorama.clear_field_echo()
+	panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+	panorama.focus_item("archive")
+
+
+func _leave_records(previous: String) -> void:
+	if previous == "sample":
+		panorama.set_sample_active(false)
+		panorama.clear_field_echo()
+		panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+	panorama.focus_item("archive" if previous == "sample" else previous)
+	$Sound.turn_page()
+
+
+func _show_sample_step(snapshot: Dictionary, kind: String, note: String) -> void:
+	panorama.set_sample_active(true)
+	panorama.set_growth_snapshot(snapshot)
+	if kind.is_empty():
+		panorama.clear_field_echo()
+	else:
+		panorama.show_field_echo(kind, note)
+
+
+func _return_to_archive() -> void:
+	if page == Page.MAP and not arrival.busy:
+		activate_item("archive")
+
+
+func _input(event: InputEvent) -> void:
+	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible:
+		return
+	var toggle: bool = event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo
+	if developer_panel.visible and (toggle or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		developer_panel.close_panel()
+	elif toggle and (not records.visible or records.active_page == "archive"):
+		get_viewport().set_input_as_handled()
+		if records.visible:
+			records.open_developer()
+		else:
+			activate_item("developer")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if page == Page.MAP and not menu.visible and not records.visible and not developer_panel.visible and not arrival.busy and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		activate_item("archive")
 
 
 func screen_point(id: String) -> Vector2:

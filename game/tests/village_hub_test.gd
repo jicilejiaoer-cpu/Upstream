@@ -9,6 +9,7 @@ const EXHIBITS := {
 	"%Theater": "res://scenes/ui/story_theater.tscn",
 }
 var failures: Array[String] = []
+var arrival_id := 0
 
 
 func _initialize() -> void:
@@ -42,6 +43,8 @@ func _arrived(path: String) -> bool:
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == path:
+			if path == VILLAGE and is_instance_id_valid(arrival_id):
+				continue
 			await physics_frame
 			await physics_frame
 			await process_frame
@@ -65,11 +68,23 @@ func _map_visible(expected: bool) -> bool:
 
 
 func _item(id: String) -> void:
+	arrival_id = current_scene.arrival.get_instance_id()
 	var at: Vector2 = current_scene.screen_point(id)
 	if not root.get_visible_rect().has_point(at):
 		failures.append("Item is off screen: %s" % id)
 		return
 	await _click(at)
+
+
+func _contents_button(name: String) -> void:
+	var records: Control = current_scene.get_node("FieldRecords")
+	if not records.is_visible_in_tree():
+		await _item("archive")
+	var button := records.get_node(name) as Button
+	if button.is_visible_in_tree():
+		await _click(button.get_global_rect().get_center())
+	else:
+		failures.append("Missing contents action: " + name)
 
 
 func _capture(name: String) -> void:
@@ -97,11 +112,11 @@ func _exercise_routes() -> void:
 	var map: Control = hub.get_node("Panorama")
 	_check(map.scene_file_path == PANORAMA, "The opening book leads to the panorama scene")
 	_check(not map.visible, "A new game opens on the closed book")
-	for id in ["enter", "lake", "journal", "settings"]:
+	for id in ["enter", "lake", "fund", "hearth", "water", "archive"]:
 		_check(not root.get_visible_rect().has_point(hub.screen_point(id)), "A closed book has no %s hotspot" % id)
 		hub.activate_item(id)
 	await _click(Vector2(4, 4))
-	_check(current_scene == hub and not hub.get_node("Arrival").busy and not hub.get_node("FieldMenu").visible,
+	_check(current_scene == hub and not hub.get_node("Arrival").busy and not hub.get_node("FieldMenu").visible and not hub.get_node("FieldRecords").visible,
 			"The closed book must not expose village or menu routes")
 	await _capture("field_book")
 	var book = hub.get_node("Book")
@@ -122,18 +137,16 @@ func _exercise_routes() -> void:
 	if not await _map_visible(true):
 		return
 	_check(map.get_global_rect().is_equal_approx(root.get_visible_rect()), "The panorama fills the game viewport")
-	var map_surface := map.get_node("Screen") as Control
-	var footer := map.get_node("Footer") as Control
-	var draw_area := map_surface.get_global_rect()
-	var footer_bounds := footer.get_global_rect()
-	_check(draw_area.is_equal_approx(map.sheet_rect()), "The visible 3D survey fills its map sheet")
-	var fills_width := is_equal_approx(draw_area.size.x, map.size.x)
-	var reaches_footer := is_equal_approx(draw_area.end.y, footer_bounds.position.y)
-	_check((fills_width or reaches_footer) and draw_area.end.y <= footer_bounds.position.y + 1.0,
-			"The map uses the available screen while leaving its navigation reachable")
+	var screen := root.get_visible_rect()
+	var paper: Rect2 = map.sheet_rect()
+	_check(map.get_node("Screen").get_global_rect().is_equal_approx(paper) and paper.is_equal_approx(screen),
+			"The printed survey occupies the whole window")
+	var meters: Rect2 = map.hud_rect()
+	_check(meters.has_area() and screen.encloses(meters) and meters.get_center().y < screen.get_center().y,
+			"The three readings float at the upper edge of the survey")
 	await _capture("village_hub")
 	root.get_node("EntryPreferences").set_reduced_motion(true)
-	await _item("close")
+	await _contents_button("%MenuCover")
 	if not await _map_visible(false):
 		return
 	await _item("book")
@@ -177,11 +190,11 @@ func _exercise_routes() -> void:
 	if not await _return_to_map():
 		return
 
-	await _item("settings")
+	await _contents_button("%MenuSettings")
 	var menu = current_scene.get_node("FieldMenu")
 	_check(menu.get_node("%Settings").is_visible_in_tree(), "The map opens preferences")
 	await _click(menu.get_node("%Close").get_global_rect().get_center())
-	await _item("journal")
+	await _contents_button("%MenuJournal")
 	for entry: String in EXHIBITS:
 		menu = current_scene.get_node("FieldMenu")
 		if not menu.get_node(entry).is_visible_in_tree():
@@ -206,6 +219,7 @@ func _run() -> void:
 	preferences.set_reduced_motion(false)
 	store.save_path = path.path_join("campaign.json")
 	store.map_save_path = path.path_join("chapter.json")
+	store.meta_path = path.path_join("meta.json")
 	var phase_before: int = store.phase
 	var sim_before: Dictionary = store.sim.duplicate(true)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))

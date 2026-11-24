@@ -15,6 +15,10 @@ func _run() -> void:
 	var journal = root.get_node("OldVisit")
 	var preferences = root.get_node("EntryPreferences")
 	var scratch := DirAccess.create_temp("qingshan-arrival-test")
+	var store = root.get_node("GameStore")
+	store.save_path = scratch.get_current_dir().path_join("campaign.json")
+	store.map_save_path = scratch.get_current_dir().path_join("chapter.json")
+	store.meta_path = scratch.get_current_dir().path_join("meta.json")
 	journal.save_path = scratch.get_current_dir().path_join("visits.json")
 	preferences.save_path = scratch.get_current_dir().path_join("preferences.json")
 	preferences.reduced_motion = true

@@ -119,6 +119,13 @@ func _arrive(item: String, destination: String) -> bool:
 	return await _wait_for(func(): return _in_village() and not is_instance_id_valid(photograph), destination)
 
 
+func _close_map() -> void:
+	await _click(current_scene.screen_point("archive"))
+	var records: Control = current_scene.get_node("FieldRecords")
+	if await _wait_for(func(): return records.visible and records.active_page == "archive", "the field map contents"):
+		await _click(records.get_node("%MenuCover").get_global_rect().get_center())
+
+
 func _browse_without_moving_bookmark() -> bool:
 	var slip: Vector2 = current_scene.screen_point("book")
 	var index: Vector2 = current_scene.screen_point("index")
@@ -131,7 +138,7 @@ func _browse_without_moving_bookmark() -> bool:
 	await _click(index)
 	if not await _wait_for(_on_map, "the cover index to reach the map"):
 		return false
-	await _click(current_scene.screen_point("close"))
+	await _close_map()
 	if not await _wait_for(_on_cover, "the map to close without moving the bookmark"):
 		return false
 	return _check(visits.last_site == last and visits.walk_pose == pose and FileAccess.get_file_as_bytes(visits.save_path) == original,
@@ -142,7 +149,7 @@ func _back_to_cover() -> bool:
 	await _click(current_scene.get_node("%Back").get_global_rect().get_center())
 	if not await _wait_for(_on_map, "the map after a village visit"):
 		return false
-	await _click(current_scene.screen_point("close"))
+	await _close_map()
 	return await _wait_for(_on_cover, "the closed cover")
 
 
@@ -343,7 +350,7 @@ func _exercise_progress() -> void:
 	if not await _primary_to_map():
 		return
 	_check(FileAccess.file_exists(visits.save_path) and visits.has_opened and visits.visited.is_empty(), "Opening alone persists progress")
-	await _click(current_scene.screen_point("close"))
+	await _close_map()
 	_bookmark("继续阅读", "青山村走访图")
 	_cold_launch("map")
 	if not await _primary_to_map():

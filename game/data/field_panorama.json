@@ -1,8 +1,14 @@
 {
   "enter": "走进青山村　→",
   "continue": "继续走访　→",
-  "journal": "村志",
-  "settings": "设置",
-  "close": "合上手记",
+  "archive": "手记目录",
+  "unseen": "待访",
+  "fund": "资金",
+  "hearth": "烟火",
+  "water": "水质",
+  "first_visit": "冬末初访",
+  "clear_water": "库水回清",
+  "new_village": "村巷新貌",
+  "echo": {"bamboo": "老陈的竹坡", "water": "龙坞库岸", "hearth": "老陈家"},
   "visited": "已访"
 }
