@@ -7,7 +7,7 @@
 ## 2. 一体化可漫游 3D 场地小世界（`bamboo_courtyard_world.glb`）
 不再是单一静态谈判桌，而是连通三段真实乡村地形的 **1:1 比例第三人称可漫游 3D 小世界**（复用青山村白墙黛瓦、条石挡墙、竹林地面、山涧水体与全景天空材质）：
 1. **北侧高台 · 竹坡王家院落与三开间敞厅老屋**：
-   - 玩家操控驻村工作员（`fieldworker_npc.glb` 行走/待机骨骼动画）使用 `WASD`/方向键、点击地面寻路或拖拽旋转/滚轮缩放视角自由探索院落与敞厅。
+   - 玩家操控驻村工作员（[共享驻村员](../fieldworker.md) 行走/待机骨骼动画）使用 `WASD`/方向键、点击地面寻路或拖拽旋转/滚轮缩放视角自由探索院落与敞厅。
    - 4 处真实生活线索散落在院落各处：
      - **西侧毛竹坡竹棚下**：发黄枯草边的半空除草剂桶（贴手写「今年少打半遍」）与带泥冬笋筐。
      - **老屋西廊柴垛木墩**：缠防滑布条的旧竹山砍刀与补丁背心。
@@ -35,7 +35,7 @@
 
 四名角色的 48 根人体骨骼驱动四肢和手指。驻村员另有一根背包骨骼，小跑时包身和肩带下端随步子轻摆。普通走路身体随支撑脚换重心，脚跟着地后过渡到脚尖蹬地。按住 Shift 切换小跑，键盘、触屏和点击寻路按实际路程调整步频。减少动态模式保留主动行走动作，对话可定格。漫游默认只留手记和返回按钮，打开手记可查看线索或回到院口、树坪。点击地面通过院门和石桥寻路。
 
-从仓库根目录使用 Blender 5.2 和 Pillow 重建素材。将官方 CC0 素材包中的 clothes、eyebrows、eyes、hair、skins 目录解压到同一素材目录，另放入 hm08 的 base.obj、MPFB 的 weights.default.json 和 macrodetails 下 asian-{male,female}-{young,old}.target.gz。项目内的 [人物表](../../tools/qingshan/fund_charter/wardrobe.py) 列出了实际使用的资源。
+驻村员由公共模块提供，主人公的模型、运动和复建入口见[共享角色说明](../fieldworker.md)。以下命令制作三名 NPC 和王家场景。将官方 CC0 素材包中的 clothes、eyebrows、eyes、hair、skins 目录解压到同一素材目录，另放入 hm08 的 base.obj、MPFB 的 weights.default.json 和 macrodetails 下 asian-{male,female}-{young,old}.target.gz。项目内的 [人物表](../../tools/qingshan/fund_charter/wardrobe.py) 列出了实际使用的资源。
 
 ```sh
 python3 tools/qingshan/fund_charter/wall_calendar.py

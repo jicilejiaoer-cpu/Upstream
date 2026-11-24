@@ -19,7 +19,7 @@
 [ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_stamp.wav" id="18_stamp"]
 [ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_release_cancel.wav" id="19_cancel"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wang_kangyun.glb" id="20_wang"]
-[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/fieldworker_npc.glb" id="21_player"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="21_player"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/villager_rep.glb" id="22_villager"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/trust_witness.glb" id="23_witness"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/clue_herbicide_basket.glb" id="24_clue_herbicide"]
@@ -125,6 +125,7 @@ far = 220.0
 unique_name_in_owner = true
 
 [node name="PlayerWalker" parent="." instance=ExtResource("21_player")]
+automatic_input = false
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.615, -3.2)
 

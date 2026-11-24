@@ -137,7 +137,7 @@ func _open_task(link: Node, home: String = HUB) -> Node:
 
 func _finish_approach(scene: Node) -> void:
 	for frame in 1800:
-		if not scene._auto_walk_active:
+		if not scene.player.following_path:
 			break
 		scene._physics_process(1.0 / 60.0)
 	await _wait_frames(2)
@@ -175,14 +175,14 @@ func _check_walking(scene: Node) -> void:
 		peak_lift.x = maxf(peak_lift.x, foot_l.y - foot_r.y)
 		peak_lift.y = maxf(peak_lift.y, foot_r.y - foot_l.y)
 		legs.append(foot_l.z - foot_r.z)
-		hands.append(hand_l.z - scene.player_pos.z)
+		hands.append(hand_l.z - scene.player.global_position.z)
 		var phase := animation.current_animation_position / animation.current_animation_length
 		if phase >= 0.15 and phase <= 0.32:
 			if plant_samples == 0:
 				first_plant = foot_l
 			planted_distance = maxf(planted_distance, first_plant.distance_to(foot_l))
 			plant_samples += 1
-	_check(scene.player_rig.pose == &"walk" and peak_lift.x > 0.09 and peak_lift.y > 0.09,
+	_check(scene.player.pose == &"walk" and peak_lift.x > 0.09 and peak_lift.y > 0.09,
 		"With reduced motion on, both feet still lift alternately during real movement")
 	_check(plant_samples >= 6 and planted_distance < 0.055, "The planted ankle stays in place as the walker travels over it")
 	var back := legs.find(legs.max())
@@ -192,15 +192,15 @@ func _check_walking(scene: Node) -> void:
 	for frame in 30:
 		scene._physics_process(dt)
 		animation.advance(dt)
-	var stopped_at: Vector3 = scene.player_pos
+	var stopped_at: Vector3 = scene.player.global_position
 	scene._physics_process(dt)
-	_check(scene.player_rig.pose == &"idle_walker" and scene.player_pos.is_equal_approx(stopped_at),
+	_check(scene.player.pose == &"idle" and scene.player.global_position.is_equal_approx(stopped_at),
 		"Releasing movement settles into a stationary idle")
 	# Cross the speed boundary at a known phase; switching lead legs would pop.
-	scene.player_rig.set_ground_speed(1.55)
+	scene.player.set_ground_speed(1.55)
 	animation.seek(animation.current_animation_length * 0.67, true)
-	scene.player_rig.set_ground_speed(2.95)
-	_check(scene.player_rig.pose == &"jog" and is_equal_approx(animation.current_animation_position / animation.current_animation_length, 0.67),
+	scene.player.set_ground_speed(2.95)
+	_check(scene.player.pose == &"jog" and is_equal_approx(animation.current_animation_position / animation.current_animation_length, 0.67),
 		"Shift-speed jogging carries the current stride phase across the blend")
 	# Half deflection on the existing touch stick should produce a shorter
 	# distance over time and a proportionally slower stride.
@@ -214,12 +214,12 @@ func _check_walking(scene: Node) -> void:
 	drag.position = touch.position + Vector2(26, 0)
 	drag.relative = Vector2(26, 0)
 	root.push_input(drag, true)
-	var touch_start: Vector3 = scene.player_pos
+	var touch_start: Vector3 = scene.player.global_position
 	for frame in 60:
 		scene._physics_process(dt)
 		animation.advance(dt)
-	var distance: float = scene.player_pos.distance_to(touch_start)
-	_check(distance > 0.65 and distance < 0.85 and scene.player_rig.pose == &"walk"
+	var distance: float = scene.player.global_position.distance_to(touch_start)
+	_check(distance > 0.65 and distance < 0.85 and scene.player.pose == &"walk"
 		and animation.speed_scale < 0.60, "Half-strength touch walking reduces both pace and cadence")
 	touch.pressed = false
 	root.push_input(touch, true)
@@ -275,7 +275,7 @@ func _run() -> void:
 		var skeletons := actor.find_children("*", "Skeleton3D", true, false)
 		_check(skeletons.size() == 1 and skeletons[0].get_bone_count() >= 48, node_name + " has a weighted humanoid skeleton")
 		var animation := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		_check(animation != null and animation.has_animation("walk") and animation.has_animation("refuse_close"), node_name + " has walk and performance clips")
+		_check(animation != null and animation.has_animation("walk") and animation.has_animation("jog" if node_name == "PlayerWalker" else "refuse_close"), node_name + " has walk and performance clips")
 	_check(not scene.get_node("%ClueStripMargin").is_visible_in_tree(), "Exploration begins with the notebook closed")
 	_check_walking(scene)
 	# With animations enabled a tap must route out through the gate and across the bridge.
@@ -284,25 +284,25 @@ func _run() -> void:
 	scene._plan_walk(Vector2(-3.0,13.5))
 	var crossed_bridge := false
 	for step in 1200:
-		if not scene._auto_walk_active:
+		if not scene.player.following_path:
 			break
 		scene._physics_process(1.0/60.0)
-		if absf(scene.player_pos.z-4.2) < 0.2 and absf(scene.player_pos.x) < 1.32:
+		if absf(scene.player.global_position.z-4.2) < 0.2 and absf(scene.player.global_position.x) < 1.32:
 			crossed_bridge = true
-	_check(crossed_bridge and Vector2(scene.player_pos.x,scene.player_pos.z).distance_to(Vector2(-3,13.5))<0.16, "Point navigation from side yard uses the gate and crosses the physical bridge")
+	_check(crossed_bridge and Vector2(scene.player.global_position.x,scene.player.global_position.z).distance_to(Vector2(-3,13.5))<0.16, "Point navigation from side yard uses the gate and crosses the physical bridge")
 	prefs.reduced_motion = true
 	scene.show_stage(scene.Stage.WANG,true)
 
 	# Verify physical 3D walking from courtyard gate north toward 堂屋 and south across the stone creek bridge!
-	var start_z: float = scene.player_pos.z
+	var start_z: float = scene.player.global_position.z
 	for _step in 12:
-		scene._step_player(Vector2(0.0, -0.35), 0.05)
-	_check(scene.player_pos.z < start_z - 3.0, "Player physically walks across Wang's 3D courtyard")
+		scene.player.travel_by(Vector2(0.0, -0.35), 0.05)
+	_check(scene.player.global_position.z < start_z - 3.0, "Player physically walks across Wang's 3D courtyard")
 	await _wait_frames(2)
 
 	# 2. Walk up to Wang Kangyun in the open 堂屋 and test the REFUSAL branch.
 	await _mouse_click(scene.screen_point("wang_npc"))
-	_check(scene._auto_walk_active, "Tapping Wang in the world starts an approach with reduced motion enabled")
+	_check(scene.player.following_path, "Tapping Wang in the world starts an approach with reduced motion enabled")
 	await _finish_approach(scene)
 	_check(scene.focus_mode == scene.FocusMode.WANG_TALK, "Approaching Wang Kangyun enters in-world 堂屋 conversation")
 	await _capture("fund_charter_wang_talk")
@@ -350,7 +350,7 @@ func _run() -> void:
 	await _wait_frames(2)
 	_check(scene.screen_point("wang_npc") != Vector2(-1,-1), "Wang is in sight from the courtyard entrance")
 	await _mouse_click(scene.screen_point("wang_npc"))
-	_check(scene._auto_walk_active, "Tapping Wang in the world starts an approach with reduced motion enabled")
+	_check(scene.player.following_path, "Tapping Wang in the world starts an approach with reduced motion enabled")
 	await _finish_approach(scene)
 	_check(scene.screen_point("r1_empathy") != Vector2(-1, -1), "Water/herbicide clues unlock Round 1 empathy option")
 	await _mouse_click(scene.screen_point("r1_empathy"))
@@ -380,8 +380,8 @@ func _run() -> void:
 	scene._teleport_player(Vector2(0.0, -2.2), PI)
 	scene._exit_focus_to_roam()
 	for _step in 45:
-		scene._step_player(Vector2(0.0, 0.32), 0.05)
-	_check(scene.player_pos.z > 10.5 and scene.stage == scene.Stage.CAMPHOR, "Player can walk continuously across the stone creek bridge into the Old Camphor Plaza")
+		scene.player.travel_by(Vector2(0.0, 0.32), 0.05)
+	_check(scene.player.global_position.z > 10.5 and scene.stage == scene.Stage.CAMPHOR, "Player can walk continuously across the stone creek bridge into the Old Camphor Plaza")
 	await _wait_frames(2)
 	await _capture("fund_charter_plaza_roam")
 

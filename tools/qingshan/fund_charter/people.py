@@ -1,4 +1,4 @@
-"""Bake the four actors. Blender -b -P people.py -- <MakeHuman asset directory>.
+"""Bake the three local NPCs. Blender -b -P people.py -- <MakeHuman asset directory>.
 The directory contains the CC0 system asset pack, hm08 base.obj, MPFB standard
 weights.default.json and Asian male young/old and female young/old macro targets.
 See CREDITS.md. No Python modules outside Blender are required.
@@ -18,6 +18,7 @@ from mathutils import Euler, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "fieldworker"))
 from gait import bake_stride
 from wardrobe import CAST
 
@@ -170,7 +171,7 @@ def material(name, path, alpha=False):
     return mat
 
 
-def rig_for(joint, bag_height=None):
+def rig_for(joint):
     sk = bpy.data.armatures.new("VillageSkeleton")
     rig = bpy.data.objects.new("Performer", sk)
     bpy.context.collection.objects.link(rig)
@@ -186,13 +187,6 @@ def rig_for(joint, bag_height=None):
 
     bone("Hips", joint("pelvis"), joint("spine-3"))
     bone("Chest", joint("spine-3"), joint("neck"), "Hips")
-    if bag_height is not None:
-        bone(
-            "Satchel",
-            (-0.16, 0.1, bag_height * 0.65),
-            (-0.15, 0.13, bag_height * 0.50),
-            "Chest",
-        )
     bone("Neck", joint("neck"), joint("head"), "Chest")
     bone("Head", joint("head"), joint("head-2"), "Neck")
     for side in ["L", "R"]:
@@ -230,10 +224,10 @@ def rig_for(joint, bag_height=None):
     return rig
 
 
-def actions(rig, elder, walker):
+def actions(rig, elder):
     # Key rotations in character space, then express them in each bone's rest axes.
     data = rig.animation_data_create()
-    for pose in POSES + (["jog"] if walker else []):
+    for pose in POSES:
         act = bpy.data.actions.new(pose)
         data.action = act
         if pose in ("walk", "jog"):
@@ -330,77 +324,6 @@ def actions(rig, elder, walker):
         track.mute = True
 
 
-def field_bag(rig, height):
-    """Soft canvas document bag, strapped over the left shoulder and visible from behind."""
-
-    def canvas_material(name, color, roughness):
-        mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
-        shader = mat.node_tree.nodes.get("Principled BSDF")
-        shader.inputs["Base Color"].default_value = (*color, 1)
-        shader.inputs["Roughness"].default_value = roughness
-        return mat
-
-    fabric = canvas_material("FadedCanvas", (0.155, 0.137, 0.079), 0.95)
-    binding = canvas_material("CanvasBinding", (0.09, 0.081, 0.049), 0.94)
-    brass = canvas_material("OldBrass", (0.23, 0.16, 0.07), 0.7)
-
-    def attach(obj, mat, strap=False):
-        obj.parent = rig
-        obj.data.materials.append(mat)
-        bag = obj.vertex_groups.new(name="Satchel")
-        if strap:
-            chest = obj.vertex_groups.new(name="Chest")
-            for vertex in obj.data.vertices:
-                weight = max(0, min(1, (0.71 - vertex.co.z / height) / 0.17))
-                bag.add([vertex.index], weight, "REPLACE")
-                chest.add([vertex.index], 1 - weight, "REPLACE")
-        else:
-            bag.add(list(range(len(obj.data.vertices))), 1, "REPLACE")
-        obj.modifiers.new("Skin", "ARMATURE").object = rig
-
-    def pouch(name, center, dims, mat):
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        ob = bpy.context.object
-        ob.name = name
-        for vertex in ob.data.vertices:
-            vertex.co = Vector(
-                tuple(center[i] + vertex.co[i] * dims[i] for i in range(3))
-            )
-        bevel = ob.modifiers.new("Turned seams", "BEVEL")
-        bevel.width = 0.012
-        bevel.segments = 3
-        bpy.ops.object.modifier_apply(modifier=bevel.name)
-        attach(ob, mat)
-
-    pouch("SurveyBag", (-0.145, 0.108, height * 0.51), (0.285, 0.09, 0.215), fabric)
-    pouch("CanvasFlap", (-0.145, 0.161, height * 0.539), (0.28, 0.018, 0.115), binding)
-    for x in (-0.215, -0.075):
-        pouch("BrassSnap", (x, 0.175, height * 0.515), (0.018, 0.008, 0.015), brass)
-    centers = [
-        (-0.24, 0.12, height * 0.52),
-        (-0.17, 0.15, height * 0.60),
-        (0.015, 0.139, height * 0.73),
-        (0.14, 0.08, height * 0.829),
-        (0.145, -0.018, height * 0.844),
-        (0.13, -0.111, height * 0.81),
-        (0.015, -0.16, height * 0.726),
-        (-0.14, -0.15, height * 0.608),
-        (-0.255, -0.023, height * 0.53),
-        (-0.24, 0.12, height * 0.52),
-    ]
-    verts = [(x + dx, y, z) for x, y, z in centers for dx in (-0.019, 0.019)]
-    mesh = bpy.data.meshes.new("Webbing")
-    mesh.from_pydata(
-        verts,
-        [],
-        [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(centers) - 1)],
-    )
-    strap = bpy.data.objects.new("WovenShoulderStrap", mesh)
-    bpy.context.collection.objects.link(strap)
-    attach(strap, binding, strap=True)
-
-
 def bake(role):
     name, gender, age, height, outfit, hair = (
         role.name,
@@ -432,7 +355,7 @@ def bake(role):
     for bone, values in WEIGHTS.items():
         for index, weight in values:
             w[index][remap(bone)] += weight
-    rig = rig_for(joint, height if name == "fieldworker_npc" else None)
+    rig = rig_for(joint)
     parts = []
     hidden = set()
     for cat, model in [
@@ -463,9 +386,7 @@ def bake(role):
         part.parent = rig
         mod = part.modifiers.new("Skin", "ARMATURE")
         mod.object = rig
-    if name == "fieldworker_npc":
-        field_bag(rig, height)
-    actions(rig, age > 0.5, name == "fieldworker_npc")
+    actions(rig, age > 0.5)
     bpy.context.scene.render.fps = 24
     bpy.ops.export_scene.gltf(
         filepath=str(OUT / (name + ".glb")),

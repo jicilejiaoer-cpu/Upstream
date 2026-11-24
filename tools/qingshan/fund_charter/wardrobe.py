@@ -29,17 +29,6 @@ CAST = (
         ("#25292c", "#515552", "#8c8880"),
     ),
     Role(
-        "fieldworker_npc",
-        "male",
-        0.08,
-        1.74,
-        "young_asian_male",
-        "male_casualsuit05",
-        "short02",
-        ("#353b38", "#868773", "#d1c3a3"),
-        ("#262e36", "#4d5f70", "#919f9e"),
-    ),
-    Role(
         "villager_rep",
         "male",
         0.56,
