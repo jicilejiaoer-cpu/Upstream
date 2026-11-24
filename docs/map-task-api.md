@@ -1,5 +1,7 @@
 # 第一章主地图与任务接口 v1
 
+> 地图与任务现场的通信自 2026-11-24 起以[通信开发手册 v2](task-link.md)为准。新任务按该手册登记和接入。本页描述二维图集托管现场的做法，保留作兼容参考。
+
 **任务进场读一次，办成一件事提交一次，返回后由地图播放。** 三人共用 GameStore 中的本局数据。任务负责贴账页、取水样、按印等现场操作，模拟规则决定数值，二维地图负责水纹、灯火、筹码和节点动画。[开发手册](map-development.md) · [第一幕与养成数值](upstream.md)
 
 ## 固定的二维主地图
@@ -73,7 +75,7 @@ func on_seal_hold_completed() -> void:
 
 现场提交稳定的动作名。该动作可否执行、能改哪些值、各改多少，写在本点的模拟规则里。进入 `apply(tx, op)` 前由 `available(state)` 校验条件。框架在副本上执行整笔规则，按下面方法的**实际调用顺序**记录变化。[结算对象](../game/src/sim/map_settlement.gd) · [规则入口](../game/src/sim/chapter_map.gd)
 
-A、B、C 的规则、地图入口和存档字段已登记。各人在自己的 `res://src/sim/map_tasks/<id>.gd` 内维护布尔字段 `INITIAL_RECORD`（含 `done`）、可用动作 `available(state)` 和结算 `apply(tx, op)`。将来添加第四个任务时，在 `ChapterMap.RULES` 登记脚本，在 `chapter_map.json` 的 `pins` 添入位置，提供同 ID 的现场与内容表即可。读取旧档时，本点新加的字段按初值补齐。[A 的规则示例](../game/src/sim/map_tasks/chen_accounts.gd) · [内容与点位接入](map-integration.md)
+A、B、C 的规则、地图入口和存档字段已登记。各人在自己的 `res://tasks/<id>/rules.gd` 内维护布尔字段 `INITIAL_RECORD`（含 `done`）、可用动作 `available(state)` 和结算 `apply(tx, op)`。将来添加第四个任务时，新建 `res://tasks/<id>/` 并放入清单和规则，在 `chapter_map.json` 的 `pins` 添入位置即可。读取旧档时，本点新加的字段按初值补齐。[A 的规则示例](../game/tasks/chen_accounts/rules.gd) · [内容与点位接入](map-integration.md)
 
 | 规则内接口 | 用法 |
 | --- | --- |

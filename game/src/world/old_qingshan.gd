@@ -1,7 +1,7 @@
 extends Node3D
 
 const OldSurface = preload("res://src/world/qingshan/old_walk_surface.gd")
-const VillageHub = preload("res://src/ui/village_hub.gd")
+const TASK := "old_walk"
 const EARTH := preload("res://assets/textures/qingshan/footpath.webp")
 
 @onready var rig = $CameraRig
@@ -28,22 +28,22 @@ func _ready() -> void:
 		if not site.yard.is_empty():
 			_add_terrace(site, yard_material)
 	%Chapter.text = ui.chapter
-	%Back.text = ui.back
+	var entry: Dictionary = TaskLink.entry(TASK)
+	%Back.text = ui.back if entry.back.is_empty() else entry.back
 	%Previous.text = ui.previous
 	%Next.text = ui.next
 	%Back.pressed.connect(_return_to_hub)
 	%Previous.pressed.connect(_change_site.bind(-1))
 	%Next.pressed.connect(_change_site.bind(1))
 	%Mode.pressed.connect(rig.toggle_walk)
-	var restore: bool = OldVisit.should_restore_view(OldVisit.pending_site)
-	var destination: String = OldVisit.take_destination()
+	var arrival := 0
 	for index in rig.sites.size():
-		if rig.sites[index].id == destination:
-			rig.walking = restore
-			rig.show_site(index)
-			if restore:
-				rig.restore_walk_pose(OldVisit.walk_pose)
-			break
+		if rig.sites[index].id == entry.site:
+			arrival = index
+	rig.walking = not entry.resume.is_empty()
+	rig.show_site(arrival)
+	if rig.walking:
+		rig.restore_walk_pose(entry.resume)
 	_arrived = true
 	rig.view_changed.connect(_show_notes)
 	_show_notes(rig.site_index, rig.walking)
@@ -153,7 +153,7 @@ func _show_notes(index: int, walking: bool) -> void:
 
 func _remember_visit() -> void:
 	if _arrived and is_instance_valid(rig):
-		OldVisit.record_stop(rig.sites[rig.site_index].id, rig.walk_pose())
+		TaskLink.remember(rig.sites[rig.site_index].id, rig.walk_pose())
 
 
 func _process(delta: float) -> void:
@@ -201,4 +201,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _return_to_hub() -> void:
-	VillageHub.return_to_map(get_tree())
+	TaskLink.leave()

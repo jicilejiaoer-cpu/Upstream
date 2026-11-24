@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 GameStore="*res://src/store/game_store.gd"
 EntryPreferences="*res://src/store/entry_preferences.gd"
 OldVisit="*res://src/store/old_visit.gd"
+TaskLink="*res://src/link/task_link.gd"
 
 [display]
 

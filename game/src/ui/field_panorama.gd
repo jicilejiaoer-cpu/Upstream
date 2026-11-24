@@ -122,7 +122,7 @@ func focus_item(id: String) -> void:
 
 
 func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> void:
-	var source := GameStore.field_map_snapshot() if state.is_empty() else state
+	var source := TaskLink.display_snapshot() if state.is_empty() else state
 	var snapshot := Rules.restore(source)
 	_token_change = int(snapshot.tokens) - _shown_tokens if _shown_tokens >= 0 else 0
 	_shown_tokens = snapshot.tokens

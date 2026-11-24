@@ -1,11 +1,11 @@
 # B · 水质 · 茶棚｜一盏茶的来水
 
-**你交付库岸茶棚的一次可选调查。** 玩家喝到的茶有颜色，茶农请他看看杯外的水。最后留下点位和监测记录，让下一次调查能在同一个水口对得上。[茶棚走访内容表](../../game/data/map_reservoir_sample.json) · [共用框架接入](../map-integration.md)
+**你交付库岸茶棚的一次可选调查。** 玩家喝到的茶有颜色，茶农请他看看杯外的水。最后留下点位和监测记录，让下一次调查能在同一个水口对得上。[茶棚走访内容表](../../game/tasks/reservoir_sample/task.json) · [共用框架接入](../map-integration.md)
 
 | 本任务的文件 | 位置 |
 | --- | --- |
 | 现场场景与脚本 | `game/scenes/map_tasks/reservoir_sample.tscn`、`game/src/map_tasks/reservoir_sample/` |
-| 文案与规则 | `game/data/map_reservoir_sample.json`、`game/src/sim/map_tasks/reservoir_sample.gd` |
+| 文案与规则 | `game/tasks/reservoir_sample/task.json`、`game/tasks/reservoir_sample/rules.gd` |
 | 专属增量与验证 | `game/assets/map_tasks/reservoir_sample/`、`game/tests/reservoir_sample_test.gd` |
 
 - [ ] 从「水质 · 茶棚」进 `reservoir`。用 `tea_farmer` 和 `tasting_cup` 引出疑问。给玩家看龙坞库岸、来水方向和一个明确可选的采样点。

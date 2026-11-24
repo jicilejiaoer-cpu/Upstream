@@ -54,7 +54,7 @@ static func step(state: Dictionary, action: Dictionary, rng: Rng = null, cards_c
 
 	match action_type:
 		"mapTask":
-			map_events = ChapterMap.settle(next, String(action.get("id", "")), String(action.get("op", "")))
+			map_events = ChapterMap.settle(next, String(action.get("id", "")), String(action.get("op", "")), action.get("args", {}))
 			result_action = not map_events.is_empty()
 		"knock":
 			var k_id: String = String(action.get("id", ""))

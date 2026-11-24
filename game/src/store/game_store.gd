@@ -104,7 +104,7 @@ func unlock_audio() -> void:
 
 func dispatch(action: Dictionary) -> Dictionary:
 	if action.get("type") == "mapTask":
-		var accepted := submit_map_task(String(action.get("id", "")), String(action.get("op", "")))
+		var accepted := submit_map_task(String(action.get("id", "")), String(action.get("op", "")), action.get("args", {}))
 		return {"state": sim, "applied": accepted}
 	var old_rank := int(Progress.record(sim)["rank"])
 	var result := SimStep.step(sim, action, null, content.cards)
@@ -536,10 +536,10 @@ func chapter_map_snapshot() -> Dictionary:
 	return sim["chapterMap"].duplicate(true)
 
 
-func submit_map_task(id: String, op: String) -> bool:
+func submit_map_task(id: String, op: String, args: Dictionary = {}) -> bool:
 	if _map_slot != map_save_path or not sim.has("chapterMap"):
 		begin_chapter_map()
-	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op})
+	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op, "args": args})
 	if not result.get("applied", false):
 		return false
 	var next: Dictionary = result["state"]

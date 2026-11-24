@@ -1,0 +1,234 @@
+extends SceneTree
+## The contract between the map and task scenes. Every task package must pass here
+## before it merges: godot --headless --path game --script res://tests/task_link_test.gd
+
+const Registry = preload("res://src/sim/task_registry.gd")
+const Rules = preload("res://src/sim/chapter_map.gd")
+const HUB := "res://scenes/ui/village_hub.tscn"
+const PROBE := """extends RefCounted
+const INITIAL_RECORD := {"score": 0, "choice": "", "done": false}
+static func available(state: Dictionary) -> Array:
+	return [] if state["tasks"]["probe"]["done"] else ["finish"]
+static func apply(tx, _op: String) -> void:
+	tx.note("score", int(tx.args.get("score", 0)))
+	tx.note("choice", String(tx.args.get("choice", "")))
+	tx.cue("probe_finished", {"score": tx.args.get("score", 0)})
+	tx.mark("done")
+"""
+
+var failures := PackedStringArray()
+var scratch: DirAccess
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	scratch = DirAccess.create_temp("upstream-task-link")
+	var folder := scratch.get_current_dir()
+	var store = root.get_node("GameStore")
+	var journal = root.get_node("OldVisit")
+	var preferences = root.get_node("EntryPreferences")
+	var link = root.get_node("TaskLink")
+	store.save_path = folder.path_join("campaign.json")
+	store.map_save_path = folder.path_join("chapter.json")
+	store.meta_path = folder.path_join("meta.json")
+	journal.save_path = folder.path_join("visits.json")
+	preferences.save_path = folder.path_join("preferences.json")
+	preferences.reduced_motion = true
+
+	_check_packages(link)
+	_check_boundary(link)
+	_check_settlement()
+	_check_visit(link, journal)
+	await _check_map(link, store, preferences)
+
+	for failure in failures:
+		push_error(failure)
+	if failures.is_empty():
+		print("PASS: task packages, map and scene boundary, typed settlement, visits and ordered map feedback")
+	quit(0 if failures.is_empty() else 1)
+
+
+func _check_packages(link: Node) -> void:
+	for problem in Registry.problems():
+		_check(false, problem)
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
+	for id: String in link.tasks():
+		var task: Dictionary = link.tasks()[id]
+		for path in link.resources(id):
+			_check(ResourceLoader.exists(path), "%s: missing %s" % [id, path])
+		_check(not task.has("preload") or task.has("scene"), "%s: preload needs a scene" % id)
+		for site in task.get("sites", []):
+			_check(atlas.sites.has(site), "%s: site %s is not on the village atlas" % [id, site])
+		for op: String in task.get("requires", {}):
+			for other in task.requires[op]:
+				_check(Rules.RULES.has(other), "%s: %s requires the unknown task %s" % [id, op, other])
+		if not task.has("rules"):
+			_check(not task.has("requires") and not task.has("fixtures"), "%s: requires and fixtures need rules" % id)
+			continue
+		var script: Script = Rules.RULES.get(id)
+		if script == null:
+			continue
+		var record: Dictionary = script.get_script_constant_map()["INITIAL_RECORD"]
+		_check(record.get("done") == false, "%s: INITIAL_RECORD must start with done = false" % id)
+		for key: String in record:
+			_check(typeof(record[key]) in [TYPE_BOOL, TYPE_INT, TYPE_STRING], "%s.%s: records hold flags, whole numbers or text" % [id, key])
+		var methods := script.get_script_method_list().map(func(method: Dictionary) -> String: return method.name)
+		_check("available" in methods and "apply" in methods, "%s: rules need available() and apply()" % id)
+		for name: String in task.get("fixtures", {}):
+			var fixture: Dictionary = task.fixtures[name]
+			for other: String in fixture.get("tasks", {}):
+				var known: Dictionary = Rules.initial_state()["tasks"].get(other, {})
+				for key: String in fixture.tasks[other]:
+					_check(typeof(known.get(key)) == typeof(fixture.tasks[other][key]), "%s fixture %s: %s.%s is not a saved field" % [id, name, other, key])
+			_check(Rules.restore(fixture)["tasks"].has(id), "%s fixture %s must restore" % [id, name])
+
+
+## A task scene may talk to TaskLink only. A map may not name a task scene.
+func _check_boundary(link: Node) -> void:
+	var to_map := RegEx.create_from_string("\\bOldVisit\\b|GameStore\\.\\w*(map_|_map)\\w*|res://(src|scenes)/ui/(village_hub|field_|chapter_map)")
+	var task_scripts := {}
+	_collect_scripts("res://tasks", task_scripts)
+	var named := PackedStringArray(["res://tasks/"])
+	for id: String in link.tasks():
+		if not link.resources(id).is_empty():
+			named.append(link.resources(id)[0])
+			_scene_scripts(link.resources(id)[0], task_scripts, {})
+	for path: String in task_scripts:
+		var found := to_map.search(FileAccess.get_file_as_string(path))
+		_check(found == null, "%s reaches past TaskLink: %s" % [path, found.get_string() if found else ""])
+	var map_scripts := {}
+	_scene_scripts(HUB, map_scripts, {})
+	var to_store := RegEx.create_from_string("GameStore\\.\\w*(map_|_map)\\w*")
+	for path: String in map_scripts:
+		var source := FileAccess.get_file_as_string(path)
+		for scene in named:
+			_check(scene not in source, "%s names a task file: %s" % [path, scene])
+		_check(to_store.search(source) == null, "%s reads the chapter save without TaskLink" % path)
+
+
+func _collect_scripts(folder: String, into: Dictionary) -> void:
+	for file in DirAccess.get_files_at(folder):
+		if file.get_extension() == "gd":
+			into[folder.path_join(file)] = true
+	for child in DirAccess.get_directories_at(folder):
+		_collect_scripts(folder.path_join(child), into)
+
+
+func _scene_scripts(scene: String, into: Dictionary, seen: Dictionary) -> void:
+	seen[scene] = true
+	for entry in ResourceLoader.get_dependencies(scene):
+		var path: String = entry.split("::")[-1]
+		if path.get_extension() == "gd":
+			into[path] = true
+		elif path.get_extension() == "tscn" and not seen.has(path):
+			_scene_scripts(path, into, seen)
+
+
+func _check_settlement() -> void:
+	var probe := GDScript.new()
+	probe.source_code = PROBE
+	probe.reload()
+	Rules.RULES["probe"] = probe
+	var sim := {"chapterMap": Rules.initial_state()}
+	var events := Rules.settle(sim, "probe", "finish", {"score": 7, "choice": "b"})
+	var written := events.map(func(event: Dictionary) -> String: return "%s/%s" % [event.group, event.key])
+	_check(written == ["task/score", "task/choice", "cue/probe_finished", "task/done"], "Arguments, typed notes and cues keep the order the rules wrote")
+	_check(events[2].after == {"score": 7} and sim.chapterMap.revision == 1, "A cue carries its data inside one saved revision")
+	var saved: Dictionary = Rules.restore(JSON.parse_string(JSON.stringify(sim.chapterMap)))
+	_check(saved.tasks.probe == {"score": 7, "choice": "b", "done": true} and typeof(saved.tasks.probe.score) == TYPE_INT, "Typed records survive a save file")
+	_check(Rules.restore({"tasks": {"probe": {"score": "many", "choice": 3, "done": 1}}}).tasks.probe == {"score": 0, "choice": "", "done": false}, "Fields of the wrong type restore to their defaults")
+	_check(not Rules.apply(sim, "probe", "finish", {"score": 9}), "A finished task offers nothing more")
+	var wrong := Rules.Settlement.new(sim.chapterMap, "probe")
+	wrong.note("score", "seven")
+	var stray := Rules.Settlement.new(sim.chapterMap, "probe")
+	stray.note("chen_accounts", true)
+	_check(not wrong.valid and not stray.valid, "A note of another type or outside the task's own record fails the settlement")
+	Rules.RULES.erase("probe")
+
+
+func _check_visit(link: Node, journal: Node) -> void:
+	var settled := [0]
+	var closed := []
+	link.settled.connect(func() -> void: settled[0] += 1)
+	link.left.connect(closed.append)
+	_check(not link.begin("nowhere") and link.entry("nowhere").is_empty() and not link.submit("pledge"), "An unknown task has no entry and settles nothing")
+	_check(link.tasks_at("market")[0] == "old_walk" and link.tasks_at("nowhere").is_empty(), "A site offers the tasks that have a scene, the default first")
+	_check(link.resources("old_walk").size() > 1 and link.resources("old_walk")[0].ends_with("old_qingshan.tscn") and link.resources("nowhere").is_empty(), "The scene leads its preload list")
+
+	# One action waits for another task without either rule script naming the other.
+	link.begin("fund_charter", {"home": ""})
+	var first: Dictionary = link.entry()
+	_check(first.task == "fund_charter" and first.available == ["pledge"] and first.progress.tokens == 0, "Entry carries the task, its actions and the values on arrival")
+	_check(not first.has("state") and not first.progress.has("tasks") and first.done.size() == Rules.RULES.size() and first.done.get("chen_accounts") == false, "Other tasks are visible only as done or not")
+	_check(link.submit("pledge") and link.entry().available.is_empty() and link.entry().record.pledged, "The seal is held back by the manifest")
+	link.begin("chen_accounts", {"home": ""})
+	var before: Dictionary = link.entry()
+	_check(link.submit("compensation") and not link.submit("compensation") and link.submit("work_note"), "Each action settles once")
+	_check(before.progress.warmth == -1 and link.entry().progress.warmth == 35 and link.entry().done.chen_accounts, "The first entry keeps the original values. A later read is current")
+	_check(settled[0] == 3, "Every saved action announces itself once")
+	_check(link.display_snapshot().warmth == -1 and link.snapshot().warmth == 35, "The map shows saved changes only as it acknowledges them")
+	var order := PackedStringArray()
+	while not link.next_feedback().is_empty():
+		var event: Dictionary = link.next_feedback()
+		order.append("%s.%d/%s" % [event.id, event.index, event.key])
+		_check(link.acknowledge(event), "Acknowledge the head of the queue")
+	_check(order == PackedStringArray(["fund_charter.0/pledged", "chen_accounts.0/compensation", "chen_accounts.0/work_note", "chen_accounts.1/warmth", "chen_accounts.2/done"]), "Feedback keeps submission and rule order")
+	_check(link.display_snapshot() == link.snapshot(), "A drained queue shows the saved values")
+	link.leave()
+	_check(closed == ["chen_accounts"] and link.active().is_empty(), "A hosted task asks its host to close it")
+	link.begin("fund_charter", {"home": ""})
+	_check(link.entry().available == ["seal"] and link.submit("seal") and link.snapshot().tokens == 6, "The held action opens once the other task is done")
+	link.end()
+	while not link.next_feedback().is_empty():
+		link.acknowledge(link.next_feedback())
+
+	# The journal belongs to the map. A scene reaches it only through remember().
+	var pose := {"x": 311.7, "z": -97.05, "yaw": 0.2, "pitch": 0.0}
+	link.begin("old_walk", {"site": "nature", "back": "回到村图"})
+	var arrival: Dictionary = link.entry()
+	_check(arrival.site == "nature" and arrival.resume.is_empty() and arrival.back == "回到村图" and arrival.available.is_empty(), "A chosen site opens at its own view")
+	link.remember("nature", pose)
+	_check(journal.last_site == "nature" and journal.last_task == "old_walk" and journal.is_visited("nature"), "A remembered stop reaches the map's journal")
+	link.begin("old_walk")
+	_check(link.entry().site == "nature" and link.entry().resume == pose, "Entering without a site resumes the last stop")
+	link.begin("old_walk", {"site": "lake"})
+	_check(link.entry().site == "lake" and link.entry().resume.is_empty(), "Choosing another site ignores the saved pose")
+	link.begin("chen_accounts")
+	_check(link.entry().site.is_empty() and link.entry().resume.is_empty(), "One task never resumes another task's pose")
+	link.end()
+
+
+func _check_map(link: Node, store: Node, preferences: Node) -> void:
+	# Spring is open. An investment leaves four changes waiting for the map.
+	_check(store.submit_map_task("bamboo", "level_1") and not link.next_feedback().is_empty(), "Changes queue while no map is open")
+	link.begin("old_walk", {"site": "lake", "home": HUB})
+	link.entry()
+	link.leave()
+	await scene_changed
+	await process_frame
+	var hub = current_scene
+	_check(hub.scene_file_path == HUB and hub.page == hub.Page.MAP and hub.get_node("Panorama").is_visible_in_tree(), "Leaving a task lands on the open map")
+	_check(link.take_return().is_empty() and link.active().is_empty(), "The map collects the return once")
+	_check(link.next_feedback().is_empty() and link.display_snapshot().clarity == 45, "With reduced motion the map shows every waiting change at once")
+
+	preferences.reduced_motion = false
+	Engine.time_scale = 8.0
+	_check(store.submit_map_task("school", "level_1"), "A task settles while the map is open")
+	_check(hub._echo != null and link.display_snapshot().tokens == 2 and link.display_snapshot().clarity == 45, "The map plays one change at a time")
+	var stop := Time.get_ticks_msec() + 20000
+	while (hub._echo != null or not link.next_feedback().is_empty()) and Time.get_ticks_msec() < stop:
+		await process_frame
+	Engine.time_scale = 1.0
+	_check(hub._echo == null and link.display_snapshot() == link.snapshot() and link.snapshot().clarity == 55, "The map catches up with the saved values")
+	unload_current_scene()
+	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
+	for frame in 6:
+		await physics_frame
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures.append(message)

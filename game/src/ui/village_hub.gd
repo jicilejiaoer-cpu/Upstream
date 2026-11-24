@@ -4,10 +4,12 @@ extends Control
 enum Page { COVER, TURNING, MAP }
 
 const HUB := "res://scenes/ui/village_hub.tscn"
+const ECHO_SECONDS := 1.5
 static var _returning_from_visit := false
 
 var page := Page.COVER
 var _reveal: Tween
+var _echo: Tween
 var _resume_after_turn := false
 var _previous_aspect: Window.ContentScaleAspect
 var _uses_full_window := false
@@ -53,9 +55,12 @@ func _ready() -> void:
 	records.sample_updated.connect(_show_sample_step)
 	developer_panel.changed.connect(_show_developer_preview)
 	developer_panel.dismissed.connect(_leave_developer)
-	GameStore.map_checkpoint_loaded.connect(_refresh_live_map)
-	GameStore.map_feedback_available.connect(_refresh_live_map)
+	TaskLink.checkpoint_loaded.connect(_refresh_live_map)
+	TaskLink.settled.connect(_play_feedback)
 	menu.closed.connect(_return_to_archive)
+	# A task scene that left through TaskLink lands on the open map, like an exhibit.
+	if not TaskLink.take_return().is_empty():
+		_returning_from_visit = true
 	if not _returning_from_visit and _start_in_developer():
 		_display_map(false, false)
 		activate_item("developer")
@@ -110,6 +115,8 @@ func _finish_reveal() -> void:
 	if _resume_after_turn:
 		_resume_after_turn = false
 		arrival.travel("", panorama.item_rect(OldVisit.last_site))
+	else:
+		_play_feedback()
 
 
 func _turn_book(resume: bool, from_register := false) -> void:
@@ -156,11 +163,11 @@ func activate_item(id: String) -> void:
 	match id:
 		"archive", "fund", "hearth", "water":
 			$Sound.turn_page()
-			records.open_page(id, GameStore.field_map_snapshot())
+			records.open_page(id, TaskLink.snapshot())
 		"developer":
 			$Sound.turn_page()
 			panorama.set_sample_active(true)
-			developer_panel.open_for(GameStore.field_map_snapshot())
+			developer_panel.open_for(TaskLink.snapshot())
 		"close":
 			$Sound.turn_page()
 			_show_cover()
@@ -181,7 +188,43 @@ func activate_item(id: String) -> void:
 
 func _refresh_live_map() -> void:
 	if page == Page.MAP and not developer_panel.visible and not records.sample_active:
-		panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+		panorama.set_growth_snapshot(TaskLink.display_snapshot())
+
+
+## Show what tasks saved, one change at a time and in the order the rules wrote them.
+func _play_feedback() -> void:
+	if page != Page.MAP or _echo or developer_panel.visible or records.sample_active:
+		return
+	var event := TaskLink.next_feedback()
+	while not event.is_empty():
+		if not TaskLink.acknowledge(event):
+			return
+		panorama.set_growth_snapshot(TaskLink.display_snapshot())
+		if not EntryPreferences.reduced_motion and _react(event):
+			_echo = create_tween()
+			_echo.tween_interval(ECHO_SECONDS)
+			_echo.tween_callback(_end_echo)
+			return
+		event = TaskLink.next_feedback()
+
+
+func _end_echo() -> void:
+	_echo = null
+	panorama.clear_field_echo()
+	_play_feedback()
+
+
+## The map's reactions. A task reports what changed. Only this function decides
+## what the paper shows for it. False means the change has no picture yet.
+func _react(event: Dictionary) -> bool:
+	match [event.group, event.key]:
+		["progress", "clarity"], ["progress", "warmth"], ["progress", "tokens"]:
+			panorama.show_field_echo(event.key, "")
+		["node", "level"] when event.id == "bamboo":
+			panorama.show_field_echo("level", "")
+		_:
+			return false
+	return true
 
 
 func _show_developer_preview(snapshot: Dictionary) -> void:
@@ -191,17 +234,19 @@ func _show_developer_preview(snapshot: Dictionary) -> void:
 func _leave_developer() -> void:
 	panorama.set_sample_active(false)
 	panorama.clear_field_echo()
-	panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+	panorama.set_growth_snapshot(TaskLink.display_snapshot())
 	panorama.focus_item("archive")
+	_play_feedback()
 
 
 func _leave_records(previous: String) -> void:
 	if previous == "sample":
 		panorama.set_sample_active(false)
 		panorama.clear_field_echo()
-		panorama.set_growth_snapshot(GameStore.field_map_snapshot())
+		panorama.set_growth_snapshot(TaskLink.display_snapshot())
 	panorama.focus_item("archive" if previous == "sample" else previous)
 	$Sound.turn_page()
+	_play_feedback()
 
 
 func _show_sample_step(snapshot: Dictionary, kind: String, note: String) -> void:

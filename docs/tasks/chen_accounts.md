@@ -5,7 +5,7 @@
 | 本任务的文件 | 位置 |
 | --- | --- |
 | 现场场景与脚本 | `game/scenes/map_tasks/chen_accounts.tscn`、`game/src/map_tasks/chen_accounts/` |
-| 文案与规则 | `game/data/map_chen_accounts.json`、`game/src/sim/map_tasks/chen_accounts.gd` |
+| 文案与规则 | `game/tasks/chen_accounts/task.json`、`game/tasks/chen_accounts/rules.gd` |
 | 专属增量与验证 | `game/assets/map_tasks/chen_accounts/`、`game/tests/chen_accounts_test.gd` |
 
 - [ ] 从「烟火 · 公告栏」进塔边市场。用 `market`、`desk_chen` 和 `chen_worried` 建立场景。对白、纸条文字加在本点内容表，案头排出两个清晰落点。

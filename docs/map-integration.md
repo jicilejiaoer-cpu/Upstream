@@ -1,11 +1,13 @@
 # 第一章地图 · 任务接入
 
+> 地图与任务现场的通信自 2026-11-24 起以[通信开发手册 v2](task-link.md)为准。新任务按该手册登记和接入。本页描述二维图集托管现场的做法，保留作兼容参考。
+
 F5 在标题选「第一章任务地图」，或打开 `game/scenes/ui/chapter_map.tscn` 按 F6。原画上的三枚名签打开走访手记，手记按任务 ID 找现场场景。地图、养成栏、状态规则和存档已经可运行。任务作者负责本点的现场内容与回访，实施顺序和整章联调路线见开发手册。[第一章并行开发手册](map-development.md) · [地图分工](map-collaboration.md) · [素材放置位置](map-art-direction.md)
 
 ## 接入一个现场
 
 1. 在 Godot 中用[公共任务壳](../game/scenes/map_tasks/task_shell.tscn)创建继承场景，根节点为 Control。把根节点的 `task_id` 设为自己的 ID，保存为 `res://scenes/map_tasks/<id>.tscn`。地图下次打开本点手记即显示「进入现场」。三个 ID 分别是 `chen_accounts`、`reservoir_sample`、`fund_charter`。
-2. 把对白、物品名和按钮文字放进自己的 `res://data/map_<id>.json`。保留现有手记字段与 `track`，C 同时保留 `advice` 的前置提示。可以增加本点的 `lines` 等字段。脚本放 `res://src/map_tasks/<id>/`，新增素材放 `res://assets/map_tasks/<id>/`。公共地图及 GameStore 已登记三个 ID，每人只需要提交自己的文件。
+2. 把对白、物品名和按钮文字放进自己的 `res://tasks/<id>/task.json`。保留现有手记字段与 `track`，C 同时保留 `advice` 的前置提示。可以增加本点的 `lines` 等字段。脚本放 `res://src/map_tasks/<id>/`，新增素材放 `res://assets/map_tasks/<id>/`。公共地图及 GameStore 已登记三个 ID，每人只需要提交自己的文件。
 3. 现场的交互脚本继承 `res://src/ui/map_task_shell.gd`。在 `_ready()` 里先 `super()`，然后按 `entry["record"]` 恢复已贴账页、瓶签或契面。从玩家动作调用 `submit(op)`，成功时可以播放本地递物、留档或签约动作。办完或中途离开都调用 `leave()`。
 4. 地图宿主把中部区域交给现场，两端保留公共养成栏。任务在场时提交的数值已存档，公共栏在回到地图后随对应动画更新。现场填满父 Control 即可，1280 × 800 逻辑画布下可用区域为 1280 × 640。Esc 和底栏的「回到地图」均能离开。子场景若需要拦截 Esc 结束拖放，可先消费该次输入。
 

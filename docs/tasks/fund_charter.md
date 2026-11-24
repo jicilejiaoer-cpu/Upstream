@@ -5,7 +5,7 @@
 | 本任务的文件 | 位置 |
 | --- | --- |
 | 现场场景与脚本 | `game/scenes/map_tasks/fund_charter.tscn`、`game/src/map_tasks/fund_charter/` |
-| 文案与规则 | `game/data/map_fund_charter.json`、`game/src/sim/map_tasks/fund_charter.gd` |
+| 文案与规则 | `game/tasks/fund_charter/task.json`、`game/tasks/fund_charter/rules.gd` |
 | 专属增量与验证 | `game/assets/map_tasks/fund_charter/`、`game/tests/fund_charter_test.gd` |
 
 - [ ] 王家初访使用 `wang`、`wang_householder`、`desk_wang`。玩家核对首户账册，明确愿意试点后调用 `submit("pledge")`。老陈的账尚未确认时也能做到这里，回地图能从意向接着办。
