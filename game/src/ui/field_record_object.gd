@@ -1,0 +1,116 @@
+extends TextureRect
+## An illustration at rest. Dragging the specimen reveals its original 3D model.
+
+var _art := ""
+var _viewport: SubViewport
+var _pivot: Node3D
+var _down := Vector2.ZERO
+var _tracking := false
+var _touch_id := -1
+var _yaw := 0.0
+
+
+func set_record(art: String, description: String, hint: String) -> void:
+	release_object()
+	_art = art
+	var path := "res://assets/field_records/%s.png" % art
+	texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	accessibility_name = description
+	tooltip_text = hint
+
+
+func release_object() -> void:
+	if is_instance_valid(_viewport):
+		texture = null
+		_viewport.queue_free()
+	_viewport = null
+	_pivot = null
+	_tracking = false
+	_touch_id = -1
+	_yaw = 0.0
+
+
+func _show_model() -> bool:
+	if is_instance_valid(_pivot):
+		return true
+	var path := "res://assets/field_records/%s.glb" % _art
+	if not ResourceLoader.exists(path):
+		return false
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	_viewport = SubViewport.new()
+	_viewport.world_3d = World3D.new()
+	_viewport.transparent_bg = true
+	_viewport.size = Vector2i(460, 440)
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_viewport)
+	_pivot = Node3D.new()
+	_viewport.add_child(_pivot)
+	_pivot.add_child(model)
+	var bound: AABB
+	var have_bounds := false
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := item as MeshInstance3D
+		var box := mesh.global_transform * mesh.get_aabb()
+		bound = bound.merge(box) if have_bounds else box
+		have_bounds = true
+	if not have_bounds:
+		release_object()
+		return false
+	model.position -= bound.get_center()
+	_pivot.scale = Vector3.ONE * 2.0 / maxf(.001, bound.size.length())
+	var environment := Environment.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#ffefdc")
+	environment.ambient_light_energy = .48
+	_viewport.world_3d.environment = environment
+	var light := DirectionalLight3D.new()
+	_viewport.add_child(light)
+	light.rotation_degrees = Vector3(-55, -25, 0)
+	light.light_energy = .85
+	var rim := DirectionalLight3D.new()
+	_viewport.add_child(rim)
+	rim.rotation_degrees = Vector3(-28, 145, 0)
+	rim.light_color = Color("#d9e4db")
+	rim.light_energy = .38
+	var cam := Camera3D.new()
+	_viewport.add_child(cam)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.12
+	cam.position = Vector3(4.3, 6.4, 7.8).normalized() * 5
+	cam.look_at(Vector3.ZERO)
+	texture = _viewport.get_texture()
+	return true
+
+
+func _turn(amount: float) -> void:
+	if _show_model():
+		_yaw += amount
+		_pivot.rotation.y = _yaw
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_tracking = event.pressed
+		_down = event.position
+		if event.pressed:
+			_show_model()
+		accept_event()
+	elif event is InputEventMouseMotion and _tracking:
+		_turn((event.position.x - _down.x) * .016)
+		_down = event.position
+		accept_event()
+	elif event is InputEventScreenTouch and (event.index == _touch_id or _touch_id < 0):
+		_touch_id = event.index if event.pressed else -1
+		_down = event.position
+		if event.pressed:
+			_show_model()
+		accept_event()
+	elif event is InputEventScreenDrag and event.index == _touch_id:
+		_turn((event.position.x - _down.x) * .016)
+		_down = event.position
+		accept_event()
+	elif event.is_action_pressed("ui_accept"):
+		_turn(PI / 5)
+		accept_event()

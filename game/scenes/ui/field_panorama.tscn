@@ -4,50 +4,22 @@
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/field_desk/panorama/rag_paper.webp" id="3"]
 
+[ext_resource type="Script" path="res://src/ui/field_map_footer.gd" id="FooterScript"]
+[ext_resource type="Script" path="res://src/ui/field_map_echo.gd" id="EchoScript"]
+
+[ext_resource type="Script" path="res://src/ui/field_illustration.gd" id="IllustrationScript"]
+
+[ext_resource type="Texture2D" path="res://assets/field_atlas/paper.webp" id="AtlasPaper"]
+[ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="Pen"]
+[ext_resource type="Script" path="res://src/ui/field_map_navigation.gd" id="Navigation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_map_zoom.tscn" id="ZoomBar"]
+
 [sub_resource type="Environment" id="PaperRoom"]
 background_mode = 1
 ambient_light_source = 2
 ambient_light_color = Color(1, 0.98, 0.92, 1)
 ambient_light_energy = 0.44
 reflected_light_source = 1
-
-[sub_resource type="StyleBoxFlat" id="Bar"]
-bg_color = Color(0.87, 0.83, 0.715, 0.2)
-border_color = Color(0.43, 0.41, 0.32, 0.50)
-border_width_top = 1
-
-[sub_resource type="StyleBoxFlat" id="Quiet"]
-bg_color = Color(0, 0, 0, 0)
-content_margin_left = 15
-content_margin_right = 15
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="Raised"]
-bg_color = Color(0.29, 0.32, 0.24, 0.085)
-content_margin_left = 15
-content_margin_right = 15
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="Ticket"]
-bg_color = Color(0.43, 0.225, 0.16, 1)
-border_color = Color(0.61, 0.40, 0.26, 1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
-content_margin_left = 18
-content_margin_right = 18
-content_margin_top = 8
-content_margin_bottom = 8
-
-[sub_resource type="StyleBoxFlat" id="TicketHover"]
-bg_color = Color(0.49, 0.27, 0.19, 1)
-content_margin_left = 18
-content_margin_right = 18
-content_margin_top = 8
-content_margin_bottom = 8
 
 [node name="FieldPanorama" type="Control"]
 visible = false
@@ -66,27 +38,53 @@ texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="Screen" type="SubViewportContainer" parent="."]
+[node name="Sheet" type="TextureRect" parent="."]
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("AtlasPaper")
+
+[node name="StageCaption" type="Label" parent="Sheet"]
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_fonts/font = ExtResource("Pen")
+theme_override_colors/font_color = Color(0.396, 0.369, 0.286, 1)
+
+[node name="ChartClip" type="Control" parent="."]
+clip_contents = true
+mouse_filter = 0
+script = ExtResource("Navigation")
+
+[node name="MapInk" type="Control" parent="ChartClip"]
+mouse_filter = 2
+
+[node name="FieldIllustration" type="Control" parent="ChartClip/MapInk"]
+unique_name_in_owner = true
+mouse_filter = 2
+script = ExtResource("IllustrationScript")
+
+[node name="Screen" type="SubViewportContainer" parent="ChartClip"]
+unique_name_in_owner = true
 mouse_filter = 2
 stretch = true
 
-[node name="Viewport" type="SubViewport" parent="Screen"]
+[node name="Viewport" type="SubViewport" parent="ChartClip/Screen"]
 own_world_3d = true
 transparent_bg = true
 msaa_3d = 1
 render_target_update_mode = 0
 
-[node name="Stage" type="Node3D" parent="Screen/Viewport"]
+[node name="Stage" type="Node3D" parent="ChartClip/Screen/Viewport"]
 
-[node name="Room" type="WorldEnvironment" parent="Screen/Viewport/Stage"]
+[node name="Room" type="WorldEnvironment" parent="ChartClip/Screen/Viewport/Stage"]
 environment = SubResource("PaperRoom")
 
-[node name="Light" type="DirectionalLight3D" parent="Screen/Viewport/Stage"]
+[node name="Light" type="DirectionalLight3D" parent="ChartClip/Screen/Viewport/Stage"]
 rotation_degrees = Vector3(-60, -38, 0)
 light_color = Color(1, 0.94, 0.81, 1)
 light_energy = 0.52
 
-[node name="Camera" type="Camera3D" parent="Screen/Viewport/Stage"]
+[node name="Camera" type="Camera3D" parent="ChartClip/Screen/Viewport/Stage"]
 projection = 1
 size = 6.13
 position = Vector3(0, 6, 0)
@@ -95,61 +93,20 @@ current = true
 near = 0.1
 far = 10.0
 
-[node name="Survey" type="Node3D" parent="Screen/Viewport/Stage"]
+[node name="Survey" type="Node3D" parent="ChartClip/Screen/Viewport/Stage"]
 
-[node name="Signs" type="Control" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Index" type="GridContainer" parent="."]
+[node name="FieldEcho" type="Control" parent="ChartClip"]
+unique_name_in_owner = true
 visible = false
-columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 3
-
-[node name="Footer" type="Panel" parent="."]
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Bar")
+script = ExtResource("EchoScript")
 
-[node name="Actions" type="HBoxContainer" parent="Footer"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_constants/separation = 8
-offset_left = 28
-offset_right = -28
+[node name="Signs" type="Control" parent="ChartClip"]
+unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="Enter" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_type_variation = &"MapAction"
-theme_override_styles/normal = SubResource("Ticket")
-theme_override_styles/hover = SubResource("TicketHover")
-theme_override_styles/pressed = SubResource("TicketHover")
-mouse_default_cursor_shape = 2
-
-[node name="Space" type="Control" parent="Footer/Actions"]
-size_flags_horizontal = 3
+[node name="Footer" type="Control" parent="."]
 mouse_filter = 2
+script = ExtResource("FooterScript")
 
-[node name="Journal" type="Button" parent="Footer/Actions" groups=["village_journal_opener"]]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
-
-[node name="Settings" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
-
-[node name="Close" type="Button" parent="Footer/Actions"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("Quiet")
-theme_override_styles/hover = SubResource("Raised")
-mouse_default_cursor_shape = 2
+[node name="ZoomBar" parent="." instance=ExtResource("ZoomBar")]

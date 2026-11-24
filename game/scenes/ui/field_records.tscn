@@ -1,0 +1,349 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/field_records.gd" id="records"]
+[ext_resource type="Script" path="res://src/ui/field_record_leaf.gd" id="leaf"]
+[ext_resource type="Texture2D" path="res://assets/field_desk/panorama/rag_paper.webp" id="stock"]
+
+[ext_resource type="Script" path="res://src/ui/field_record_object.gd" id="object"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/field_directory_entry.tscn" id="entry"]
+
+[sub_resource type="StyleBoxEmpty" id="Quiet"]
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.37, 0.39, 0.26, 0.09)
+border_width_bottom = 1
+border_color = Color(0.45, 0.37, 0.24, 0.75)
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+bg_color = Color(0.45, 0.32, 0.17, 0.04)
+border_width_bottom = 2
+border_color = Color(0.55, 0.25, 0.16, 0.83)
+
+[node name="FieldRecords" type="Control"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 37
+script = ExtResource("records")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.11,0.14,0.11,0.22)
+
+[node name="Leaf" type="Control" parent="."]
+offset_right = 450.0
+offset_bottom = 592.0
+mouse_filter = 0
+script = ExtResource("leaf")
+
+[node name="Eyebrow" type="Label" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 47.0
+offset_top = 28.0
+offset_right = 352.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4353, 0.4275, 0.3569, 1)
+
+[node name="PageTitle" type="Label" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 45.0
+offset_top = 62.0
+offset_right = 375.0
+offset_bottom = 127.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.2196, 0.2275, 0.1882, 1)
+
+[node name="Stamp" type="Label" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 365.0
+offset_top = 59.0
+offset_right = 412.0
+offset_bottom = 102.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.5333, 0.2941, 0.2157, 1)
+horizontal_alignment = 1
+
+[node name="HeaderRule" type="ColorRect" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 45.0
+offset_top = 139.0
+offset_right = 407.0
+offset_bottom = 140.0
+mouse_filter = 2
+color = Color(0.4667, 0.4353, 0.3490, 1)
+
+[node name="HeaderRuleFine" type="ColorRect" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 45.0
+offset_top = 144.0
+offset_right = 407.0
+offset_bottom = 145.0
+mouse_filter = 2
+color = Color(0.6667, 0.6314, 0.5451, 1)
+
+[node name="ArchiveRows" type="VBoxContainer" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 46.0
+offset_top = 151.0
+offset_right = 405.0
+offset_bottom = 435.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="MenuJournal" parent="Leaf/ArchiveRows" instance=ExtResource("entry")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MenuSettings" parent="Leaf/ArchiveRows" instance=ExtResource("entry")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MenuDeveloper" parent="Leaf/ArchiveRows" instance=ExtResource("entry")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MenuCover" parent="Leaf/ArchiveRows" instance=ExtResource("entry")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Evidence" type="Control" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 44.0
+offset_top = 158.0
+offset_right = 407.0
+offset_bottom = 439.0
+mouse_filter = 2
+
+[node name="Specimen" type="TextureRect" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 156.0
+offset_bottom = 149.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 0
+focus_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("object")
+
+[node name="FieldName" type="Label" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 172.0
+offset_top = 13.0
+offset_right = 357.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.4314, 0.4118, 0.3373, 1)
+
+[node name="Reading" type="Label" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 170.0
+offset_top = 44.0
+offset_right = 365.0
+offset_bottom = 93.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.2196, 0.2275, 0.1882, 1)
+
+[node name="ScaleNote" type="Label" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 172.0
+offset_top = 96.0
+offset_right = 364.0
+offset_bottom = 128.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.3333, 0.3686, 0.2980, 1)
+
+[node name="EvidenceRule" type="ColorRect" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 156.0
+offset_right = 361.0
+offset_bottom = 157.0
+mouse_filter = 2
+color = Color(0.6667, 0.6314, 0.5451, 1)
+
+[node name="Subject" type="Label" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 169.0
+offset_right = 350.0
+offset_bottom = 196.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.4941, 0.3373, 0.2667, 1)
+
+[node name="Notes" type="Label" parent="Leaf/Evidence"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 204.0
+offset_right = 362.0
+offset_bottom = 304.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.2196, 0.2275, 0.1882, 1)
+autowrap_mode = 3
+vertical_alignment = 0
+theme_override_constants/line_spacing = 4
+
+[node name="NextTier" type="Label" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 45.0
+offset_top = 453.0
+offset_right = 407.0
+offset_bottom = 479.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.3569, 0.3765, 0.3059, 1)
+
+[node name="FootRule" type="ColorRect" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 46.0
+offset_top = 490.0
+offset_right = 407.0
+offset_bottom = 491.0
+mouse_filter = 2
+color = Color(0.6667, 0.6314, 0.5451, 1)
+
+[node name="SpringSample" type="Button" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 46.0
+offset_top = 496.0
+offset_right = 401.0
+offset_bottom = 536.0
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Quiet")
+theme_override_styles/pressed = SubResource("Hover")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/hover_pressed = SubResource("Hover")
+theme_override_styles/focus = SubResource("Focus")
+theme_override_colors/font_color = Color(0.2706, 0.2392, 0.1922, 1)
+theme_override_colors/font_hover_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_pressed_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_focus_color = Color(0.5294, 0.2471, 0.1843, 1)
+
+[node name="BackMap" type="Button" parent="Leaf"]
+unique_name_in_owner = true
+offset_left = 46.0
+offset_top = 539.0
+offset_right = 401.0
+offset_bottom = 577.0
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("Quiet")
+theme_override_styles/pressed = SubResource("Hover")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/hover_pressed = SubResource("Hover")
+theme_override_styles/focus = SubResource("Focus")
+theme_override_colors/font_color = Color(0.2706, 0.2392, 0.1922, 1)
+theme_override_colors/font_hover_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_pressed_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_focus_color = Color(0.5294, 0.2471, 0.1843, 1)
+
+[node name="SampleBand" type="Panel" parent="."]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 920.0
+offset_bottom = 80.0
+mouse_filter = 0
+
+[node name="BandStock" type="TextureRect" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 920.0
+offset_bottom = 80.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+texture_repeat = 3
+texture = ExtResource("stock")
+
+[node name="BandEdge" type="ColorRect" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 6.0
+offset_bottom = 80.0
+anchor_bottom = 1.0
+offset_bottom = 0
+mouse_filter = 2
+color = Color(0.5255, 0.3176, 0.2392, 1)
+
+[node name="SampleTitle" type="Label" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 192.0
+offset_bottom = 39.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.5059, 0.2706, 0.1961, 1)
+
+[node name="SampleLine" type="Label" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 40.0
+offset_right = 654.0
+offset_bottom = 74.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.2196, 0.2275, 0.1882, 1)
+
+[node name="Replay" type="Button" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 669.0
+offset_top = 22.0
+offset_right = 772.0
+offset_bottom = 61.0
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Quiet")
+theme_override_styles/pressed = SubResource("Hover")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/hover_pressed = SubResource("Hover")
+theme_override_styles/focus = SubResource("Focus")
+theme_override_colors/font_color = Color(0.2706, 0.2392, 0.1922, 1)
+theme_override_colors/font_hover_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_pressed_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_focus_color = Color(0.5294, 0.2471, 0.1843, 1)
+
+[node name="EndSample" type="Button" parent="SampleBand"]
+unique_name_in_owner = true
+offset_left = 792.0
+offset_top = 22.0
+offset_right = 905.0
+offset_bottom = 61.0
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Quiet")
+theme_override_styles/pressed = SubResource("Hover")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/hover_pressed = SubResource("Hover")
+theme_override_styles/focus = SubResource("Focus")
+theme_override_colors/font_color = Color(0.2706, 0.2392, 0.1922, 1)
+theme_override_colors/font_hover_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_pressed_color = Color(0.5294, 0.2471, 0.1843, 1)
+theme_override_colors/font_focus_color = Color(0.5294, 0.2471, 0.1843, 1)

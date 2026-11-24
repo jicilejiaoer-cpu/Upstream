@@ -31,11 +31,24 @@ func _press_key(code: Key) -> void:
 		root.push_input(key, true)
 
 
+func _open_contents() -> Control:
+	var records: Control = current_scene.get_node("FieldRecords")
+	if not records.visible:
+		var opener := get_first_node_in_group("village_journal_opener") as Button
+		opener.grab_focus()
+		_press_key(KEY_ENTER)
+	return records
+
+
 func _run() -> void:
 	var settings = root.get_node("EntryPreferences")
 	var temporary := DirAccess.create_temp("qingshan-notebook-test")
 	settings.save_path = temporary.get_current_dir().path_join("settings.json")
 	root.get_node("OldVisit").save_path = temporary.get_current_dir().path_join("visits.json")
+	var store = root.get_node("GameStore")
+	store.save_path = temporary.get_current_dir().path_join("campaign.json")
+	store.map_save_path = temporary.get_current_dir().path_join("chapter.json")
+	store.meta_path = temporary.get_current_dir().path_join("meta.json")
 	settings.set_reduced_motion(true)
 	settings.set_subtitles_enabled(true)
 	settings.set_master_volume(1.0)
@@ -54,7 +67,8 @@ func _run() -> void:
 		return
 	await process_frame
 	settings.set_reduced_motion(false)
-	var opener := get_first_node_in_group("village_journal_opener") as Button
+	var records := _open_contents()
+	var opener: Button = records.get_node("%MenuJournal")
 	opener.grab_focus()
 	_press_key(KEY_ENTER)
 	await _capture("journal")
@@ -62,8 +76,10 @@ func _run() -> void:
 	_press_key(KEY_TAB)
 	_check(root.gui_get_focus_owner() == menu.get_node("%Theater"), "Tab reaches the second entry")
 	_press_key(KEY_ESCAPE)
-	_check(not menu.visible and root.gui_get_focus_owner() == opener, "Escape restores the opener")
-	current_scene.activate_item("settings")
+	await process_frame
+	_check(not menu.visible and records.visible and root.gui_get_focus_owner() == opener, "Escape returns to the journal entry in the contents")
+	records.get_node("%MenuSettings").grab_focus()
+	_press_key(KEY_ENTER)
 	await _capture("settings")
 	menu.get_node("%Volume").value = 42
 	_press_key(KEY_RIGHT)
@@ -89,7 +105,9 @@ func _run() -> void:
 	root.push_input(click, true)
 	_check(not menu.visible, "Clicking outside closes the book")
 	for entry in ["%Gallery", "%Theater"]:
-		get_first_node_in_group("village_journal_opener").pressed.emit()
+		records = _open_contents()
+		records.get_node("%MenuJournal").grab_focus()
+		_press_key(KEY_ENTER)
 		menu.get_node(entry).pressed.emit()
 		await scene_changed
 		var back = current_scene.get_node("%Back")
@@ -102,8 +120,12 @@ func _run() -> void:
 		await process_frame
 		_check(menu.visible and root.gui_get_focus_owner() == menu.get_node(entry), "Return restores the journal and its selected entry")
 		menu.close()
-		_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Closing the journal returns to the full map")
-		_check(root.gui_get_focus_owner() == get_first_node_in_group("village_journal_opener"), "Closing after an exhibit restores the map's journal control")
+		await process_frame
+		records = current_scene.get_node("FieldRecords")
+		_check(records.visible and records.active_page == "archive", "Closing the journal restores the contents")
+		_check(root.gui_get_focus_owner() == records.get_node("%MenuJournal"), "Closing after an exhibit restores its contents entry")
+		_press_key(KEY_ESCAPE)
+		_check(current_scene.get_node("Panorama").is_visible_in_tree() and not records.visible, "Escape returns to the paper map")
 	change_scene_to_file("res://scenes/ui/story_theater.tscn")
 	await scene_changed
 	_check(current_scene.get_node("%Back").text == "返回主地图", "Direct launches return to the map")

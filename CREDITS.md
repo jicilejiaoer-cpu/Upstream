@@ -5,7 +5,7 @@
 | Godot Engine | 4.7.2 stable，标准版 | [Godot](https://godotengine.org/)，MIT；引擎完整许可见 [License](https://godotengine.org/license/) | 编辑器、运行时、渲染、UI、音频与资源导入 |
 | Three.js GLTFExporter | 0.187.0，仅用于离线生成测试资产 | [Three.js](https://github.com/mrdoob/three.js)，MIT | 基座制作期间将程序化几何导出为 GLB |
 | 测试山谷 | `game/assets/models/test_valley.glb` | 本仓库搭建时以几何体生成，无外部模型或纹理 | 验证 GLB 导入与镜头，不包含真实村民或可识别房屋 |
-| 系统中文字体 | 本机可用的宋体与黑体回退 | 使用系统字体接口，仓库未分发字体文件 | 当前标题和正文 |
+| 系统中文字体 | 本机可用的宋体与黑体回退 | 使用系统字体接口，仓库未分发字体文件 | 桌面端标题和正文 |
 
 测试 GLB 的几何与配色为基座占位素材。正式美术、CC0 素材、字体子集、音频和剧情插件接入时，在此追加文件路径、作者、来源链接与许可。
 
@@ -73,6 +73,8 @@
 
 七个模型由 `tools/qingshan/build_old_qingshan.gd` 与 `old_architecture.gd` 调用原库岸项目的材质分组网格工具生成。旧墙使用程序材质和原村庄贴图。建筑题字由 `old_signs.py` 使用 Pillow 与 Noto Serif CJK SC Regular（SIL Open Font License 1.1）栅格化。[Noto CJK 项目](https://github.com/notofonts/noto-cjk)
 
+网页版的印刷文字使用 Noto Serif CJK SC 的内容子集，随包保留 SIL Open Font License 1.1。修改文案后可用 `tools/qingshan/field_desk/web_type.py` 重新生成。[字体来源](https://github.com/notofonts/noto-cjk) · [随包许可](game/assets/fonts/OFL.txt)
+
 ## 走访手记与旧木桌
 
 走访图沿用仓库「青山村交互导览」的无字水墨底图。山水和道路保留原绘图，建筑速写由第一幕的七件三维旧址模型出图。图上引线连接旧址位置与错开的纸签。桌面木纹使用村庄原有的木料贴图。布面、折痕、缺釉茶杯、竹影风声、纸页声及实时翻书动画均为项目制作。手记相片取自游戏实景。
@@ -80,3 +82,13 @@
 右侧走访单、回形针、双联登记纸、木戳和盖印声由项目制作。存根上的东坞旧礼堂速写取自第一幕模型。纸张和木戳的可重建素材保存在 [走访桌美术源文件](tools/qingshan/field_desk/)。
 
 走访人的笔迹使用悠哉（Yozai Regular v0.868）的硬笔字形。随游戏分发的 Visit Hand 是第一幕所用字符的子集。字体采用 SIL Open Font License 1.1。[原字体](https://github.com/lxgw/yozai-font/releases/tag/v0.868) · [随包许可](game/assets/field_desk/register/OFL.txt)
+
+## 全景走访图与手记实物
+
+全景图继续使用项目的青山村水墨山谷。纸面、冬末和回清谷地、七对地标小像与独立的住宅和行人图层来自本项目的村图美术。七处地标从既有新旧模型同机位制图，普通民居和村路行人使用本项目的 ImageGen 插图。走访记录里的公账、炉灶、水样瓶由项目用 Blender 建模，各有两种状态。相关生成工具分列在 [村图印版](tools/qingshan/field_atlas) 和 [走访实物](tools/qingshan/field_records)。
+
+地形沿用 SRTM 高程，村路参照 OpenStreetMap 贡献者数据（ODbL）。聚落按 DLR WSF Evolution、ESA WorldCover 及 Impact Observatory / Microsoft / Esri 的 Sentinel-2 土地覆盖交叉核对。东坞参考点的 Wayback 影像拍摄于 2012 年 10 月和 2025 年 5 月，供目视核对。单户样式与层数采用游戏美术推演，塔边小学旧厂院的位置仍为相对定位。[村图落位与来源](game/data/field_atlas.json) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [DLR WSF Evolution](https://download.geoservice.dlr.de/WSF_EVO/) · [ESA WorldCover](https://esa-worldcover.org/en) · [Sentinel-2 年度土地覆盖](https://livingatlas.arcgis.com/landcover/)
+
+民居美术另据杭州市余杭区黄湖镇青山村的三组实拍校对。2025 年 8 月 6 日《人民日报》刊发余杭区委宣传部提供的村景航拍，拍摄日未注明。图中浅色住宅沿弯路成组，深灰坡顶间夹有少量红顶，屋后留有田地和林带。2025 年 11 月 7 日的探村图册收录了主理人提供的「慢所」与「有陶」照片，拍摄日亦未注明。前者在同一面瓦檐下保留小方格窗，又加了宽窗，底层门前直接接铺地小院。后者可见旧宅保留下来的木柱、木梁与浅色墙。设计浙江 2026 年 2 月 26 日发布的报道记录了 1 月 21 日的自建房工地踏勘，三层房屋可见混凝土梁柱、红砖填充墙和上下对齐的矩形窗洞。上述照片仅以来源链接收录，版权归原权利人。[《人民日报》原版第 14 版图③](https://paper.people.com.cn/rmrb/pc/attachement/202508/06/dcae7a4e-f9e5-451b-90f1-cc3a24700a2b.pdf) · [秋季探村图册「慢所」「有陶」](https://www.10100.com/article/31937511) · [设计浙江自建房现场图](https://www.sohu.com/a/990340957_122106100)
+
+2026 年 10 月，良渚博物院刊出青山集分会场的市集人流与沿街摊位照片，作为当代村庄公共生活的补充参照。[青山集现场图集](https://www.lzmuseum.cn/LiangBoXinWen/2026585271582.html)

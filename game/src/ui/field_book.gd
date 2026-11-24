@@ -165,6 +165,7 @@ func _print(parent: Node3D, words: String, at: Vector3, pixel: float, ink: Color
 func _make_bookmarks() -> void:
 	_cue = _print(_cover, "", Vector3(1.92, .086, 1.94), .0045, Color("e8d9af"))
 	_slip = ReadingSlip.new()
+	_cue.font = _slip.handwriting_font
 	_slip.name = "ReadingSlip"
 	%Desk.add_child(_slip)
 	_slip_rule = _rule(_slip, 1.10, Color("934633"))
@@ -179,6 +180,7 @@ func _make_bookmarks() -> void:
 	paper.roughness = 0.98
 	_restart_tag.material_override = paper
 	_restart_ink = _print(_restart_tag, _copy.restart, Vector3(0, .023, 0), .0035, Color("483a2b"))
+	_restart_ink.font = _slip.handwriting_font
 	_restart_ink.scale.y = 1.0 / _restart_tag.scale.z
 	_main_rule = _rule(_cover, 0.99, Color("e9dba8"))
 	_restart_rule = _rule(_restart_tag, .91, Color("895137"))

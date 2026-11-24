@@ -1,0 +1,16 @@
+{
+  "id": "reservoir_sample",
+  "rules": "rules.gd",
+  "sites": ["lake"],
+  "fixtures": {
+    "partial": {"tasks": {"reservoir_sample": {"sampled": true}}},
+    "done": {"tasks": {"reservoir_sample": {"sampled": true, "done": true}}}
+  },
+  "pin": "水质 · 茶棚",
+  "place": "龙坞水库",
+  "name": "一盏茶的来水",
+  "brief": "到茶棚边取一瓶水，记清取样位置，再对照往年的监测单。下次复测，还能找到这个水口。",
+  "result": "带点位的水样记录，可在手记中回看。",
+  "track": "clarity",
+  "art": "reservoir"
+}

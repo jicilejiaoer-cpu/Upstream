@@ -63,13 +63,13 @@ func load_chapter_map() -> void:
 				return
 	for pin in data["pins"]:
 		var id: String = pin["id"]
-		var task: Variant = _parse_json("res://data/map_%s.json" % id)
+		var task: Variant = _parse_json("res://tasks/%s/task.json" % id)
 		if not task is Dictionary or task.get("id") != id or map_tasks.has(id):
 			errors.append("chapter_map: invalid or repeated task %s" % id)
 			return
 		for key in ["pin", "place", "name", "brief", "result", "art"]:
 			if str(task.get(key, "")).strip_edges().is_empty():
-				errors.append("map_%s: missing %s" % [id, key])
+				errors.append("tasks/%s: missing %s" % [id, key])
 				return
 		map_tasks[id] = task
 	chapter_map = data

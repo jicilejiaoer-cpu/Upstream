@@ -10,7 +10,7 @@ static func available(state: Dictionary) -> Array:
 		return []
 	if not task["pledged"]:
 		return ["pledge"]
-	return ["seal"] if state["tasks"]["chen_accounts"]["done"] else []
+	return ["seal"]
 
 
 static func apply(tx: Settlement, op: String) -> void:
