@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qingshan
+      POSTGRES_USER: qingshan
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - board-db:/var/lib/postgresql/data
+    networks:
+      default:
+        aliases: [qingshan-board-store]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qingshan -d qingshan"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  qingshan-board-api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://qingshan:${DB_PASSWORD}@qingshan-board-store:5432/qingshan
+      BOARD_INITIAL_PASSWORD: ${BOARD_INITIAL_PASSWORD:-}
+      BOARD_SESSION_SECRET: ${BOARD_SESSION_SECRET:-}
+      BOARD_TOKEN_A: ${BOARD_TOKEN_A:-}
+      BOARD_TOKEN_B: ${BOARD_TOKEN_B:-}
+      BOARD_TOKEN_C: ${BOARD_TOKEN_C:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default: {}
+      edge:
+        aliases: [qingshan-board-api]
+volumes:
+  board-db: {}
+networks:
+  edge:
+    external: true
+    name: musefold_default

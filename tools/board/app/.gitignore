@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+release/
+server/node_modules/
+server/dist/
+.env
+.env.local
+*.log
+electron-*.png
+main-window.png
+mini-board.png

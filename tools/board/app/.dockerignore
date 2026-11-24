@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-electron
+release
+server/node_modules
+server/dist
+*.png
+.env
+.git

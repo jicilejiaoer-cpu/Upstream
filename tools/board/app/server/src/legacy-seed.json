@@ -1,0 +1,582 @@
+{
+  "users": [
+    {
+      "id": "linxi",
+      "username": "linxi",
+      "name": "林溪",
+      "initials": "林",
+      "role": "剧情策划",
+      "color": "#2e6f5e",
+      "focus": "雨巷支线与对白体验",
+      "capacity": 72
+    },
+    {
+      "id": "zhouye",
+      "username": "zhouye",
+      "name": "周野",
+      "initials": "周",
+      "role": "客户端开发",
+      "color": "#4e6b9b",
+      "focus": "事件状态机与物品系统",
+      "capacity": 84
+    },
+    {
+      "id": "shenqing",
+      "username": "shenqing",
+      "name": "沈青",
+      "initials": "沈",
+      "role": "美术与交互",
+      "color": "#a46643",
+      "focus": "场景反馈与演出节奏",
+      "capacity": 58
+    }
+  ],
+  "stories": [
+    {
+      "id": "S01",
+      "title": "初入青山",
+      "chapter": "序章",
+      "day": 1,
+      "order": "第 1 日 · 清晨",
+      "x": 36,
+      "y": 142,
+      "description": "主角沿水路抵达青山镇，在渡口获得第一本游山札记。",
+      "requires": [],
+      "effects": [
+        "解锁游山札记",
+        "开放旧渡地图"
+      ],
+      "deps": []
+    },
+    {
+      "id": "S02",
+      "title": "渡口重逢",
+      "chapter": "第一幕",
+      "day": 1,
+      "order": "第 1 日 · 午后",
+      "x": 254,
+      "y": 142,
+      "description": "与旧友在渡口重逢，通过对话选择确定同行者的初始好感。",
+      "requires": [],
+      "effects": [
+        "旧友好感 +2",
+        "解锁雨巷"
+      ],
+      "deps": [
+        "S01"
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "雨巷送信",
+      "chapter": "第一幕",
+      "day": 2,
+      "order": "第 2 日 · 上午",
+      "x": 472,
+      "y": 30,
+      "description": "在雨巷寻找收信人。观察数值决定是否发现隐藏近路。",
+      "requires": [
+        "观察 ≥ 2"
+      ],
+      "effects": [
+        "获得茶摊线索",
+        "旧友好感 +1"
+      ],
+      "deps": [
+        "S02"
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "茶摊夜话",
+      "chapter": "第一幕",
+      "day": 2,
+      "order": "第 2 日 · 入夜",
+      "x": 472,
+      "y": 268,
+      "description": "与茶摊主人夜话，不同好感区间触发三种叙述版本。",
+      "requires": [
+        "旧友好感 ≥ 6"
+      ],
+      "effects": [
+        "获得旧埠传闻",
+        "解锁灯市"
+      ],
+      "deps": [
+        "S02"
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "竹桥修缮",
+      "chapter": "第一幕",
+      "day": 3,
+      "order": "第 3 日 · 上午",
+      "x": 690,
+      "y": 30,
+      "description": "收集竹材并修缮山桥，巧手影响耗时与额外奖励。",
+      "requires": [
+        "巧手 ≥ 3",
+        "竹材 × 2"
+      ],
+      "effects": [
+        "开放后山捷径"
+      ],
+      "deps": [
+        "S03"
+      ]
+    },
+    {
+      "id": "S06",
+      "title": "山中采药",
+      "chapter": "第一幕",
+      "day": 3,
+      "order": "第 3 日 · 黄昏",
+      "x": 690,
+      "y": 268,
+      "description": "沿茶摊线索寻找药草，体力不足时将提前结束探索。",
+      "requires": [
+        "体力 ≥ 20"
+      ],
+      "effects": [
+        "获得青叶药材",
+        "声望 +2"
+      ],
+      "deps": [
+        "S03",
+        "S04"
+      ]
+    },
+    {
+      "id": "S07",
+      "title": "灯市疑踪",
+      "chapter": "第二幕",
+      "day": 4,
+      "order": "第 4 日 · 入夜",
+      "x": 908,
+      "y": 142,
+      "description": "灯市人群中出现熟悉身影，需要组合此前收集的两条线索。",
+      "requires": [
+        "声望 ≥ 10",
+        "线索 × 2"
+      ],
+      "effects": [
+        "揭示旧埠人物关系"
+      ],
+      "deps": [
+        "S05",
+        "S06"
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "旧埠真相",
+      "chapter": "第二幕",
+      "day": 5,
+      "order": "第 5 日 · 黎明",
+      "x": 1126,
+      "y": 142,
+      "description": "带着线索返回旧埠，完成本章第一次剧情汇流与结局判定。",
+      "requires": [
+        "旧埠传闻",
+        "线索 × 3"
+      ],
+      "effects": [
+        "解锁第二幕终章"
+      ],
+      "deps": [
+        "S07"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "QS-016",
+      "title": "渡口地图交互收口",
+      "storyId": "S02",
+      "status": "done",
+      "ownerId": "zhouye",
+      "reviewerId": "linxi",
+      "priority": "high",
+      "start": "2026-11-18",
+      "end": "2026-11-20",
+      "estimate": 2,
+      "progress": 100,
+      "deps": [],
+      "deliverable": "渡口地图热点、角色移动与镜头边界均可正常交互。",
+      "acceptance": [
+        "全部热点具备悬停与点击反馈",
+        "角色无法穿过水岸边界",
+        "离开地图后再次进入状态正确"
+      ],
+      "files": [
+        "map/ferry.js",
+        "styles/map.css"
+      ],
+      "submission": "已完成三档屏幕尺寸验证。",
+      "reviewComment": "",
+      "updated": "11月20日 16:40"
+    },
+    {
+      "id": "QS-017",
+      "title": "初入青山开场对白",
+      "storyId": "S01",
+      "status": "done",
+      "ownerId": "linxi",
+      "reviewerId": "shenqing",
+      "priority": "medium",
+      "start": "2026-11-18",
+      "end": "2026-11-19",
+      "estimate": 1,
+      "progress": 100,
+      "deps": [],
+      "deliverable": "完成开场 12 段对白及游山札记引导。",
+      "acceptance": [
+        "对白可跳过且不影响引导",
+        "姓名替换正确",
+        "首屏操作提示完整"
+      ],
+      "files": [
+        "story/prologue.json"
+      ],
+      "submission": "对白与引导已合入。",
+      "reviewComment": "",
+      "updated": "11月19日 18:12"
+    },
+    {
+      "id": "QS-018",
+      "title": "渡口重逢对白润色",
+      "storyId": "S02",
+      "status": "review",
+      "ownerId": "shenqing",
+      "reviewerId": "linxi",
+      "priority": "high",
+      "start": "2026-11-20",
+      "end": "2026-11-24",
+      "estimate": 1.5,
+      "progress": 100,
+      "deps": [
+        "QS-017"
+      ],
+      "deliverable": "完成重逢对白的三组分支文案与表情标注。",
+      "acceptance": [
+        "三组分支均有明确情绪差异",
+        "角色口吻与设定一致",
+        "表情标记可被演出系统识别"
+      ],
+      "files": [
+        "story/ferry-reunion.json",
+        "story/expressions.json"
+      ],
+      "submission": "三组分支已整理，补充了犹豫与惊喜两种表情。",
+      "reviewComment": "",
+      "updated": "今天 10:24"
+    },
+    {
+      "id": "QS-019",
+      "title": "雨巷送信对话分支",
+      "storyId": "S03",
+      "status": "ready",
+      "ownerId": null,
+      "reviewerId": "zhouye",
+      "priority": "high",
+      "start": "2026-11-25",
+      "end": "2026-11-27",
+      "estimate": 1.5,
+      "progress": 0,
+      "deps": [
+        "QS-017"
+      ],
+      "deliverable": "实现观察成功、观察失败和隐藏近路三组对白。",
+      "acceptance": [
+        "观察 ≥ 2 时可发现近路",
+        "失败分支不会发放近路线索",
+        "所有分支最终汇合到收信事件"
+      ],
+      "files": [
+        "story/rain-alley.json"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "今天 09:30"
+    },
+    {
+      "id": "QS-020",
+      "title": "雨巷送信事件状态机",
+      "storyId": "S03",
+      "status": "progress",
+      "ownerId": "linxi",
+      "reviewerId": "zhouye",
+      "priority": "high",
+      "start": "2026-11-23",
+      "end": "2026-11-26",
+      "estimate": 2,
+      "progress": 45,
+      "deps": [
+        "QS-016"
+      ],
+      "deliverable": "串联接信、寻人、近路判定和送信完成四个状态。",
+      "acceptance": [
+        "重复对话不会重复发奖",
+        "存档后能恢复当前状态",
+        "近路判定读取观察数值",
+        "完成事件后解锁茶摊线索"
+      ],
+      "files": [
+        "events/rain-alley.js",
+        "tests/rain-alley.test.js"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "今天 11:10"
+    },
+    {
+      "id": "QS-021",
+      "title": "雨巷信件物品配置",
+      "storyId": "S03",
+      "status": "changes",
+      "ownerId": "linxi",
+      "reviewerId": "shenqing",
+      "priority": "medium",
+      "start": "2026-11-21",
+      "end": "2026-11-24",
+      "estimate": 0.5,
+      "progress": 80,
+      "deps": [
+        "QS-017"
+      ],
+      "deliverable": "配置信封物品图标、描述和提交行为。",
+      "acceptance": [
+        "信件不可出售",
+        "提交后物品数量正确扣减",
+        "物品描述与剧情一致"
+      ],
+      "files": [
+        "items/letter.json"
+      ],
+      "submission": "初版配置已提交。",
+      "reviewComment": "提交信件后背包角标没有即时刷新，请补充一次状态同步。",
+      "updated": "昨天 17:48"
+    },
+    {
+      "id": "QS-022",
+      "title": "茶摊夜话数值门槛",
+      "storyId": "S04",
+      "status": "ready",
+      "ownerId": null,
+      "reviewerId": "zhouye",
+      "priority": "medium",
+      "start": "2026-11-26",
+      "end": "2026-11-28",
+      "estimate": 1,
+      "progress": 0,
+      "deps": [
+        "QS-016"
+      ],
+      "deliverable": "实现旧友好感门槛和三种夜话版本的选择逻辑。",
+      "acceptance": [
+        "好感 6 为正确分界值",
+        "不足时展示可理解的提示",
+        "读档后分支选择保持一致"
+      ],
+      "files": [
+        "events/tea-stall.js"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "昨天 16:20"
+    },
+    {
+      "id": "QS-023",
+      "title": "竹桥修缮场景交互",
+      "storyId": "S05",
+      "status": "ready",
+      "ownerId": null,
+      "reviewerId": "shenqing",
+      "priority": "medium",
+      "start": "2026-11-27",
+      "end": "2026-11-30",
+      "estimate": 2,
+      "progress": 0,
+      "deps": [
+        "QS-016"
+      ],
+      "deliverable": "实现竹材提交、修缮动画和后山捷径解锁。",
+      "acceptance": [
+        "巧手 ≥ 3 时触发高效修缮反馈",
+        "竹材不足无法提交",
+        "完成后地图碰撞同步更新"
+      ],
+      "files": [
+        "scenes/bamboo-bridge.js",
+        "map/collision.json"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "11月22日 14:05"
+    },
+    {
+      "id": "QS-024",
+      "title": "山中采药物品生成",
+      "storyId": "S06",
+      "status": "blocked",
+      "ownerId": "zhouye",
+      "reviewerId": "shenqing",
+      "priority": "high",
+      "start": "2026-11-28",
+      "end": "2026-12-01",
+      "estimate": 1.5,
+      "progress": 20,
+      "deps": [
+        "QS-020"
+      ],
+      "deliverable": "根据体力和探索次数生成青叶药材及随机事件。",
+      "acceptance": [
+        "体力 ≥ 20 才能进入",
+        "每次探索只结算一次消耗",
+        "药材生成权重符合配置表"
+      ],
+      "files": [
+        "events/herb-gathering.js",
+        "items/herbs.json"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "blockedReason": "等待「雨巷送信事件状态机」提供统一事件结算接口。",
+      "updated": "今天 08:55"
+    },
+    {
+      "id": "QS-025",
+      "title": "灯市疑踪剧情拆解",
+      "storyId": "S07",
+      "status": "blocked",
+      "ownerId": null,
+      "reviewerId": "linxi",
+      "priority": "low",
+      "start": "2026-12-01",
+      "end": "2026-12-03",
+      "estimate": 1,
+      "progress": 0,
+      "deps": [
+        "QS-018",
+        "QS-020"
+      ],
+      "deliverable": "拆解灯市追踪、人群停留和身份揭示三个演出段落。",
+      "acceptance": [
+        "每段都有独立触发条件",
+        "两条前置线索均被引用",
+        "拆分结果可直接进入开发"
+      ],
+      "files": [
+        "story/lantern-market.md"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "blockedReason": "等待渡口对白定稿与雨巷状态机完成。",
+      "updated": "11月21日 15:30"
+    },
+    {
+      "id": "QS-026",
+      "title": "旧埠真相验收用例",
+      "storyId": "S08",
+      "status": "ready",
+      "ownerId": null,
+      "reviewerId": "zhouye",
+      "priority": "low",
+      "start": "2026-12-02",
+      "end": "2026-12-04",
+      "estimate": 1,
+      "progress": 0,
+      "deps": [
+        "QS-017"
+      ],
+      "deliverable": "整理三条线索组合与两种结局的完整验收矩阵。",
+      "acceptance": [
+        "覆盖全部线索组合",
+        "包含低数值边界用例",
+        "每种结局均有回归步骤"
+      ],
+      "files": [
+        "tests/old-port-cases.md"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "11月20日 11:15"
+    },
+    {
+      "id": "QS-027",
+      "title": "茶摊夜话对白草稿",
+      "storyId": "S04",
+      "status": "progress",
+      "ownerId": "shenqing",
+      "reviewerId": "linxi",
+      "priority": "medium",
+      "start": "2026-11-23",
+      "end": "2026-11-25",
+      "estimate": 1.5,
+      "progress": 65,
+      "deps": [
+        "QS-018"
+      ],
+      "deliverable": "完成三种好感区间下的夜话对白草稿。",
+      "acceptance": [
+        "每个版本不少于 8 段对白",
+        "低好感版本不泄露关键传闻",
+        "高好感版本自然引出旧埠真相"
+      ],
+      "files": [
+        "story/tea-night.json"
+      ],
+      "submission": "",
+      "reviewComment": "",
+      "updated": "昨天 19:20"
+    }
+  ],
+  "activities": [
+    {
+      "id": 1,
+      "userId": "linxi",
+      "taskId": "QS-020",
+      "action": "将开发进度更新至 45%",
+      "time": "11:10",
+      "type": "agent",
+      "detail": "Qoder · update_task_progress"
+    },
+    {
+      "id": 2,
+      "userId": "shenqing",
+      "taskId": "QS-018",
+      "action": "提交任务审阅",
+      "time": "10:24",
+      "type": "human",
+      "detail": "已填写交付说明"
+    },
+    {
+      "id": 3,
+      "userId": "zhouye",
+      "taskId": "QS-024",
+      "action": "标记了开发阻塞",
+      "time": "08:55",
+      "type": "human",
+      "detail": "等待事件结算接口"
+    },
+    {
+      "id": 4,
+      "userId": "shenqing",
+      "taskId": "QS-021",
+      "action": "退回任务修改",
+      "time": "昨天 17:48",
+      "type": "human",
+      "detail": "背包角标需要同步刷新"
+    },
+    {
+      "id": 5,
+      "userId": "zhouye",
+      "taskId": "QS-016",
+      "action": "完成渡口地图交互收口",
+      "time": "11月20日",
+      "type": "human",
+      "detail": "林溪已通过验收"
+    }
+  ]
+}
