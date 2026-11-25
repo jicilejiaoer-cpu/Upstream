@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://src/ui/village_map.gd" id="2"]
 [ext_resource type="Shader" path="res://src/ui/guide_shade.gdshader" id="3"]
 
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="visit"]
+
 [sub_resource type="ShaderMaterial" id="Shade"]
 shader = ExtResource("3")
 
@@ -11,7 +13,8 @@ shader = ExtResource("3")
 font_names = PackedStringArray("Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun")
 
 [node name="Guide" type="Control"]
-layout_mode = 1
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -23,35 +26,8 @@ anchor_bottom = 1.0
 mouse_filter = 2
 material = SubResource("Shade")
 
-[node name="Locality" type="Label" parent="."]
-offset_left = 38.0
-offset_top = 27.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.98, 0.97, 0.91, 1)
-theme_override_constants/outline_size = 3
-theme_override_colors/font_outline_color = Color(0.08, 0.16, 0.13, 0.36)
-theme_override_font_sizes/font_size = 18
-
-[node name="Site" type="Label" parent="."]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 38.0
-offset_top = -112.0
-offset_bottom = -62.0
-theme_override_fonts/font = SubResource("Serif")
-theme_override_font_sizes/font_size = 36
-theme_override_colors/font_color = Color(1, 0.98, 0.90, 1)
-mouse_filter = 2
-
-[node name="Controls" type="Label" parent="."]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = -55.0
-offset_bottom = -26.0
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.93, 0.94, 0.88, 1)
-mouse_filter = 2
+[node name="VisitHUD" parent="." instance=ExtResource("visit")]
+unique_name_in_owner = true
 
 [node name="Actions" type="HBoxContainer" parent="."]
 anchor_left = 1.0

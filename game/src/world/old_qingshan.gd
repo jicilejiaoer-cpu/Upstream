@@ -5,6 +5,7 @@ const TASK := "old_walk"
 const EARTH := preload("res://assets/textures/qingshan/footpath.webp")
 
 @onready var rig = $CameraRig
+@onready var visit: FieldInteractionHUD = %VisitHUD
 var ui: Dictionary
 var _yard_areas: Array[Dictionary]
 var _arrived := false
@@ -27,7 +28,24 @@ func _ready() -> void:
 		$Landmarks.add_child(model)
 		if not site.yard.is_empty():
 			_add_terrace(site, yard_material)
-	%Chapter.text = ui.chapter
+	var labels := {}
+	for site: Dictionary in rig.sites:
+		var stop: Array = site.walk
+		var ground := Vector2(stop[0], stop[1])
+		var landmark := Vector2(stop[2], stop[3])
+		var approach := ground.lerp(landmark, 0.3)
+		var target := FieldInteractionPoint.new()
+		target.action_id = site.id
+		target.position = Vector3(landmark.x, site.origin[1] + 2.6, landmark.y)
+		var feet := Vector3(approach.x, rig.surface.floor_height(approach), approach.y)
+		target.approach_offset = feet - target.position
+		target.reach = maxf(4.0, ground.distance_to(approach) + 2.5)
+		$Stops.add_child(target)
+		labels[site.id] = ui.inspect % site.name
+	visit.bind_scene(rig.fieldworker, $Stops, labels, ui.chapter, "")
+	visit.interaction_requested.connect(_inspect_site)
+	%CloseNotes.text = ui.close_notes
+	%CloseNotes.pressed.connect(_end_reading)
 	var entry: Dictionary = TaskLink.entry(TASK)
 	%Back.text = ui.back if entry.back.is_empty() else entry.back
 	%Previous.text = ui.previous
@@ -144,11 +162,37 @@ func _add_vertex(tool: SurfaceTool, point: Vector3, on_top: bool) -> void:
 
 func _show_notes(index: int, walking: bool) -> void:
 	var site: Dictionary = rig.sites[index]
-	%Site.text = site.name
-	%Description.text = site.description
+	visit.set_location(ui.chapter, site.name)
+	visit.set_help(ui.walk_help)
+	visit.set_active(walking)
 	%Mode.text = ui.orbit if walking else ui.walk
-	%Help.text = ui.walk_help if walking else ui.orbit_help
+	%Description.text = site.description
+	%Help.text = ui.orbit_help
+	%Notes.visible = not walking
+	%Help.visible = not walking
+	%CloseNotes.hide()
 	_remember_visit()
+
+
+func _inspect_site(id: StringName) -> void:
+	for site: Dictionary in rig.sites:
+		if StringName(site.id) == id:
+			rig.modal_open = true
+			visit.set_active(false)
+			%Description.text = site.description
+			%Notes.show()
+			%CloseNotes.show()
+			%CloseNotes.grab_focus()
+			%Actions.hide()
+			return
+
+
+func _end_reading() -> void:
+	rig.modal_open = false
+	%Notes.hide()
+	%CloseNotes.hide()
+	%Actions.show()
+	visit.set_active(rig.walking)
 
 
 func _remember_visit() -> void:
@@ -157,7 +201,7 @@ func _remember_visit() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _arrived or not rig.walking:
+	if not _arrived or not rig.walking or rig.modal_open:
 		return
 	_walk_save_time += delta
 	if _walk_save_time < 2.0:
@@ -192,6 +236,11 @@ func _change_site(offset: int) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if rig.modal_open:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_end_reading()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_return_to_hub()

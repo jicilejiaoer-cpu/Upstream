@@ -10,7 +10,7 @@
 [ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="7_shader"]
 
 [ext_resource type="Script" path="res://src/world/qingshan/air.gd" id="8_air"]
-[ext_resource type="PackedScene" path="res://assets/models/qingshan/fieldworker.glb" id="9_walker"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="9_walker"]
 [ext_resource type="Animation" path="res://scenes/world/village_arrival.tres" id="10_arrival"]
 [ext_resource type="PackedScene" path="res://assets/models/qingshan/longwu_waterfront.scn" id="11_shore"]
 [ext_resource type="Script" path="res://src/world/qingshan/reservoir_waterfront.gd" id="12_shore_script"]
@@ -91,5 +91,6 @@ libraries/ = SubResource("ArrivalLibrary")
 callback_mode_process = 2
 
 [node name="Fieldworker" parent="CameraRig" instance=ExtResource("9_walker")]
+automatic_input = false
 top_level = true
 visible = false

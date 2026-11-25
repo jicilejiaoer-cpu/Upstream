@@ -25,10 +25,13 @@ var modal_open := false:
 	set(value):
 		modal_open = value
 		if value:
+			if is_node_ready() and walking:
+				fieldworker.stop()
 			_stop_flight()
 			clear_touch()
 var surface: WalkSurface
 var _flight: Tween
+var _walk_distance := 3.4
 var _yaw := 0.0
 var _pitch := 0.0
 var _distance := 0.0
@@ -40,12 +43,12 @@ var _stick_axis := Vector2.ZERO
 var _external_drive := false
 @onready var camera: Camera3D = $Camera3D
 @onready var arrival_player: AnimationPlayer = get_node_or_null("ArrivalFlight")
-@onready var fieldworker: Node3D = $Fieldworker
-@onready var gait: AnimationPlayer = fieldworker.find_child("AnimationPlayer",true,false)
+@onready var fieldworker: Fieldworker = $Fieldworker
 
 
 func _ready() -> void:
 	surface = walk_surface_script.new()
+	fieldworker.use_heightfield(surface.floor_height, surface.can_step)
 	sites = JSON.parse_string(FileAccess.get_file_as_string(sites_path)).sites
 	if arrival_player:
 		arrival_player.assigned_animation = &"fly_in"
@@ -69,20 +72,32 @@ func fly_to_families() -> void:
 func fly_to_household_door(house_node: Node3D) -> void:
 	if house_node == null:
 		return
+	var door := house_node.get_node("Door") as FieldInteractionPoint
+	if walking and fieldworker.global_position.distance_to(door.to_global(door.approach_offset)) <= door.reach:
+		# Keep the sight line the player found in a narrow lane.
+		clear_touch()
+		set_external_camera_pose(camera.global_position, door.global_position, 55.0)
+		return
 	_stop_flight()
 	_external_drive = false
+	if walking:
+		var backward := camera.global_basis.z.normalized()
+		_distance = 7.0
+		position = camera.global_position - backward * _distance
+		_yaw = atan2(backward.x, backward.z)
+		_pitch = asin(clampf(backward.y, -1.0, 1.0))
 	walking = false
 	clear_touch()
 	var size: Vector3 = house_node.get_meta("house_size", Vector3(14.0, 8.0, 14.0))
-	var house_pos := house_node.global_position
-	var front_dir := Vector3(sin(house_node.rotation.y), 0.0, cos(house_node.rotation.y)).normalized()
-	if front_dir.length_squared() < 0.01:
-		front_dir = Vector3.BACK
-	var dist := maxf(14.0, maxf(size.x, size.z) * 0.72 + 7.5)
-	var target_focus := house_pos + Vector3(0.0, clampf(size.y * 0.42, 2.5, 5.0), 0.0)
+	var front_dir := door.global_basis.z.normalized()
+	var dist := maxf(10.0, maxf(size.x, size.z) * 0.48 + 6.0)
+	var target_focus := door.global_position + Vector3.UP * 0.7
 	var end_yaw := atan2(front_dir.x, front_dir.z)
 	var end_pitch := 0.24
-	_fly_orbit_to(target_focus, end_yaw, end_pitch, dist, 1.15)
+	if EntryPreferences.reduced_motion:
+		_set_orbit([target_focus.x, target_focus.y, target_focus.z, dist, rad_to_deg(end_pitch), end_yaw])
+	else:
+		_fly_orbit_to(target_focus, end_yaw, end_pitch, dist, 1.15)
 
 
 func fly_to_interlude_door(h02_node: Node3D) -> void:
@@ -194,6 +209,7 @@ func show_site(index: int) -> void:
 		position = Vector3(p.x, surface.floor_height(p)+EYE_HEIGHT, p.y)
 		_yaw = atan2(p.x-float(stop[2]),p.y-float(stop[3]))
 		_pitch = stop[4]
+		_place_walker(_yaw)
 		_update_camera()
 	else:
 		_set_orbit(sites[site_index].orbit)
@@ -242,7 +258,8 @@ func toggle_walk() -> void:
 func walk_pose() -> Dictionary:
 	if not walking:
 		return {}
-	return {"x": position.x, "z": position.z, "yaw": _yaw, "pitch": _pitch}
+	return {"x": position.x, "z": position.z, "yaw": _yaw, "pitch": _pitch,
+		"facing": fieldworker.rotation.y, "distance": _walk_distance}
 
 
 func restore_walk_pose(pose: Dictionary) -> bool:
@@ -253,11 +270,19 @@ func restore_walk_pose(pose: Dictionary) -> bool:
 	var feet := Vector2(pose.x, pose.z)
 	if not surface.walkable(feet):
 		return false
+	_stop_flight()
 	walking = true
 	position = Vector3(feet.x, surface.floor_height(feet) + EYE_HEIGHT, feet.y)
 	_yaw = wrapf(float(pose.yaw), -PI, PI)
 	_pitch = clampf(float(pose.pitch), -1.3, 1.3)
+	var facing: Variant = pose.get("facing", _yaw)
+	var distance: Variant = pose.get("distance", 3.4)
+	_walk_distance = clampf(float(distance), 0.0, 6.5) if distance is float or distance is int else 3.4
+	if not is_finite(_walk_distance):
+		_walk_distance = 3.4
+	_place_walker(float(facing) if (facing is float or facing is int) and is_finite(float(facing)) else _yaw)
 	_update_camera()
+	view_changed.emit(site_index, true)
 	return true
 
 
@@ -275,10 +300,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
 			return
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT or (walking and event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 			_turn(event.relative)
 		elif not walking and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			_pan(event.relative)
+	elif event is InputEventMouseButton and event.pressed and walking:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_walk_distance = clampf(_walk_distance + (-0.5 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.5), 0, 6.5)
+			_update_camera()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and not walking:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
 			_walk_from_screen(event.position)
@@ -359,20 +389,17 @@ func _physics_process(delta: float) -> void:
 		return
 	var keys := Input.get_vector("walk_left","walk_right","walk_forward","walk_back")
 	var axis := (keys+_stick_axis).limit_length().rotated(-_yaw)
-	if axis.length_squared() < .0001:
-		_pose_walker(false)
-		return
-	var move := axis * delta * (5.8 if Input.is_key_pressed(KEY_SHIFT) else 2.7)
-	var p := Vector2(position.x,position.z)
-	var start := p
-	if surface.can_step(p, p+move):
-		p += move
-	else:
-		for slide in [Vector2(move.x,0), Vector2(0,move.y)]:
-			if surface.can_step(p, p+slide):
-				p += slide
-	position = Vector3(p.x, lerpf(position.y,surface.floor_height(p)+EYE_HEIGHT,1.-exp(-18.*delta)), p.y)
-	_pose_walker(p.distance_squared_to(start) > .00001)
+	fieldworker.reduced_motion = EntryPreferences.reduced_motion
+	fieldworker.advance(delta, axis, Input.is_key_pressed(KEY_SHIFT))
+	var eye := fieldworker.global_position + Vector3.UP * EYE_HEIGHT
+	if not position.is_equal_approx(eye):
+		position = eye
+		_update_camera()
+
+
+func _place_walker(facing: float) -> void:
+	fieldworker.reduced_motion = EntryPreferences.reduced_motion
+	fieldworker.place(position - Vector3.UP * EYE_HEIGHT, facing)
 
 
 func clear_touch() -> void:
@@ -397,21 +424,23 @@ func _update_camera() -> void:
 			camera.rotation = Vector3.ZERO
 	else:
 		camera.rotation = Vector3.ZERO
-		var lean := smoothstep(.52,1.39,-_pitch)
-		var forward := Vector3(-sin(_yaw),0,-cos(_yaw))
-		camera.global_position += (forward*.29-Vector3.UP*.072)*lean
-	fieldworker.visible = walking
-	if walking:
-		_pose_walker(false)
+		if _walk_distance > 0.25:
+			var pivot := global_position - Vector3.UP * 0.40
+			var basis := Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, clampf(_pitch - 0.16, -1.3, 0.95))
+			var offset := basis * Vector3(0.48, 0, _walk_distance)
+			# The survey uses sampled footprints instead of physical wall colliders.
+			var clear := 0.0
+			for step in range(1, 11):
+				var t := step * 0.1
+				var eye := pivot + offset * t
+				var xz := Vector2(eye.x, eye.z)
+				if not surface.walkable(xz) or eye.y < surface.terrain_height(xz) + 0.18:
+					break
+				clear = t
+			camera.global_position = pivot + offset * clear
+			camera.global_basis = basis
+	fieldworker.visible = walking and camera.global_position.distance_to(global_position) > 0.8
 
-
-func _pose_walker(moving: bool) -> void:
-	fieldworker.global_position = position-Vector3.UP*EYE_HEIGHT
-	fieldworker.rotation.y = _yaw
-	var clip := &"walk" if moving else &"idle"
-	if gait.assigned_animation != clip:
-		gait.play(clip,.13)
-	gait.speed_scale = 1.55 if moving and Input.is_key_pressed(KEY_SHIFT) else 1.
 
 func show_overhead() -> void:
 	_stop_flight()
@@ -444,7 +473,9 @@ func go_to_point(p: Vector2) -> bool:
 			closest = distance
 			site_index = i
 	position = Vector3(p.x,surface.floor_height(p)+(EYE_HEIGHT if walking else 4.),p.y)
-	if not walking:
+	if walking:
+		_place_walker(_yaw)
+	else:
 		_distance = clampf(_distance,60.,380.)
 		_pitch = maxf(_pitch,.44)
 	_update_camera()

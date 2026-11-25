@@ -44,6 +44,7 @@ var _degrade_level: int = 0
 
 
 func _ready() -> void:
+	var entrances: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/household_entrances.json"))
 	for marker: Marker3D in $HouseMarkers.get_children():
 		var id := String(marker.name)
 		if exhibit_mode or not GameStore.content.households.has(id):
@@ -59,6 +60,18 @@ func _ready() -> void:
 		house.get_node("Name").position.y = size.y + 2.0
 		house.selected.connect(household_selected.emit)
 		$Houses.add_child(house)
+		var door := FieldInteractionPoint.new()
+		door.name = "Door"
+		door.action_id = id
+		house.add_child(door)
+		# The authored door is often on a side wall or an inner courtyard.
+		var entry: Dictionary = entrances[id]
+		door.position = Vector3(entry.position[0], 1.3, entry.position[1])
+		door.rotation.y = atan2(entry.outward[0], entry.outward[1])
+		var step := door.to_global(Vector3(0, 0, 1.2))
+		step.y = rig.surface.floor_height(Vector2(step.x, step.z))
+		door.approach_offset = door.to_local(step)
+		door.reach = 4.5
 
 	rig.view_changed.connect(_on_view_changed)
 	$Waterfront.fit_to_survey($Landscape, $Civic)
@@ -105,7 +118,7 @@ func _on_view_changed(index: int, walking: bool) -> void:
 	if _degrade_level < 2:
 		$Sun.directional_shadow_max_distance = 155.0 if walking else 1050.0
 	for house in $Houses.get_children():
-		house.show_marker(index == rig.sites.size())
+		house.show_marker(index == rig.sites.size(), walking)
 
 
 func _on_phase_changed(phase: int) -> void:

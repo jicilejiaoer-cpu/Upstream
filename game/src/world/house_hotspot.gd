@@ -7,6 +7,7 @@ signal selected(id: String)
 var _press_position := Vector2.ZERO
 var _pressed := false
 var _marked := false
+var _on_foot := false
 var _hovered := false
 var _base_name := ""
 
@@ -51,14 +52,15 @@ func _on_state_changed(sim: Dictionary) -> void:
 		$Name.modulate = Color(1.0, 0.985, 0.89, 1.0)
 
 
-func show_marker(marked: bool) -> void:
+func show_marker(marked: bool, on_foot := false) -> void:
 	_marked = marked
+	_on_foot = on_foot
 	_refresh_label_visibility()
 
 
 func _refresh_label_visibility() -> void:
 	var in_walk := GameStore.phase == GameStore.Phase.WALK
-	$Name.visible = input_ray_pickable and (_marked or _hovered or in_walk)
+	$Name.visible = not _on_foot and input_ray_pickable and (_marked or _hovered or in_walk)
 
 
 func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape: int) -> void:

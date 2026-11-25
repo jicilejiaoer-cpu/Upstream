@@ -94,6 +94,8 @@
     }
   ],
   "ui": {
+    "close_notes": "继续走访",
+    "inspect": "察看%s",
     "chapter": "第一幕　·　2014",
     "back": "返回主地图",
     "walk": "落地步行",

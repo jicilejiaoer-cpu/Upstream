@@ -5,10 +5,12 @@
 [ext_resource type="PackedScene" path="res://assets/models/qingshan/landscape.scn" id="5_land"]
 [ext_resource type="Texture2D" path="res://assets/textures/qingshan/sky.webp" id="6_sky"]
 [ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="7_shader"]
-[ext_resource type="PackedScene" path="res://assets/models/qingshan/fieldworker.glb" id="9_walker"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="9_walker"]
 [ext_resource type="Script" path="res://src/world/old_qingshan.gd" id="OldWorld"]
 [ext_resource type="Script" path="res://src/world/qingshan/old_walk_surface.gd" id="OldWalk"]
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="Theme"]
+
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="visit"]
 
 [sub_resource type="ShaderMaterial" id="SkyPhoto"]
 shader = ExtResource("7_shader")
@@ -71,48 +73,54 @@ current = true
 far = 16000.0
 
 [node name="Fieldworker" parent="CameraRig" instance=ExtResource("9_walker")]
+automatic_input = false
 top_level = true
 visible = false
+
+[node name="Stops" type="Node3D" parent="."]
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 
 [node name="Page" type="Control" parent="Overlay"]
-anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 theme = ExtResource("Theme")
 
-[node name="Heading" type="VBoxContainer" parent="Overlay/Page"]
-offset_left = 32.0
-offset_top = 26.0
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="Chapter" type="Label" parent="Overlay/Page/Heading"]
+[node name="VisitHUD" parent="Overlay/Page" instance=ExtResource("visit")]
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(1, 0.94, 0.77, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.16, 0.13, 0.85)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 19
 
-[node name="Site" type="Label" parent="Overlay/Page/Heading"]
-unique_name_in_owner = true
-theme_override_colors/font_color = Color(1, 0.98, 0.89, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.16, 0.13, 0.85)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 39
-
-[node name="Back" type="Button" parent="Overlay/Page" groups=["village_hub_return"]]
+[node name="Actions" type="HBoxContainer" parent="Overlay/Page"]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -174.0
-offset_right = -30.0
-offset_top = 28.0
+offset_left = -34.0
+offset_right = -34.0
+offset_top = 29.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Previous" type="Button" parent="Overlay/Page/Actions"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Next" type="Button" parent="Overlay/Page/Actions"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+
+[node name="Mode" type="Button" parent="Overlay/Page/Actions"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MapAction"
+
+[node name="Back" type="Button" parent="Overlay/Page/Actions" groups=["village_hub_return"]]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
 theme_type_variation = &"MapAction"
 
 [node name="Notes" type="PanelContainer" parent="Overlay/Page"]
+unique_name_in_owner = true
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -138,15 +146,8 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.34, 0.37, 0.31, 1)
 
-[node name="Previous" type="Button" parent="Overlay/Page/Notes/Row"]
+[node name="CloseNotes" type="Button" parent="Overlay/Page/Notes/Row"]
 unique_name_in_owner = true
-size_flags_vertical = 4
-
-[node name="Next" type="Button" parent="Overlay/Page/Notes/Row"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-
-[node name="Mode" type="Button" parent="Overlay/Page/Notes/Row"]
-unique_name_in_owner = true
+visible = false
 size_flags_vertical = 4
 theme_type_variation = &"MapAction"

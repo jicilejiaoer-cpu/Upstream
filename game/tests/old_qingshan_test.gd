@@ -35,15 +35,20 @@ func _run() -> void:
 		var site: Dictionary = rig.sites[index]
 		var model := world.get_node_or_null("Landmarks/" + site.id) as Node3D
 		_check(model != null and model.scene_file_path == site.model, "Missing scenery: " + str(site.id))
-		_check(rig.site_index == index and world.get_node("%Site").text == site.name, "Wrong stop at " + str(site.id))
+		_check(rig.site_index == index and world.visit.get_node("%Location").get_node("%Place").text == site.name, "Wrong stop at " + str(site.id))
 		world.get_node("%Mode").pressed.emit()
+		world.visit.refresh()
+		_check(world.visit.current != null and world.visit.current.action_id == StringName(site.id), "Readable landmark at " + str(site.id))
+		world.visit.get_node("%Prompt").pressed.emit()
+		_check(rig.modal_open and world.get_node("%Description").text == site.description, "Correct description at " + str(site.id))
+		world.get_node("%CloseNotes").pressed.emit()
 		var start: Vector3 = rig.position
 		var feet := Vector2(start.x, start.z)
 		_check(rig.walking and rig.surface.walkable(feet), "Blocked landing: " + str(site.id))
 		_check(absf(start.y - rig.surface.floor_height(feet) - rig.EYE_HEIGHT) < .02, "Floating landing: " + str(site.id))
 		Input.action_press("walk_forward")
-		await physics_frame
-		await physics_frame
+		for tick in 6:
+			await physics_frame
 		Input.action_release("walk_forward")
 		_check(Vector2(rig.position.x, rig.position.z).distance_to(feet) > .01, "Could not walk from " + str(site.id))
 		world.get_node("%Mode").pressed.emit()

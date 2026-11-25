@@ -31,6 +31,8 @@
 
 [ext_resource type="Texture2D" path="res://tasks/fund_charter/assets/wall_calendar.png" id="30_calendar"]
 
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="visit"]
+
 [sub_resource type="StandardMaterial3D" id="CalendarInk"]
 albedo_texture = ExtResource("30_calendar")
 transparency = 2
@@ -276,6 +278,8 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2_theme")
 
+[node name="Targets" type="Node3D" parent="."]
+
 [node name="WorldPins" type="Control" parent="HUD/Overlay"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -285,6 +289,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="VisitHUD" parent="HUD/Overlay" instance=ExtResource("visit")]
+unique_name_in_owner = true
 
 [node name="TopMargin" type="MarginContainer" parent="HUD/Overlay"]
 layout_mode = 1
@@ -306,13 +313,6 @@ theme_override_styles/panel = SubResource("Bare")
 [node name="Row" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar"]
 layout_mode = 2
 theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row"]
-visible = false
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "竹坡第一印｜竹坡王家院落与村口老樟树"
 
 [node name="NotebookToggle" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row"]
 unique_name_in_owner = true
@@ -472,25 +472,6 @@ theme_override_colors/font_color = Color(0.18, 0.38, 0.24, 1)
 theme_override_font_sizes/font_size = 13
 text = ""
 autowrap_mode = 3
-
-[node name="ProximityCenter" type="CenterContainer" parent="HUD/Overlay"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -70.0
-offset_bottom = -25.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-
-[node name="InteractPrompt" type="Button" parent="HUD/Overlay/ProximityCenter"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"SealButton"
-text = "按 [E] 交互"
 
 [node name="BottomMargin" type="MarginContainer" parent="HUD/Overlay"]
 layout_mode = 1

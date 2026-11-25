@@ -13,6 +13,8 @@ var audio_mixer: Node
 var post_process_mat: ShaderMaterial
 var _cur_saturation: float = 0.82
 var _target_saturation: float = 0.82
+var _return_walk: Dictionary
+var _return_site := 0
 var _prev_phase: int = GameStore.Phase.BOOT
 
 
@@ -23,6 +25,8 @@ func _ready() -> void:
 	ui.bind_world(valley, camera_rig.camera)
 	var guide = ui.guide
 	guide.current_camera = camera_rig.camera
+	guide.bind_houses(camera_rig.fieldworker, valley.get_node("Houses"))
+	guide.household_requested.connect(_visit_household)
 	guide.site_requested.connect(camera_rig.fly_to_site)
 	camera_rig.ground_view_changed.connect(guide.show_custom_view)
 	guide.walk_requested.connect(camera_rig.toggle_walk)
@@ -37,12 +41,15 @@ func _ready() -> void:
 	)
 	guide.modal_changed.connect(func(open: bool) -> void:
 		camera_rig.modal_open = open
+		ui.hud_overlays.set_field_controls_hidden(open or guide.hud_hidden)
 		ui.return_button.visible = not open and not guide.hud_hidden
 	)
 	guide.hud_changed.connect(func(hidden: bool) -> void:
+		ui.hud_overlays.set_field_controls_hidden(hidden)
 		ui.return_button.visible = not hidden
 	)
 	camera_rig.view_changed.connect(guide.set_view)
+	camera_rig.view_changed.connect(func(_site: int, walking: bool) -> void: ui.hud_overlays.set_field_view(walking))
 
 	# Title & HUD action wiring
 	ui.enter_requested.connect(func() -> void: GameStore.start_new_game(false))
@@ -65,7 +72,7 @@ func _ready() -> void:
 	)
 
 	# 3D world signal wiring
-	valley.household_selected.connect(GameStore.visit_household)
+	valley.household_selected.connect(_visit_household)
 	valley.eco_visuals.flow_finished.connect(func() -> void:
 		if not ui.ending_flow.holding_sample():
 			GameStore.finish_flow_animation()
@@ -94,6 +101,15 @@ func _ready() -> void:
 		GameStore.start_market_demo()
 
 
+func _visit_household(id: StringName) -> void:
+	if camera_rig.modal_open or ui.hud_overlays.is_pause_open():
+		return
+	_return_walk = camera_rig.walk_pose()
+	_return_site = camera_rig.site_index
+	if not GameStore.visit_household(String(id)):
+		_return_walk.clear()
+
+
 func _process(delta: float) -> void:
 	if post_process_mat != null:
 		_cur_saturation = lerpf(_cur_saturation, _target_saturation, clampf(delta * 1.6, 0.0, 1.0))
@@ -116,7 +132,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-		# Hold D for Data Mode (disabled in Prologue, Title, and during first-person walking)
+		# Hold D for Data Mode (disabled in Prologue, Title, and while walking)
 		if event.keycode == KEY_D and not event.echo:
 			var allow_data := not (GameStore.phase in [GameStore.Phase.BOOT, GameStore.Phase.TITLE, GameStore.Phase.PROLOGUE])
 			if allow_data and not camera_rig.walking:
@@ -175,6 +191,7 @@ func _on_phase_changed(phase: int) -> void:
 
 	match phase:
 		GameStore.Phase.TITLE:
+			_return_walk.clear()
 			ui.guide.set_hud_hidden(false)
 			camera_rig.reset_view()
 			valley.set_mood(0)
@@ -190,7 +207,12 @@ func _on_phase_changed(phase: int) -> void:
 				camera_rig.fly_to_site(0)
 		GameStore.Phase.WALK:
 			camera_rig.release_external_drive()
-			camera_rig.fly_to_families()
+			if old_phase in [GameStore.Phase.DIALOG, GameStore.Phase.OFFER] and not _return_walk.is_empty():
+				camera_rig.site_index = _return_site
+				camera_rig.restore_walk_pose(_return_walk)
+				_return_walk.clear()
+			else:
+				camera_rig.fly_to_families()
 		GameStore.Phase.DIALOG:
 			if not GameStore.focus.is_empty():
 				var house: Node3D = valley.get_house_node(GameStore.focus)
