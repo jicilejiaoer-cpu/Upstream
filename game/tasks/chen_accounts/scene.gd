@@ -1,5 +1,7 @@
 extends Node3D
 
+const LocationTag = preload("res://components/field_visit/location_tag.tscn")
+
 const TASK := "chen_accounts"
 const Props = preload("props.gd")
 const FONT = preload("res://assets/fonts/village_print.otf")
@@ -161,12 +163,9 @@ func _build_interface() -> void:
 	header.offset_bottom = 110
 	header.add_theme_stylebox_override("panel",_style(Color(0.91,0.88,0.77,0.97)))
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var heading := VBoxContainer.new()
-	header.add_child(heading)
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading.add_child(_ui_label(words.chapter,16))
-	heading.add_child(_ui_label(words.title,28))
-	heading.add_child(_ui_label(words.subtitle,15))
+	var location = LocationTag.instantiate()
+	frame.add_child(location)
+	location.set_location(words.chapter, words.title)
 	var right := VBoxContainer.new()
 	frame.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -180,6 +179,9 @@ func _build_interface() -> void:
 	readings = _ui_label("",16)
 	readings.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(readings)
+	var subtitle := _ui_label(words.subtitle, 15)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(subtitle)
 	var lower := PanelContainer.new()
 	frame.add_child(lower)
 	lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)

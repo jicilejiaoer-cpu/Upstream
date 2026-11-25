@@ -107,7 +107,7 @@ var cam_yaw := 0.0
 var cam_pitch := 0.18
 var cam_distance := 5.5
 var _pending_hotspot := ""
-var _nearest_hotspot := ""
+@onready var visit: FieldInteractionHUD = %VisitHUD
 var _orbit_dragging := false
 var _pointer_down_pos := Vector2.ZERO
 var _pointer_pressed := false
@@ -378,6 +378,14 @@ func _setup_hotspots() -> void:
 		},
 	}
 	for key: String in _hotspots:
+		var target := FieldInteractionPoint.new()
+		target.action_id = key
+		target.position = _hotspots[key].anchor
+		var stand: Vector2 = _hotspots[key].stand
+		target.approach_offset = Vector3(stand.x, _floor_height(stand.x, stand.y), stand.y) - target.position
+		target.reach = INTERACT_RANGE
+		$Targets.add_child(target)
+		_hotspots[key].point = target
 		var btn := Button.new()
 		btn.name = "Pin_" + key
 		btn.theme_type_variation = &"PaperTab"
@@ -389,7 +397,8 @@ func _setup_hotspots() -> void:
 
 func _connect_ui() -> void:
 	%NotebookToggle.toggled.connect(func(_open: bool) -> void: _refresh_ui())
-	%Title.text = copy.title
+	visit.bind_scene(player, $Targets, copy.actions, copy.chapter, copy.stages.wang)
+	visit.interaction_requested.connect(_click_hotspot)
 	%TabWang.text = copy.stages.wang
 	%TabCamphor.text = copy.stages.camphor
 	%Back.text = copy.back_default if String(entry.get("back", "")).is_empty() else String(entry.back)
@@ -406,7 +415,6 @@ func _connect_ui() -> void:
 	%BackWang.pressed.connect(show_stage.bind(Stage.WANG))
 	%StepBackWang.pressed.connect(_exit_focus_to_roam)
 	%StepBackCamphor.pressed.connect(_exit_focus_to_roam)
-	%InteractPrompt.pressed.connect(_interact_nearest)
 	%CheckIncome.pressed.connect(inspect_income)
 	%CheckTerms.pressed.connect(inspect_terms)
 	%PledgeButton.pressed.connect(submit_pledge)
@@ -788,11 +796,6 @@ func _open_camphor_table() -> void:
 	_refresh_ui()
 
 
-func _interact_nearest() -> void:
-	if not _nearest_hotspot.is_empty():
-		_click_hotspot(_nearest_hotspot)
-
-
 func _apply_camphor_poses(wang_p: StringName, villager_p: StringName, witness_p: StringName, instant := false) -> void:
 	if wang_camphor_rig:
 		wang_camphor_rig.set_pose(wang_p, instant)
@@ -1165,14 +1168,11 @@ func _update_world_pins() -> void:
 	var show_pins := (focus_mode == FocusMode.ROAM)
 	%WorldPins.visible = show_pins
 	if not show_pins:
-		%InteractPrompt.visible = false
 		return
 
 	var vp_rect := get_viewport().get_visible_rect()
 	var safe_rect := Rect2(20, 63, vp_rect.size.x - 40, vp_rect.size.y - 125)
 	var player_xz := Vector2(player.global_position.x, player.global_position.z)
-	var best_id := ""
-	var best_dist := INTERACT_RANGE
 	var cam: Camera3D = %Camera3D
 
 	for key: String in _hotspots:
@@ -1182,9 +1182,6 @@ func _update_world_pins() -> void:
 			continue
 		var info: Dictionary = _hotspots[key]
 		var stand_dist := player_xz.distance_to(info.stand)
-		if stand_dist < best_dist:
-			best_dist = stand_dist
-			best_id = key
 		var world_pt: Vector3 = info.anchor
 		var dist_3d: float = cam.global_position.distance_to(world_pt)
 		var behind: bool = cam.is_position_behind(world_pt)
@@ -1206,15 +1203,6 @@ func _update_world_pins() -> void:
 		btn.reset_size()
 		btn.position = scr - btn.size * 0.5
 		btn.visible = true
-
-
-
-	_nearest_hotspot = best_id
-	if not best_id.is_empty():
-		%InteractPrompt.text = copy.interaction % String(copy.hotspots.get(best_id, best_id))
-		%InteractPrompt.visible = true
-	else:
-		%InteractPrompt.visible = false
 
 
 func _seal_pad_world() -> Vector3:
@@ -1361,6 +1349,12 @@ func _refresh_ui() -> void:
 	%TabWang.get_parent().visible = notebook_open
 	%WaterLabel.get_parent().visible = notebook_open and get_viewport().get_visible_rect().size.x > 820
 	%Dialogue.get_parent().get_parent().get_parent().visible = focus_mode != FocusMode.ROAM and focus_mode != FocusMode.CLUE
+	visit.set_location(copy.chapter, copy.stages.wang if stage == Stage.WANG else copy.stages.camphor)
+	visit.visible = not notebook_open
+	visit.set_active(focus_mode == FocusMode.ROAM and not notebook_open)
+	$HUD/Overlay/TopMargin.offset_left = 0 if notebook_open else 258
+	for key: String in _hotspots:
+		_hotspots[key].point.enabled = _is_hotspot_available(key)
 	var clarity := int(prog.get("clarity", 20))
 	var warmth := int(prog.get("warmth", -1))
 	var tokens := int(prog.get("tokens", 0))
@@ -1457,11 +1451,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				TaskLink.leave()
 			return
-		if focus_mode == FocusMode.ROAM and (event.keycode == KEY_E or event.keycode == KEY_ENTER or event.keycode == KEY_SPACE):
-			if not _nearest_hotspot.is_empty():
-				get_viewport().set_input_as_handled()
-				_interact_nearest()
-				return
 
 	if event is InputEventKey and focus_mode == FocusMode.CAMPHOR_SEAL and camphor_phase == CamphorPhase.SEAL_READY:
 		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:

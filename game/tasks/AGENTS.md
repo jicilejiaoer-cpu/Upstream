@@ -22,7 +22,7 @@
 
 ## 三维任务人物
 
-需要可操控的驻村员时，实例化公共的 `res://characters/fieldworker/fieldworker.tscn`。该场景自带人物、脚底原点、碰撞和步态。任务提供场地、镜头和交互目标。[接入示例与坐标约定](../../docs/fieldworker.md)
+需要可操控的驻村员时，实例化公共的 `res://characters/fieldworker/fieldworker.tscn`。该场景自带人物、脚底原点、碰撞和步态。任务可保留自己的镜头，也可以使用公共肩后镜头。地点条、交互点和操作提示见[走访组件](../../docs/field-interaction.md)，角色接口见[接入示例与坐标约定](../../docs/fieldworker.md)。
 
 ## 清单
 

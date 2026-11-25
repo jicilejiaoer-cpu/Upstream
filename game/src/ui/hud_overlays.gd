@@ -16,7 +16,8 @@ var camera_ref: Camera3D
 
 # Gameplay HUD (LOOK & WALK)
 var _hud_layer: Control
-var _round_col_label: Label
+var _on_foot := false
+var _hide_field_controls := false
 var _prompt_label: Label
 var _footprint_box: HBoxContainer
 var _footprints: Array[Label] = []
@@ -94,10 +95,20 @@ func show_toast(message: String) -> void:
 	_toast_timer = 4.2
 
 
+func set_field_view(walking: bool) -> void:
+	_on_foot = walking
+	refresh_hud()
+
+
+func set_field_controls_hidden(hide_controls: bool) -> void:
+	_hide_field_controls = hide_controls
+	refresh_hud()
+
+
 func refresh_hud() -> void:
 	var phase := GameStore.phase
 	var in_play_map := (phase == GameStore.Phase.LOOK or phase == GameStore.Phase.WALK)
-	_hud_layer.visible = in_play_map
+	_hud_layer.visible = in_play_map and not _hide_field_controls
 	if phase in [GameStore.Phase.TITLE, GameStore.Phase.YEAR_END, GameStore.Phase.ENDING, GameStore.Phase.LEDGER, GameStore.Phase.UPSTREAM, GameStore.Phase.TEASER]:
 		_toast_panel.visible = false
 	if not in_play_map:
@@ -108,19 +119,12 @@ func refresh_hud() -> void:
 	var labels: Array = ui_copy.get("roundLabels", [])
 	var r_idx := clampi(int(GameStore.sim.get("round", 1)) - 1, 0, maxi(labels.size() - 1, 0))
 	var raw_label := String(labels[r_idx]) if r_idx < labels.size() else "第一回合"
-	# Vertical calligraphy inscription on top-left
-	var chars: Array[String] = []
-	for ch in raw_label:
-		if ch != " ":
-			chars.append(ch)
-	_round_col_label.text = "\n".join(chars)
-
 	var walk_left: int = int(GameStore.sim.get("walkLeft", 0))
 	var in_walk := phase == GameStore.Phase.WALK
 	var state := GameStore.sim
 	var copy: Dictionary = ui_copy["roundtable"]
 	var residents := SimConfig.BASE_RESIDENTS + int(state["newResidents"])
-	_village_stats.text = "   /   ".join([String(copy["hudWater"]) % copy["classShort"][int(state["waterClass"]) - 1], String(copy["hudFund"]) % state["fund"], String(copy["hudPeople"]) % residents])
+	_village_stats.text = "   /   ".join([raw_label, String(copy["hudWater"]) % copy["classShort"][int(state["waterClass"]) - 1], String(copy["hudFund"]) % state["fund"], String(copy["hudPeople"]) % residents])
 	_journal_btn.text = copy["progressBtn"]
 	_go_out_btn.text = String(hud_copy.get("goOut", "出门走访"))
 	_go_out_btn.visible = phase == GameStore.Phase.LOOK
@@ -133,6 +137,7 @@ func refresh_hud() -> void:
 		_footprints[i].visible = i < int(state["seasonWalkCapacity"])
 		_footprints[i].modulate.a = 1.0 if available else 0.24
 
+	_prompt_label.visible = not _on_foot or walk_left <= 0
 	if phase == GameStore.Phase.LOOK:
 		_prompt_label.text = String(hud_copy.get("lookPrompt", "俯瞰山谷，点一户人家或点击「出门走访」"))
 	elif walk_left <= 0:
@@ -221,41 +226,9 @@ func _build_hud() -> void:
 	add_child(_hud_layer)
 	_hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Top-left vertical scroll round inscription
-	var tag_panel := PanelContainer.new()
-	tag_panel.offset_left = 36.0
-	tag_panel.offset_top = 64.0
-	var tstyle := StyleBoxFlat.new()
-	tstyle.bg_color = Color(0.953, 0.945, 0.891, 0.92)
-	tstyle.border_width_left = 2
-	tstyle.border_width_right = 2
-	tstyle.border_color = Color(0.64, 0.27, 0.20, 0.85)
-	tstyle.content_margin_left = 10.0
-	tstyle.content_margin_right = 10.0
-	tstyle.content_margin_top = 12.0
-	tstyle.content_margin_bottom = 12.0
-	tag_panel.add_theme_stylebox_override("panel", tstyle)
-	tag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_layer.add_child(tag_panel)
-
-	_round_col_label = Label.new()
-	_round_col_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_round_col_label.add_theme_font_override("font", serif)
-	_round_col_label.add_theme_font_size_override("font_size", 19)
-	_round_col_label.add_theme_color_override("font_color", Color(0.14, 0.28, 0.24, 1.0))
-	tag_panel.add_child(_round_col_label)
-
-	# Top-center subtle prompt pill
+	# The round and readings sit below the shared location tag.
 	_prompt_label = Label.new()
-	_prompt_label.anchor_left = 0.22
-	_prompt_label.anchor_right = 0.78
-	_prompt_label.anchor_top = 0.0
-	_prompt_label.anchor_bottom = 0.0
-	_prompt_label.offset_left = 0.0
-	_prompt_label.offset_right = 0.0
-	_prompt_label.offset_top = 24.0
-	_prompt_label.offset_bottom = 52.0
-	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.position = Vector2(34.0, 165.0)
 	_prompt_label.add_theme_font_size_override("font_size", 16)
 	_prompt_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.91, 1.0))
 	_prompt_label.add_theme_constant_override("outline_size", 4)
@@ -303,7 +276,7 @@ func _build_hud() -> void:
 	top_right.add_child(_council_btn)
 
 	var strip := HBoxContainer.new()
-	strip.position = Vector2(88.0, 82.0)
+	strip.position = Vector2(34.0, 122.0)
 	strip.add_theme_constant_override("separation", 4)
 	_hud_layer.add_child(strip)
 	var readings := PanelContainer.new()

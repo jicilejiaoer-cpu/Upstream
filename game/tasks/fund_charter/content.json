@@ -1,4 +1,16 @@
 {
+  "chapter": "竹坡第一印",
+  "actions": {
+    "wang_npc": "与王康云交谈",
+    "wang_desk": "查看竹林账册",
+    "clue_herbicide": "查看竹棚药桶",
+    "clue_billhook": "查看旧砍刀",
+    "clue_water_notice": "读水质告示",
+    "clue_tuition": "查看学费单",
+    "chen_board": "读村口公告",
+    "camphor_crowd": "与乡亲交谈",
+    "camphor_table": "查看委托契"
+  },
   "title": "竹坡第一印｜竹坡王家院落与村口老樟树",
   "notebook": "走访手记",
   "close_notebook": "合上手记",

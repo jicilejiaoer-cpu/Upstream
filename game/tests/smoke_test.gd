@@ -156,7 +156,7 @@ func _run() -> void:
 	guide.map.site_chosen.emit(4)
 	_check(not rig.modal_open and rig.sites[rig.site_index].id == "library", "Map pin selects library")
 	guide.get_node("Actions/Walk").pressed.emit()
-	_check(rig.walking and rig.fieldworker.visible and rig.gait.has_animation("walk"), "First-person fieldworker available")
+	_check(rig.walking and rig.fieldworker is Fieldworker and rig.fieldworker.visible, "Village walk shows the shared third-person fieldworker")
 	var before: Vector3 = rig.position
 	Input.action_press("walk_forward")
 	for _i in 4:
@@ -179,7 +179,7 @@ func _run() -> void:
 	for point in [[0,99,false],[-36,151,true],[0,24,true],[0,-7,false],[0,16,false]]:
 		var location := waterfront.to_global(Vector3(point[0],0,point[1]))
 		_check(rig.surface.walkable(Vector2(location.x,location.z)) == point[2], "Waterfront walking surface at " + str(point))
-	var deck_eye: Vector3 = rig.camera.global_position
+	var deck_eye: Vector3 = rig.fieldworker.global_position + Vector3.UP * rig.EYE_HEIGHT
 	rig.show_reservoir_water()
 	_check(rig.camera.global_position.distance_to(deck_eye) < .03, "Sampling and walking share the deck grade")
 	rig.release_external_drive()

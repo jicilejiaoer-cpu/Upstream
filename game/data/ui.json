@@ -177,6 +177,7 @@
     "fundPanel": "善水池余额：%.2f 万\n本回合预计支出：%.2f 万\n全村均视野：%.2f 年\n延迟队列：[%.1f, %.1f]"
   },
   "guide": {
+    "visit_house": "拜访%s",
     "locality": "上游   /   余杭 · 青山村",
     "families": "八户人家",
     "map": "全村地图",
@@ -187,7 +188,7 @@
     "map_key": "M · 全村地图",
     "walk_key": "V · 切换步行与鸟瞰",
     "mood_key": "T · 切换光影",
-    "photo_key": "E · 实景对照",
+    "photo_key": "P · 实景对照",
     "moods": [
       "清朗晴日",
       "金色午后",

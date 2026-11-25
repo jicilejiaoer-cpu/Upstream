@@ -58,6 +58,8 @@ git pull --ff-only
 
 ## 三人协作建议
 
+旧村、王家院落和山谷步行使用公共的 3D 交互提示与驻村员。新现场可以单独放置角色，或直接放置带肩后镜头的角色场景。[走访组件与 Blender 母版](docs/field-interaction.md)
+
 **地图与任务现场通过 `TaskLink` 通信。** 每个任务是 `game/tasks/<id>/` 下的一个目录，放入 `task.json` 即登记。现场用 `TaskLink.entry()` 带入数值，用 `submit()` 结算，用 `leave()` 回地图，地图按存档顺序逐条演出。0.5 人维护地图与核心，2.5 人按任务维护各自的目录和场景。[使用说明](docs/task-link-usage.md) · [通信开发手册 v2](docs/task-link.md) · [给代理的规则](game/tasks/AGENTS.md)
 
 已登记的三个任务各有一份现场清单，写明要做的操作、对白和验收。[老陈账桌](docs/tasks/chen_accounts.md) · [库岸取样](docs/tasks/reservoir_sample.md) · [王家立契](docs/tasks/fund_charter.md)

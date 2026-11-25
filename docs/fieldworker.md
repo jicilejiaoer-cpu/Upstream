@@ -1,6 +1,6 @@
 # 驻村员与三维任务运动
 
-把 [Fieldworker 场景](../game/characters/fieldworker/fieldworker.tscn) 作为子节点放在任务入口。模型身高约 1.74 米，根节点位于鞋底，前方是 Godot 的 −Z。夹克、长裤、平底鞋和斜挎走访包随实例加载。
+把 [Fieldworker 场景](../game/characters/fieldworker/fieldworker.tscn) 作为子节点放在任务入口。模型身高约 1.74 米，根节点位于鞋底，前方是 Godot 的 −Z。夹克、长裤、平底鞋和斜挎走访包随实例加载。王家、旧村和山谷步行使用同一份角色。[肩后镜头与近身交互](field-interaction.md)
 
 ![驻村员小跑的斜前方、侧面和右手近景](media/fieldworker-jog.webp)
 

@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/field_visit/interaction_hud.gd" id="hud"]
+[ext_resource type="Theme" path="res://components/field_visit/field_visit_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://components/field_visit/field_mark.gd" id="mark"]
+
+[ext_resource type="PackedScene" path="res://components/field_visit/location_tag.tscn" id="location"]
+
+[node name="InteractionHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("hud")
+
+[node name="Location" parent="." instance=ExtResource("location")]
+unique_name_in_owner = true
+
+[node name="Aim" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+script = ExtResource("mark")
+world_point = true
+
+[node name="HelpTag" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_bottom = -31.0
+offset_top = -31.0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Location"
+
+[node name="Help" type="Label" parent="HelpTag"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.97, 0.94, 0.86, 1)
+
+[node name="PromptAnchor" type="CenterContainer" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -103.0
+offset_bottom = -40.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Prompt" type="Button" parent="PromptAnchor"]
+unique_name_in_owner = true
+visible = false
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Prompt"
+
+[node name="ActionRow" type="HBoxContainer" parent="PromptAnchor/Prompt"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 13
+alignment = 1
+
+[node name="Keycap" type="PanelContainer" parent="PromptAnchor/Prompt/ActionRow"]
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"Keycap"
+
+[node name="Key" type="Label" parent="PromptAnchor/Prompt/ActionRow/Keycap"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 18
+
+[node name="Action" type="Label" parent="PromptAnchor/Prompt/ActionRow"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.98, 0.95, 0.86, 1)

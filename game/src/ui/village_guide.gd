@@ -1,5 +1,6 @@
 extends Control
 
+signal household_requested(id: StringName)
 signal site_requested(index: int)
 signal walk_requested
 signal mood_requested
@@ -8,6 +9,7 @@ signal overhead_requested
 signal modal_changed(open: bool)
 signal hud_changed(hidden: bool)
 
+@onready var visit: FieldInteractionHUD = %VisitHUD
 @onready var body := $Modal/Panel/Content
 @onready var map = $Modal/Panel/Content/MapBody/Map
 @onready var list := $Modal/Panel/Content/MapBody/Scroll/Locations
@@ -26,11 +28,13 @@ var _last_button: Button
 
 
 func _ready() -> void:
+	resized.connect(_layout_tools)
+	_layout_tools()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/qingshan_sites.json"))
 	sites = data.sites
 	references = data.references
 	copy = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui.json")).guide
-	$Locality.text = copy.locality
+	visit.interaction_requested.connect(household_requested.emit)
 	$Restore.text = copy.restore
 	$Restore.pressed.connect(set_hud_hidden.bind(false))
 	$Actions/Families.text = copy.families
@@ -68,6 +72,18 @@ func _ready() -> void:
 	set_mood(0)
 
 
+func _layout_tools() -> void:
+	var lift := 66.0 if size.x < 1180.0 else 0.0
+	$Actions.offset_top = -78.0 - lift
+	$Actions.offset_bottom = -38.0 - lift
+
+
+func bind_houses(actor: Fieldworker, houses: Node3D) -> void:
+	var labels := {}
+	for house in houses.get_children():
+		labels[house.household_id] = copy.visit_house % GameStore.content.households[house.household_id].name
+	visit.bind_scene(actor, houses, labels, copy.locality, sites[current].name if current < sites.size() else copy.families)
+
 func _location_button(label: String) -> Button:
 	var button := Button.new()
 	button.text = label
@@ -86,13 +102,14 @@ func _select(i: int) -> void:
 func set_view(i: int, walking: bool) -> void:
 	current = i
 	var name_text: String = copy.families if i == sites.size() else sites[i].name
-	$Site.text = name_text
+	visit.set_location(copy.locality, name_text)
+	visit.targets_enabled = walking
 	if walking:
-		$Controls.text = copy.touch_walk if DisplayServer.is_touchscreen_available() else copy.walk_controls
+		visit.set_help(copy.touch_walk if DisplayServer.is_touchscreen_available() else copy.walk_controls)
+	elif i == sites.size():
+		visit.set_help(copy.family_controls)
 	else:
-		$Controls.text = copy.touch_orbit if DisplayServer.is_touchscreen_available() else copy.orbit_controls
-		if i == sites.size():
-			$Controls.text = copy.family_controls
+		visit.set_help(copy.touch_orbit if DisplayServer.is_touchscreen_available() else copy.orbit_controls)
 	$Actions/Walk.text = copy.to_orbit if walking else copy.to_walk
 	$Actions/Photo.disabled = i == sites.size()
 
@@ -117,7 +134,8 @@ func open_map() -> void:
 
 
 func show_custom_view(walking: bool, overhead: bool = false) -> void:
-	$Site.text = copy.overhead if overhead else copy.custom_walk if walking else copy.custom_orbit
+	visit.set_location(copy.locality, copy.overhead if overhead else copy.custom_walk if walking else copy.custom_orbit)
+	visit.targets_enabled = walking
 
 
 func open_photo() -> void:
@@ -145,6 +163,7 @@ func _change_photo(step: int) -> void:
 
 
 func _open_modal() -> void:
+	visit.set_active(false)
 	$Modal.show()
 	modal_changed.emit(true)
 	body.get_node("Header/Close").grab_focus.call_deferred()
@@ -154,6 +173,7 @@ func close_modal() -> void:
 	if not $Modal.visible:
 		return
 	$Modal.hide()
+	visit.set_active(not hud_hidden)
 	photo_image.texture = null
 	modal_changed.emit(false)
 	if is_instance_valid(_last_button) and is_visible_in_tree():
@@ -172,7 +192,7 @@ func handle_shortcut(event: InputEvent) -> bool:
 			close_modal()
 			return true
 		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode in [KEY_M,KEY_E]:
+			if event.keycode in [KEY_M,KEY_E,KEY_P]:
 				close_modal()
 				return true
 		return false
@@ -180,7 +200,7 @@ func handle_shortcut(event: InputEvent) -> bool:
 		match event.keycode:
 			KEY_H: set_hud_hidden(not hud_hidden)
 			KEY_M: open_map()
-			KEY_E: open_photo()
+			KEY_E, KEY_P: open_photo()
 			KEY_T: mood_requested.emit()
 			KEY_V: walk_requested.emit()
 			_: return false
@@ -189,7 +209,8 @@ func handle_shortcut(event: InputEvent) -> bool:
 
 func set_hud_hidden(hide_hud: bool) -> void:
 	hud_hidden = hide_hud
-	for item in [$Locality,$Site,$Controls,$Actions,$Shade]:
+	visit.set_active(not hide_hud and not $Modal.visible)
+	for item in [visit,$Actions,$Shade]:
 		item.visible = not hide_hud
 	$Restore.visible = hide_hud
 	hud_changed.emit(hide_hud)
