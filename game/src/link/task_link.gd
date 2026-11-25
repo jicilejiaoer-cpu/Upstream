@@ -11,6 +11,7 @@ signal checkpoint_loaded
 signal left(task: String)
 
 const Registry = preload("res://src/sim/task_registry.gd")
+const Rules = preload("res://src/sim/chapter_map.gd")
 const DEFAULT_ORDER := 100.0
 
 var _visit: Dictionary = {}
@@ -51,6 +52,90 @@ func resources(task: String) -> PackedStringArray:
 		for extra: String in tasks()[task].get("preload", []):
 			paths.append(Registry.resolve(task, extra))
 	return paths
+
+
+## Manifest-declared task pins rendered directly on the panoramic village map.
+func map_pins(source_state: Dictionary = {}) -> Array[Dictionary]:
+	var snap: Dictionary = display_snapshot() if source_state.is_empty() else Rules.restore(source_state)
+	var pins: Array[Dictionary] = []
+	for id: String in tasks():
+		var manifest: Dictionary = tasks()[id]
+		var pin_data: Variant = manifest.get("map_pin")
+		if not (pin_data is Dictionary) or not ResourceLoader.exists(_scene(id)):
+			continue
+		var pin: Dictionary = pin_data
+		var point: Variant = pin.get("point", [])
+		if not (point is Array) or point.size() < 2:
+			continue
+		var record: Dictionary = snap.get("tasks", {}).get(id, {}).duplicate(true)
+		var done := bool(record.get("done", false))
+		var avail: Array = Rules.available(snap, id) if Rules.RULES.has(id) else []
+		var objectives: Array[Dictionary] = []
+		for raw_obj: Variant in pin.get("objectives", []):
+			if not (raw_obj is Dictionary):
+				continue
+			var obj: Dictionary = raw_obj
+			var met := false
+			if obj.has("key"):
+				met = bool(record.get(String(obj["key"]), false))
+			elif obj.has("requires"):
+				var dep := String(obj["requires"])
+				met = bool(snap.get("tasks", {}).get(dep, {}).get("done", false))
+			objectives.append({
+				"text": String(obj.get("text", "")),
+				"done": met,
+			})
+		var started := false
+		for key: String in record:
+			var val: Variant = record[key]
+			if key != "done" and ((val is bool and val) or (val is int and val > 0) or (val is String and not val.is_empty())):
+				started = true
+				break
+		var status := "done" if done else ("active" if not avail.is_empty() else "waiting")
+		if not done and String(record.get("stance", "")) == "refused":
+			status = "refused"
+		elif not done and not started and not avail.is_empty():
+			status = "new"
+		var badge := "✓" if done else ("…" if status == "waiting" else "!")
+		var avatar_rel := String(pin.get("avatar", ""))
+		var avatar_path := Registry.resolve(id, avatar_rel) if not avatar_rel.is_empty() else ""
+		var action_label := String(pin.get("revisit_label", "回访现场")) if done else (String(pin.get("resume_label", "继续走访")) if started else String(pin.get("enter_label", "前往现场")))
+		var note := ""
+		if status == "refused":
+			note = String(pin.get("refused_note", ""))
+		elif status == "waiting":
+			var advice: Variant = manifest.get("advice")
+			if advice is Dictionary:
+				note = String(advice.get("text", ""))
+		pins.append({
+			"id": id,
+			"order": float(manifest.get("order", DEFAULT_ORDER)),
+			"point": [float(point[0]), float(point[1])],
+			"avatar": avatar_path,
+			"title": String(pin.get("title", manifest.get("name", id))),
+			"subtitle": String(pin.get("subtitle", "")),
+			"who": String(pin.get("who", "")),
+			"place": String(pin.get("place", manifest.get("place", ""))),
+			"summary": String(pin.get("summary", manifest.get("brief", ""))),
+			"objectives": objectives,
+			"status": status,
+			"badge": badge,
+			"done": done,
+			"available": avail,
+			"record": record,
+			"action_label": action_label,
+			"note": note,
+		})
+	pins.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.order < b.order or (a.order == b.order and String(a.id) < String(b.id)))
+	return pins
+
+
+func map_pin(task: String, source_state: Dictionary = {}) -> Dictionary:
+	for pin: Dictionary in map_pins(source_state):
+		if pin.id == task:
+			return pin
+	return {}
 
 
 ## Call just before showing the task scene. `site` is the place that was chosen,

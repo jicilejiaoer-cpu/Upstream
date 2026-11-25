@@ -1,30 +1,89 @@
 {
   "id": "fund_charter",
+  "scene": "fund_charter.tscn",
   "rules": "rules.gd",
   "requires": {"seal": ["chen_accounts"]},
+  "map_pin": {
+    "point": [2820, 1060],
+    "avatar": "assets/portraits/wang_kangyun_avatar.webp",
+    "title": "竹坡第一印",
+    "subtitle": "王家走访 · 托付第一片竹林",
+    "who": "竹农 · 老村长王康云",
+    "place": "竹坡下王家旧屋 / 村口老樟树",
+    "summary": "2015 年春，王康云守着水库上游的一片毛竹林。一家人的开春用度，要靠这一季的笋钱。他愿意领你在村里走走，但自己这片山交出去，头一年的账怎么算？先上他家坐坐。",
+    "objectives": [
+      {"key": "pledged", "text": "登门王家察看屋中细节，听清顾虑并留下试点意向"},
+      {"requires": "chen_accounts", "text": "待老陈确认生态保底补偿与除草工钱"},
+      {"key": "done", "text": "前往村口老樟树下，共同盖印签下竹林经营权委托契"}
+    ],
+    "enter_label": "登门走访",
+    "resume_label": "继续走访",
+    "revisit_label": "回访老樟树",
+    "refused_note": "上回话不投机被王家婉拒。不妨先在屋里细看几件日用物件，摸清他的难处后再开口。"
+  },
   "fixtures": {
-    "partial": {"tasks": {"fund_charter": {"pledged": true}}},
+    "refused": {
+      "tasks": {
+        "fund_charter": {"stance": "refused", "refusals": 1}
+      }
+    },
+    "partial": {
+      "tasks": {
+        "fund_charter": {"pledged": true, "stance": "cautious"}
+      }
+    },
     "ready": {
       "warmth": 35,
       "tasks": {
-        "fund_charter": {"pledged": true},
+        "fund_charter": {"pledged": true, "stance": "cautious"},
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true}
+      }
+    },
+    "empathy_ready": {
+      "warmth": 35,
+      "tasks": {
+        "fund_charter": {"pledged": true, "empathy": 3, "stance": "empathetic"},
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true}
+      }
+    },
+    "funded_ready": {
+      "warmth": 35,
+      "tokens": 33,
+      "tasks": {
+        "fund_charter": {"pledged": true, "empathy": 2, "stance": "empathetic"},
         "chen_accounts": {"compensation": true, "work_note": true, "done": true}
       }
     },
     "done": {
-      "warmth": 35, "tokens": 6, "vetoes": 2, "spring": true,
+      "warmth": 41,
+      "tokens": 0,
+      "vetoes": 2,
+      "spring": true,
       "tasks": {
-        "fund_charter": {"pledged": true, "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true}
+      }
+    },
+    "done_funded": {
+      "warmth": 41,
+      "tokens": 33,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
         "chen_accounts": {"compensation": true, "work_note": true, "done": true}
       }
     }
   },
-  "pin": "资金 · 王家",
+  "pin": "走访 · 王家",
   "place": "竹坡下 · 王家",
-  "name": "让第一份约定兑现",
-  "brief": "在王家摊开首户的账，留下试点意向。老陈确认生计后，到村口老樟树下和各方一起立契。",
-  "result": "善水基金成立，6 枚青瓷筹码到账，春季沙盘开放。",
+  "name": "竹坡第一印 · 托付第一片竹林",
+  "brief": "登门王家察看屋中实情，摊开竹林账册并听清顾虑、留下试点意向。老陈确认保底与工钱后，到村口老樟树下签下竹林经营权委托契。",
+  "result": "王家带头签约，竹林纳入护水管理；委托契作为第四项善水基金查账凭据，签约前后资金余额不变。",
   "track": "tokens",
   "art": "wang",
-  "advice": {"untilDone": "chen_accounts", "text": "王家的意向可先记下。老陈确认两笔账后，可到樟树下正式立契。"}
+  "advice": {
+    "untilDone": "chen_accounts",
+    "text": "王家的试点意向可先记下。回公告栏确认老陈的保底补偿和除草工钱后，再到樟树下签下竹林委托契。"
+  }
 }

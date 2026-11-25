@@ -204,9 +204,9 @@ func _run() -> void:
 	_check(not map.spring_view and store.chapter_map_snapshot()["spring"], "Atomic reward precedes its map animation")
 	await _wait_for_map(map, store)
 	_check(played == ["1.0/pledged", "2.0/work_note", "3.0/compensation", "3.1/warmth", "3.2/done",
-		"4.0/done", "4.1/tokens", "4.2/vetoes", "4.3/spring"], "Animation order across calls and within each settlement")
-	_check(map.spring_view and not map.preview and store.chapter_map_snapshot()["tokens"] == 6, "Real spring state")
-	_check(not store.submit_map_task("fund_charter", "seal"), "Double seal cannot issue funds")
+		"4.0/done", "4.1/vetoes", "4.2/spring"], "Animation order across calls and within each settlement")
+	_check(map.spring_view and not map.preview and store.chapter_map_snapshot()["tokens"] == 0, "Real spring state keeps tokens unchanged")
+	_check(not store.submit_map_task("fund_charter", "seal"), "Double seal cannot repeat settlement")
 	store.begin_chapter_map()
 	_check(store.chapter_map_snapshot()["vetoes"] == 2 and not store.submit_map_task("fund_charter", "seal"), "Resume and revisit C")
 	_check(not store.submit_map_task("reservoir_sample", "file_record"), "B requires labelled sample first")
@@ -215,6 +215,13 @@ func _run() -> void:
 	_check(store.submit_map_task("reservoir_sample", "file_record"), "B resumes and files entry after spring")
 	_check(not store.submit_map_task("reservoir_sample", "file_record") and store.chapter_map_snapshot()["clarity"] == 20, "One observation with no water gain")
 	await _wait_for_map(map, store)
+	# Seed spring startup tokens (registered in Task 4) before testing spring node investments.
+	var funded_state: Dictionary = store.chapter_map_snapshot()
+	funded_state["tokens"] = 6
+	var funded_file := FileAccess.open(store.map_save_path, FileAccess.WRITE)
+	funded_file.store_string(JSON.stringify({"version": 1, "map": funded_state}))
+	funded_file.close()
+	store.begin_chapter_map()
 	_check(not store.submit_map_task("tea_house", "level_1"), "Tea house requires clarity 61")
 	map.pins.buttons[0].pressed.emit()
 	_check(map.get_node("%Enter").visible, "Real spring offers bamboo investment")

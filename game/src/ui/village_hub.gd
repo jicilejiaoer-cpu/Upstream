@@ -17,6 +17,7 @@ var _uses_full_window := false
 @onready var book = $Book
 @onready var panorama = $Panorama
 @onready var records = $FieldRecords
+@onready var task_card = $TaskCard
 @onready var developer_panel = $DeveloperPanel
 @onready var prompt = $RestartPrompt
 @onready var menu = $FieldMenu
@@ -53,6 +54,8 @@ func _ready() -> void:
 	records.dismissed.connect(_leave_records)
 	records.navigate.connect(activate_item)
 	records.sample_updated.connect(_show_sample_step)
+	task_card.enter_requested.connect(_enter_task)
+	task_card.dismissed.connect(_leave_task_card)
 	developer_panel.changed.connect(_show_developer_preview)
 	developer_panel.dismissed.connect(_leave_developer)
 	TaskLink.checkpoint_loaded.connect(_refresh_live_map)
@@ -146,7 +149,7 @@ func _restart_journal() -> void:
 
 
 func activate_item(id: String) -> void:
-	if prompt.visible or menu.visible or records.visible or developer_panel.visible or arrival.busy:
+	if prompt.visible or menu.visible or records.visible or task_card.visible or developer_panel.visible or arrival.busy:
 		return
 	if page == Page.COVER:
 		if id == "book":
@@ -180,10 +183,35 @@ func activate_item(id: String) -> void:
 			$Sound.turn_page()
 			arrival.travel("", panorama.item_rect(id))
 		_:
+			if id.begins_with("task:"):
+				var task_id := id.trim_prefix("task:")
+				var pin := TaskLink.map_pin(task_id)
+				if not pin.is_empty():
+					$Sound.turn_page()
+					task_card.open_pin(pin)
+				return
 			var origin: Rect2 = panorama.item_rect(id)
 			if origin.has_area():
 				$Sound.turn_page()
 				arrival.travel(id, origin)
+
+
+func _enter_task(task_id: String) -> void:
+	var paths := TaskLink.resources(task_id)
+	if paths.is_empty() or not ResourceLoader.exists(paths[0]):
+		return
+	$Sound.turn_page()
+	task_card.close_card(false)
+	if not TaskLink.begin(task_id, {"home": HUB, "back": "回到村图"}):
+		return
+	if get_tree().change_scene_to_file(paths[0]) != OK:
+		TaskLink.end()
+
+
+func _leave_task_card(task_id: String) -> void:
+	$Sound.turn_page()
+	panorama.focus_item("task:" + task_id)
+	_play_feedback()
 
 
 func _refresh_live_map() -> void:
@@ -193,7 +221,7 @@ func _refresh_live_map() -> void:
 
 ## Show what tasks saved, one change at a time and in the order the rules wrote them.
 func _play_feedback() -> void:
-	if page != Page.MAP or _echo or developer_panel.visible or records.sample_active:
+	if page != Page.MAP or _echo or developer_panel.visible or records.sample_active or task_card.visible:
 		return
 	var event := TaskLink.next_feedback()
 	while not event.is_empty():
@@ -264,7 +292,7 @@ func _return_to_archive() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible:
+	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible or task_card.visible:
 		return
 	if not records.visible and panorama.handle_zoom_key(event):
 		get_viewport().set_input_as_handled()
@@ -282,7 +310,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if page == Page.MAP and not menu.visible and not records.visible and not developer_panel.visible and not arrival.busy and event.is_action_pressed("ui_cancel"):
+	if page == Page.MAP and not menu.visible and not records.visible and not task_card.visible and not developer_panel.visible and not arrival.busy and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		activate_item("archive")
 

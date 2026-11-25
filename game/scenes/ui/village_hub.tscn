@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/field_records.tscn" id="records"]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/field_developer_panel.tscn" id="developer"]
+[ext_resource type="Script" path="res://src/ui/field_task_card.gd" id="task_card"]
 
 [sub_resource type="StyleBoxFlat" id="NotePaper"]
 bg_color = Color(0.93, 0.88, 0.75, 0.98)
@@ -66,6 +67,15 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+
+[node name="TaskCard" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("task_card")
 
 [node name="DeveloperPanel" parent="." instance=ExtResource("developer")]
 layout_mode = 1

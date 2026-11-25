@@ -100,3 +100,9 @@
 ## 青山地标发展前后模型
 
 九组模型与图册由本项目制作。东坞礼堂发展后模型沿用项目自建的融设计图书馆 LOD1 底模，五处旧建筑由仓库的老青山村场景导出。其余地标使用分部件建模脚本和村落材质制作。库岸与湿地的变化参照大自然保护协会项目记录和《浙江日报》现场采访。建筑项目档案、设计团队、实景照片发布方和逐图链接见素材包。[逐处设计依据](demos/qingshan-landmarks/地标设计索引.md) · [摄影与航片参考](demos/qingshan-landmarks/参考资料.md)
+
+## 竹坡第一印
+
+竹坡、王家三开间敞厅、院门、石桥和樟树坪按游戏动线建模。堂屋的 2015 年 3 月挂历、竹枝画和春联由项目绘制，字形沿用项目的 Village Print。王家衣着参照任务设定中的春季竹林劳动，服装颜色、走访包、室内陈设和三条对话由项目创作。王康云曾任村长、带项目人员逐户核对竹林情况，有当事人受访记录。报道记载首批村民在 2015 年 11 月加入善水基金，游戏将走访和签约编入同一段行程。人物造型和屋址均为美术推演。[澎湃新闻采访](https://m.thepaper.cn/newsDetail_forward_2042947) · [大自然保护协会项目记录](https://www.tnc.org.cn/content/details33_933.html)
+
+四个人物在 MakeHuman Community 的 hm08 人体、官方基础服装、鞋、发型和肤色素材上制作，使用 MPFB 的基础体型目标和标准蒙皮权重。上述人物素材由原作者按 CC0 发布。项目完成了角色体型适配、布料着色与磨损、骨骼、动作和游戏导出。地图头像从同一角色的近景渲染制成纸本小像。[MakeHuman 许可](https://www.makehumancommunity.org/about/license.html) · [官方 CC0 素材包](https://download.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) · [hm08 网格](https://github.com/makehumancommunity/makehuman) · [MPFB 体型与权重](https://github.com/makehumancommunity/mpfb2)
