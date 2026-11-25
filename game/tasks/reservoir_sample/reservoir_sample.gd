@@ -51,9 +51,11 @@ var checked_sheet := false
 var completed_on_arrival := false
 var filing_plays := 0
 
-# Third-person player & camera state
+# Third-person player & shared HUD components
 @onready var player: Fieldworker = %PlayerWalker
 @onready var visit: FieldInteractionHUD = %VisitHUD
+@onready var dialogue: FieldDialogueOverlay = %DialogueOverlay
+@onready var top_actions: FieldTopRightActions = %TopRightActions
 var cam_yaw := -0.65
 var cam_pitch := 0.24
 var cam_distance := 4.8
@@ -161,26 +163,15 @@ func _connect_ui() -> void:
 	visit.interaction_requested.connect(_on_visit_interaction)
 
 	var back_label := String(entry.get("back", ""))
-	%Back.text = String(copy.back_default) if back_label.is_empty() else back_label
-	%Back.pressed.connect(_leave_scene)
-
-	%GuideToggle.toggled.connect(func(_open: bool) -> void: _refresh_ui())
+	top_actions.set_map_back_text(String(copy.back_default) if back_label.is_empty() else back_label)
+	top_actions.set_journal_labels("手记", "收起", String(copy.buttons.guide_toggle), String(copy.buttons.guide_close))
+	top_actions.map_requested.connect(_leave_scene)
+	top_actions.journal_toggled.connect(func(_open: bool) -> void: _refresh_ui())
 	%NavInletBtn.pressed.connect(func() -> void: _click_hotspot("inlet_sample", true))
 	%NavDeskBtn.pressed.connect(func() -> void: _click_hotspot("desk_reservoir", true))
 
-	%TalkPrimaryBtn.pressed.connect(_on_talk_primary)
-	%TalkRoamBtn.pressed.connect(_exit_focus_to_roam)
-
-	%ScoopBtn.pressed.connect(scoop_water)
-	%LabelBtn.pressed.connect(apply_label_and_submit)
-	%InletGoDeskBtn.pressed.connect(func() -> void: _click_hotspot("desk_reservoir", true))
-	%InletRoamBtn.pressed.connect(_exit_focus_to_roam)
-
-	%CheckSketchBtn.pressed.connect(inspect_sketch)
-	%CheckSheetBtn.pressed.connect(inspect_sheet)
-	%FileRecordBtn.pressed.connect(submit_file_record)
-	%DeskGoInletBtn.pressed.connect(func() -> void: _click_hotspot("inlet_sample", true))
-	%DeskRoamBtn.pressed.connect(_exit_focus_to_roam)
+	dialogue.choice_selected.connect(_on_dialogue_choice)
+	dialogue.advance_requested.connect(_exit_focus_to_roam)
 
 
 func _current_action_labels() -> Dictionary:
@@ -408,7 +399,7 @@ func _on_visit_interaction(action_id: StringName) -> void:
 func _click_hotspot(id: String, shortcut := false) -> void:
 	if not _hotspots.has(id):
 		return
-	%GuideToggle.button_pressed = false
+	top_actions.set_journal_open(false)
 	var info: Dictionary = _hotspots[id]
 	var stand: Vector2 = info.stand
 	var cur := Vector2(player.global_position.x, player.global_position.z)
@@ -580,6 +571,118 @@ func submit_file_record() -> bool:
 	return true
 
 
+func _on_dialogue_choice(choice_id: String) -> void:
+	match choice_id:
+		"talk_primary":
+			_on_talk_primary()
+		"go_inlet":
+			_click_hotspot("inlet_sample", true)
+		"go_desk":
+			_click_hotspot("desk_reservoir", true)
+		"scoop_water":
+			scoop_water()
+		"stick_label":
+			apply_label_and_submit()
+		"check_sketch":
+			inspect_sketch()
+		"check_sheet":
+			inspect_sheet()
+		"file_record":
+			submit_file_record()
+		"back_roam":
+			_exit_focus_to_roam()
+
+
+func _build_dialogue_choices(sampled: bool, done: bool, avail: Array) -> Array:
+	var choices: Array = []
+	match focus_mode:
+		FocusMode.TEA_FARMER, FocusMode.TASTING_CUP, FocusMode.CREEK_MOUTH:
+			var primary_label := String(copy.buttons.go_inlet) if (focus_mode == FocusMode.CREEK_MOUTH or not sampled) else String(copy.buttons.go_desk)
+			choices.append({"id": "talk_primary", "label": primary_label})
+			choices.append({"id": "back_roam", "label": String(copy.buttons.back_roam)})
+		FocusMode.INLET_SAMPLE:
+			if not sampled:
+				choices.append({
+					"id": "scoop_water",
+					"label": String(copy.buttons.scoop_done) if scooped_unlabeled else String(copy.buttons.scoop_water),
+					"disabled": scooped_unlabeled,
+				})
+				choices.append({
+					"id": "stick_label",
+					"label": String(copy.buttons.stick_label),
+					"disabled": (not scooped_unlabeled) or ("sample" not in avail),
+					"accent": scooped_unlabeled and ("sample" in avail),
+				})
+			else:
+				choices.append({"id": "go_desk", "label": String(copy.buttons.go_desk)})
+			choices.append({"id": "back_roam", "label": String(copy.buttons.back_roam)})
+		FocusMode.DESK_REVIEW:
+			if sampled and not done:
+				choices.append({
+					"id": "check_sketch",
+					"label": String(copy.buttons.check_sketch_done) if checked_sketch else String(copy.buttons.check_sketch),
+					"disabled": checked_sketch,
+				})
+				choices.append({
+					"id": "check_sheet",
+					"label": String(copy.buttons.check_sheet_done) if checked_sheet else String(copy.buttons.check_sheet),
+					"disabled": checked_sheet,
+				})
+			var file_disabled := true
+			var file_label := String(copy.buttons.file_record)
+			if done:
+				file_disabled = true
+				file_label = String(copy.buttons.filed_done)
+			elif not sampled:
+				file_disabled = true
+				file_label = String(copy.buttons.file_need_sample)
+			elif not (checked_sketch and checked_sheet):
+				file_disabled = true
+				file_label = String(copy.buttons.file_need_checks)
+			else:
+				file_disabled = "file_record" not in avail
+				file_label = String(copy.buttons.file_record)
+			choices.append({
+				"id": "file_record",
+				"label": file_label,
+				"disabled": file_disabled,
+				"accent": not file_disabled,
+			})
+			if not sampled or done:
+				choices.append({"id": "go_inlet", "label": String(copy.buttons.go_inlet)})
+			choices.append({"id": "back_roam", "label": String(copy.buttons.back_roam)})
+	return choices
+
+
+func _current_beat_key(sampled: bool, done: bool) -> String:
+	match focus_mode:
+		FocusMode.ROAM:
+			return "roam_done" if done else ("roam_partial" if sampled else "roam_fresh")
+		FocusMode.TEA_FARMER:
+			return "tea_farmer_done" if done else ("tea_farmer_partial" if sampled else "tea_farmer_fresh")
+		FocusMode.TASTING_CUP:
+			return "tasting_cup"
+		FocusMode.CREEK_MOUTH:
+			return "creek_mouth"
+		FocusMode.INLET_SAMPLE:
+			if done:
+				return "inlet_revisit"
+			if sampled:
+				return "inlet_sampled"
+			if scooped_unlabeled:
+				return "inlet_scooped"
+			return "inlet_fresh"
+		FocusMode.DESK_REVIEW:
+			if done:
+				return "desk_revisit" if completed_on_arrival else "desk_filed_now"
+			if not sampled:
+				return "desk_empty"
+			if checked_sketch and checked_sheet:
+				return "desk_ready_file"
+			return "desk_partial"
+	return "roam_fresh"
+
+
 func _refresh_ui() -> void:
 	entry = TaskLink.entry(TASK)
 	var prog: Dictionary = entry.get("progress", {})
@@ -594,7 +697,7 @@ func _refresh_ui() -> void:
 	var tier := _water_tier(clarity)
 	var cls_str := String(copy.meters.water_classes[tier])
 
-	# Top-right live readings from TaskLink
+	# Top-left live readings from TaskLink
 	%WaterLabel.text = String(copy.meters.water_fmt) % [clarity, cls_str]
 	%TokensLabel.text = String(copy.meters.tokens_fmt) % tokens
 	if done:
@@ -605,8 +708,8 @@ func _refresh_ui() -> void:
 		%RecordLabel.text = String(copy.meters.record_none)
 
 	# Field note checklist toggle
-	var guide_open: bool = %GuideToggle.button_pressed
-	%GuideToggle.text = String(copy.buttons.guide_close) if guide_open else String(copy.buttons.guide_toggle)
+	var guide_open: bool = top_actions.is_journal_open()
+	top_actions.set_journal_labels("手记", "收起", String(copy.buttons.guide_toggle), String(copy.buttons.guide_close))
 	%GuideMargin.visible = guide_open
 	%GuideTitle.text = String(copy.title)
 	%Step1Label.text = ("%s 1. 前往北溪入库口（%s）取水并贴上点位瓶签" % ["✓" if sampled else "○", spot_id])
@@ -619,86 +722,15 @@ func _refresh_ui() -> void:
 	visit.set_active(focus_mode == FocusMode.ROAM and not guide_open)
 	%WorldPins.visible = (focus_mode == FocusMode.ROAM and not guide_open)
 
-	# Bottom dock visible only in focused interactions
-	%BottomDock.visible = (focus_mode != FocusMode.ROAM)
-	%TalkActions.visible = focus_mode in [FocusMode.TEA_FARMER, FocusMode.TASTING_CUP, FocusMode.CREEK_MOUTH]
-	%InletActions.visible = (focus_mode == FocusMode.INLET_SAMPLE)
-	%DeskActions.visible = (focus_mode == FocusMode.DESK_REVIEW)
-
-	if %TalkActions.visible:
-		%TalkPrimaryBtn.text = String(copy.buttons.go_inlet) if (focus_mode == FocusMode.CREEK_MOUTH or not sampled) else String(copy.buttons.go_desk)
-		%TalkRoamBtn.text = String(copy.buttons.back_roam)
-
-	if %InletActions.visible:
-		%ScoopBtn.visible = not sampled
-		%ScoopBtn.disabled = scooped_unlabeled or sampled
-		%ScoopBtn.text = String(copy.buttons.scoop_done) if (scooped_unlabeled or sampled) else String(copy.buttons.scoop_water)
-		%LabelBtn.visible = not sampled
-		%LabelBtn.disabled = (not scooped_unlabeled) or ("sample" not in avail)
-		%LabelBtn.text = String(copy.buttons.label_done) if sampled else String(copy.buttons.stick_label)
-		%InletGoDeskBtn.visible = sampled
-		%InletGoDeskBtn.text = String(copy.buttons.go_desk)
-		%InletRoamBtn.text = String(copy.buttons.back_roam)
-
-	if %DeskActions.visible:
-		%DeskCheckRow.visible = sampled and not done
-		%CheckSketchBtn.visible = sampled and not done
-		%CheckSketchBtn.disabled = checked_sketch
-		%CheckSketchBtn.text = String(copy.buttons.check_sketch_done) if checked_sketch else String(copy.buttons.check_sketch)
-
-		%CheckSheetBtn.visible = sampled and not done
-		%CheckSheetBtn.disabled = checked_sheet
-		%CheckSheetBtn.text = String(copy.buttons.check_sheet_done) if checked_sheet else String(copy.buttons.check_sheet)
-
-		%FileRecordBtn.visible = true
-		if done:
-			%FileRecordBtn.disabled = true
-			%FileRecordBtn.text = String(copy.buttons.filed_done)
-		elif not sampled:
-			%FileRecordBtn.disabled = true
-			%FileRecordBtn.text = String(copy.buttons.file_need_sample)
-		elif not (checked_sketch and checked_sheet):
-			%FileRecordBtn.disabled = true
-			%FileRecordBtn.text = String(copy.buttons.file_need_checks)
-		else:
-			%FileRecordBtn.disabled = "file_record" not in avail
-			%FileRecordBtn.text = String(copy.buttons.file_record)
-
-		%DeskGoInletBtn.visible = not sampled or done
-		%DeskGoInletBtn.text = String(copy.buttons.go_inlet)
-		%DeskRoamBtn.text = String(copy.buttons.back_roam)
-
-	# Contextual narration beat
-	match focus_mode:
-		FocusMode.ROAM:
-			_set_beat("roam_done" if done else ("roam_partial" if sampled else "roam_fresh"))
-		FocusMode.TEA_FARMER:
-			_set_beat("tea_farmer_done" if done else ("tea_farmer_partial" if sampled else "tea_farmer_fresh"))
-		FocusMode.TASTING_CUP:
-			_set_beat("tasting_cup")
-		FocusMode.CREEK_MOUTH:
-			_set_beat("creek_mouth")
-		FocusMode.INLET_SAMPLE:
-			if done:
-				_set_beat("inlet_revisit")
-			elif sampled:
-				_set_beat("inlet_sampled")
-			elif scooped_unlabeled:
-				_set_beat("inlet_scooped")
-			else:
-				_set_beat("inlet_fresh")
-		FocusMode.DESK_REVIEW:
-			if done:
-				_set_beat("desk_revisit" if completed_on_arrival else "desk_filed_now")
-			elif not sampled:
-				_set_beat("desk_empty")
-			elif checked_sketch and checked_sheet:
-				_set_beat("desk_ready_file")
-			else:
-				_set_beat("desk_partial")
+	# Shared immersive Chinese ink-wash FieldDialogueOverlay active during focused scenes
+	if focus_mode == FocusMode.ROAM:
+		dialogue.hide_dialogue()
+		return
+	var choices := _build_dialogue_choices(sampled, done, avail)
+	_set_beat(_current_beat_key(sampled, done), choices)
 
 
-func _set_beat(key: String) -> void:
+func _set_beat(key: String, choices: Array = []) -> void:
 	var beat: Dictionary = copy.beats.get(key, {})
 	if beat.is_empty():
 		return
@@ -713,13 +745,21 @@ func _set_beat(key: String) -> void:
 		line = line % [clarity, cls_str, tokens]
 	elif "%d" in line and "%s" in line:
 		line = line % [clarity, cls_str]
-	%Speaker.text = String(beat.get("speaker", ""))
-	%Dialogue.text = line
-	%Hint.text = String(beat.get("hint", ""))
+	var speaker := String(beat.get("speaker", ""))
+	var hint := String(beat.get("hint", ""))
+	var final_choices := choices
+	if final_choices.is_empty():
+		var rec: Dictionary = entry.get("record", {})
+		final_choices = _build_dialogue_choices(bool(rec.get("sampled", false)), bool(rec.get("done", false)), entry.get("available", []))
+	var choices_bottom := 152.0 if focus_mode == FocusMode.DESK_REVIEW else 168.0
+	dialogue.show_beat(speaker, line, final_choices, {
+		"hint": hint,
+		"choices_bottom": choices_bottom,
+	})
 
 
 func _physics_process(delta: float) -> void:
-	if focus_mode == FocusMode.ROAM and not %GuideToggle.button_pressed:
+	if focus_mode == FocusMode.ROAM and not top_actions.is_journal_open():
 		var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
 		var axis := (keys + _touch_stick_axis).limit_length()
 		var direction := axis.rotated(-cam_yaw)
@@ -784,7 +824,7 @@ func _update_world_pins() -> void:
 	var done := bool(entry.get("record", {}).get("done", false))
 	for key: String in _pin_buttons:
 		var btn: Button = _pin_buttons[key]
-		if focus_mode != FocusMode.ROAM or %GuideToggle.button_pressed:
+		if focus_mode != FocusMode.ROAM or top_actions.is_journal_open():
 			btn.visible = false
 			continue
 		var anchor: Vector3 = _hotspots[key].anchor + Vector3(0.0, 0.56 if key == "tea_farmer" else 0.38, 0.0)
@@ -807,8 +847,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
-			if %GuideToggle.button_pressed:
-				%GuideToggle.button_pressed = false
+			if top_actions.is_journal_open():
+				top_actions.set_journal_open(false)
 			elif focus_mode != FocusMode.ROAM:
 				_exit_focus_to_roam()
 			else:

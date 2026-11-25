@@ -13,6 +13,8 @@ extends SceneTree
 const HUB := "res://scenes/ui/village_hub.tscn"
 const TASK_ID := "reservoir_sample"
 const ACTOR := "res://characters/fieldworker/fieldworker.tscn"
+const DIALOGUE := "res://components/field_dialogue/dialogue_overlay.tscn"
+const TOP_ACTIONS := "res://components/field_visit/top_right_actions.tscn"
 
 var failures := PackedStringArray()
 var scratch: DirAccess
@@ -125,6 +127,16 @@ func _run() -> void:
 	_reset_slot()
 	var scene = await _open_task()
 	_check(scene.player.scene_file_path == ACTOR, "Scene reuses shared Fieldworker actor")
+	_check(scene.dialogue.scene_file_path == DIALOGUE, "Scene reuses shared FieldDialogueOverlay component")
+	_check(scene.top_actions.scene_file_path == TOP_ACTIONS, "Scene reuses shared FieldTopRightActions A1 icon bar")
+	_check(scene.top_actions.journal_button.display_caption() == "手记" and scene.top_actions.map_button.display_caption() == "村图", "Top-right A1 buttons show 手记 and 村图 captions")
+	scene.top_actions.set_journal_open(true)
+	await _wait_frames(2)
+	_check(scene.get_node("%GuideMargin").visible and scene.top_actions.journal_button.display_caption() == "收起", "Toggling shared journal book logo opens guide card and flips caption to 收起")
+	scene.top_actions.set_journal_open(false)
+	await _wait_frames(2)
+	_check(not scene.get_node("%GuideMargin").visible and scene.top_actions.journal_button.display_caption() == "手记", "Closing shared journal book logo hides guide card cleanly")
+	_check(not scene.dialogue.is_open(), "Shared dialogue overlay stays hidden while roaming")
 	_check(scene.get_node("%WaterLabel").text == "水质 20／Ⅳ 类", "Fresh launch reads clarity 20/Ⅳ类 from TaskLink")
 	_check(scene.get_node("%TokensLabel").text == "筹码 0", "Fresh launch reads tokens 0 from TaskLink")
 	_check("20／Ⅳ 类" in scene.world_refs.sheet_reading.text, "3D monitoring sheet displays live clarity 20/Ⅳ类")
@@ -146,7 +158,7 @@ func _run() -> void:
 	_check(scene.visit.current != null and scene.visit.current.action_id == &"desk_reservoir", "FieldInteractionHUD detects desk_reservoir in reach")
 	await _key(KEY_E)
 	_check(scene.focus_mode == scene.FocusMode.DESK_REVIEW, "Pressing E enters desk review close-up")
-	_check(scene.get_node("%FileRecordBtn").disabled, "Archive button is disabled before sampling")
+	_check(scene.dialogue.is_open() and scene.dialogue.choice_item("file_record").disabled, "Archive choice is disabled before sampling")
 	_check(not scene.submit_file_record() and not link.submit("file_record"), "Premature file_record is rejected by both UI and rules")
 	_check(not link.snapshot().tasks.reservoir_sample.sampled and not link.snapshot().tasks.reservoir_sample.done, "Premature filing writes nothing")
 	await _capture("fresh_desk_empty")
@@ -156,20 +168,21 @@ func _run() -> void:
 	_check(farmer_anim != null and farmer_anim.has_animation(&"idle_tea") and farmer_anim.has_animation(&"talk_tea") and farmer_anim.has_animation(&"nod_tea"), "Rigged 3D tea farmer GLB includes idle_tea, talk_tea and nod_tea animations")
 	scene.open_focus_direct("tea_farmer")
 	await _wait_frames(3)
-	_check("茶" in scene.get_node("%Dialogue").text and "北溪入库口" in scene.get_node("%Dialogue").text, "Tea farmer introduces the turbid tea and north creek inlet")
+	_check("茶" in scene.dialogue.dialogue_text() and "北溪入库口" in scene.dialogue.dialogue_text(), "Tea farmer introduces the turbid tea and north creek inlet")
+	_check(scene.dialogue.active_choice_id() == "talk_primary", "Shared dialogue overlay focuses primary floating choice")
 	await _capture("tea_farmer_talk")
 	scene.open_focus_direct("tasting_cup")
 	await _wait_frames(2)
-	_check("白瓷" in scene.get_node("%Speaker").text, "Tasting cup close-up explains the cup question")
+	_check("白瓷" in scene.dialogue.speaker_text(), "Tasting cup close-up explains the cup question")
 	scene.open_focus_direct("creek_mouth")
 	await _wait_frames(2)
-	_check("上游" in scene.get_node("%Speaker").text, "Upstream creek mouth clearly shows inflow direction")
+	_check("上游" in scene.dialogue.speaker_text(), "Upstream creek mouth clearly shows inflow direction")
 
 	# ---- 2. Go to north inlet LW-N1: scoop water -> apply label (`sample`) -> exit -> cold reload (partial) ----
 	scene.open_focus_direct("inlet_sample")
 	await _wait_frames(2)
 	_check(scene.world_refs.inlet_bottle.root.visible and not scene.world_refs.inlet_bottle.water_body.visible, "Inlet close-up begins with empty bottle")
-	_check(scene.get_node("%LabelBtn").disabled and not scene.apply_label_and_submit(), "Cannot apply label before scooping water")
+	_check(scene.dialogue.choice_item("stick_label").disabled and not scene.apply_label_and_submit(), "Cannot apply label before scooping water")
 
 	_check(scene.scoop_water(), "Scooping fills the bottle at the inlet")
 	_check(scene.world_refs.inlet_bottle.water_body.visible and scene.world_refs.inlet_bottle.cork_seated.visible and not scene.world_refs.inlet_bottle.label_node.visible, "Filled bottle visibly shows water & seated cork before labeling")
@@ -199,17 +212,18 @@ func _run() -> void:
 	# Cross-check creek sketch and monitoring sheet at desk, then file_record!
 	scene.open_focus_direct("desk_reservoir")
 	await _wait_frames(3)
-	_check(scene.get_node("%FileRecordBtn").disabled, "File button waits until both creek sketch and sheet are inspected")
+	_check(scene.dialogue.choice_item("file_record").disabled, "File choice waits until both creek sketch and sheet are inspected")
 	await _capture("partial_desk")
 
 	await _click(scene.screen_point("sketch"))
 	_check(scene.checked_sketch and scene.world_refs.sketch_ring.visible, "Clicking 3D creek sketch verifies inflow & LW-N1 spot")
 	await _click(scene.screen_point("sheet"))
 	_check(scene.checked_sheet and scene.world_refs.sheet_ring.visible, "Clicking 3D monitoring sheet verifies readings")
-	_check(not scene.get_node("%FileRecordBtn").disabled, "File button unlocks after inspecting both sketch and sheet")
+	_check(not scene.dialogue.choice_item("file_record").disabled, "File choice unlocks after inspecting both sketch and sheet")
 
 	var rev_before_file: int = link.snapshot().revision
-	_check(scene.submit_file_record(), "Filing submits TaskLink.submit('file_record')")
+	_check(scene.dialogue.active_choice_id() == "file_record", "Unlocked archive choice becomes active for F-key confirm")
+	await _key(KEY_F)
 	var after_done: Dictionary = link.snapshot()
 	_check(after_done.tasks.reservoir_sample.done and after_done.tasks.reservoir_sample.sampled, "Task marked done after filing")
 	_check(after_done.clarity == 20 and after_done.tokens == 0 and after_done.warmth == -1, "Filing keeps clarity, tokens and warmth completely unchanged")
@@ -232,10 +246,10 @@ func _run() -> void:
 	_check(scene.world_refs.desk_bottle.label_node.visible and scene.world_refs.spot_sign_mounted.visible, "Done revisit retains labeled bottle and same LW-N1 inlet signpost")
 	scene.open_focus_direct("desk_reservoir")
 	await _wait_frames(2)
-	_check("同一条调查记录" in scene.get_node("%Speaker").text and scene.get_node("%FileRecordBtn").disabled, "Done desk revisit shows same single record with no duplicate submit")
+	_check("同一条调查记录" in scene.dialogue.speaker_text() and scene.dialogue.choice_item("file_record").disabled, "Done desk revisit shows same single record with no duplicate submit")
 	scene.open_focus_direct("inlet_sample")
 	await _wait_frames(2)
-	_check("重访同一水口" in scene.get_node("%Speaker").text and scene.world_refs.spot_sign_mounted.visible, "Done inlet revisit lets player recognize the same LW-N1 inlet")
+	_check("重访同一水口" in scene.dialogue.speaker_text() and scene.world_refs.spot_sign_mounted.visible, "Done inlet revisit lets player recognize the same LW-N1 inlet")
 	await _capture("done_revisit_inlet")
 
 	# ---- 4. Custom non-zero clarity & tokens preserved + skipping reservoir_sample still opens spring ----

@@ -1,0 +1,170 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://components/field_dialogue/dialogue_overlay.gd" id="1_overlay"]
+[ext_resource type="Script" path="res://components/field_dialogue/dialogue_fog.gd" id="2_fog"]
+[ext_resource type="Script" path="res://components/field_dialogue/speaker_rule.gd" id="3_rule"]
+[ext_resource type="Script" path="res://components/field_dialogue/dialogue_sound.gd" id="4_sound"]
+
+[node name="FieldDialogueOverlay" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_overlay")
+
+[node name="DialogueSound" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_sound")
+
+[node name="Fog" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.62
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_fog")
+
+[node name="ChoiceAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -384.0
+offset_top = -360.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 162
+
+[node name="ChoiceList" type="VBoxContainer" parent="ChoiceAnchor"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 9
+alignment = 2
+
+[node name="SubtitleRegion" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -176.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 1
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 26
+
+[node name="SubtitleCol" type="VBoxContainer" parent="SubtitleRegion"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 2
+
+[node name="SpeakerPlate" type="VBoxContainer" parent="SubtitleRegion/SubtitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="SpeakerName" type="Label" parent="SubtitleRegion/SubtitleCol/SpeakerPlate"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.843, 0.773, 0.62, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.96)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 5
+theme_override_font_sizes/font_size = 16
+text = "龙坞库岸"
+horizontal_alignment = 1
+
+[node name="SpeakerRule" type="Control" parent="SubtitleRegion/SubtitleCol/SpeakerPlate"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("3_rule")
+
+[node name="SubtitleText" type="Label" parent="SubtitleRegion/SubtitleCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(820, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.953, 0.937, 0.902, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.96)
+theme_override_constants/line_spacing = 6
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 6
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HintText" type="Label" parent="SubtitleRegion/SubtitleCol"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.953, 0.937, 0.902, 0.68)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.92)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/shadow_outline_size = 4
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueCue" type="HBoxContainer" parent="SubtitleRegion/SubtitleCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ContinueDiamond" type="ColorRect" parent="SubtitleRegion/SubtitleCol/ContinueCue"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+size_flags_vertical = 4
+rotation = 0.785398
+pivot_offset = Vector2(3, 3)
+mouse_filter = 2
+color = Color(0.843, 0.773, 0.62, 0.92)
+
+[node name="ContinueLabel" type="Label" parent="SubtitleRegion/SubtitleCol/ContinueCue"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.953, 0.937, 0.902, 0.66)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/shadow_outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "按 F 或点击继续"

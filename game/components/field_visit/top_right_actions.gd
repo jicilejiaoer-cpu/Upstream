@@ -1,0 +1,118 @@
+class_name FieldTopRightActions
+extends Control
+## Shared top-right HUD action bar (Scheme A1) for 3D field tasks:
+## - Journal toggle: miniature Upstream hardcover book logo (`手记` / `收起`)
+## - Village map return: folded Jiangnan ink-wash panorama map icon (`村图`)
+## Place inside a task scene's CanvasLayer/HUD overlay and connect `journal_toggled`
+## and `map_requested` so every task scene shares identical top-right controls.
+
+signal journal_toggled(open: bool)
+signal map_requested
+
+@export var show_journal := true:
+	set(value):
+		show_journal = value
+		_sync_visibility()
+
+@export var show_map := true:
+	set(value):
+		show_map = value
+		_sync_visibility()
+
+@export var journal_caption := "手记":
+	set(value):
+		journal_caption = value
+		_sync_captions()
+
+@export var journal_open_caption := "收起":
+	set(value):
+		journal_open_caption = value
+		_sync_captions()
+
+@export var map_caption := "村图":
+	set(value):
+		map_caption = value
+		_sync_captions()
+
+@onready var journal_button: FieldHudIconButton = %JournalButton
+@onready var map_button: FieldHudIconButton = %MapButton
+
+
+func _ready() -> void:
+	journal_button.toggled.connect(_on_journal_toggled)
+	map_button.pressed.connect(_on_map_pressed)
+	_sync_visibility()
+	_sync_captions()
+	_sync_tooltips()
+
+
+func _sync_visibility() -> void:
+	if not is_node_ready():
+		return
+	journal_button.visible = show_journal
+	map_button.visible = show_map
+
+
+func _sync_captions() -> void:
+	if not is_node_ready():
+		return
+	journal_button.caption = journal_caption
+	journal_button.active_caption = journal_open_caption
+	map_button.caption = map_caption
+
+
+func _sync_tooltips() -> void:
+	if not is_node_ready():
+		return
+	var open := journal_button.button_pressed
+	var j_tip := "收起调查手记" if open else "打开调查手记"
+	journal_button.tooltip_text = j_tip
+	journal_button.accessibility_name = j_tip
+	if map_button.tooltip_text.is_empty():
+		map_button.tooltip_text = "回到村图"
+	if map_button.accessibility_name.is_empty():
+		map_button.accessibility_name = map_button.tooltip_text
+
+
+func set_journal_open(open: bool) -> void:
+	if not is_node_ready():
+		return
+	if journal_button.button_pressed != open:
+		journal_button.button_pressed = open
+	_sync_tooltips()
+
+
+func is_journal_open() -> bool:
+	return is_node_ready() and journal_button.button_pressed
+
+
+func set_journal_labels(closed_label: String, open_label: String, closed_tooltip: String = "", open_tooltip: String = "") -> void:
+	journal_caption = closed_label
+	journal_open_caption = open_label
+	if is_node_ready():
+		var open := journal_button.button_pressed
+		var tip := open_tooltip if open else closed_tooltip
+		if not tip.is_empty():
+			journal_button.tooltip_text = tip
+			journal_button.accessibility_name = tip
+
+
+func set_map_back_text(full_label: String, short_caption: String = "") -> void:
+	var clean := full_label.strip_edges()
+	if not short_caption.is_empty():
+		map_caption = short_caption
+	elif not clean.is_empty() and clean.length() <= 2:
+		map_caption = clean
+	if is_node_ready():
+		var tip := "回到村图" if clean.is_empty() else clean
+		map_button.tooltip_text = tip
+		map_button.accessibility_name = tip
+
+
+func _on_journal_toggled(open: bool) -> void:
+	_sync_tooltips()
+	journal_toggled.emit(open)
+
+
+func _on_map_pressed() -> void:
+	map_requested.emit()

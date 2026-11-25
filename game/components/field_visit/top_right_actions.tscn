@@ -1,0 +1,51 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://components/field_visit/top_right_actions.gd" id="1_script"]
+[ext_resource type="Script" path="res://components/field_visit/hud_icon_button.gd" id="2_btn"]
+[ext_resource type="Theme" path="res://components/field_visit/field_visit_theme.tres" id="3_theme"]
+[ext_resource type="Texture2D" path="res://components/field_visit/assets/icon_journal_book.webp" id="4_book"]
+[ext_resource type="Texture2D" path="res://components/field_visit/assets/icon_village_map.webp" id="5_map"]
+
+[node name="TopRightActions" type="Control"]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -188.0
+offset_top = 18.0
+offset_right = -26.0
+offset_bottom = 104.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -162.0
+offset_bottom = 84.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="JournalButton" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+toggle_mode = true
+script = ExtResource("2_btn")
+icon_texture = ExtResource("4_book")
+caption = "手记"
+active_caption = "收起"
+
+[node name="MapButton" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+script = ExtResource("2_btn")
+icon_texture = ExtResource("5_map")
+caption = "村图"
