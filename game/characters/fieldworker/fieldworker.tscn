@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/fieldworker/fieldworker.gd" id="1_motor"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.glb" id="2_mesh"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.245
+height = 1.70
+
+[node name="Fieldworker" type="CharacterBody3D"]
+collision_layer = 0
+floor_snap_length = 0.20
+script = ExtResource("1_motor")
+
+[node name="BodyCollision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("Capsule")
+
+[node name="Appearance" parent="." instance=ExtResource("2_mesh")]
+rotation = Vector3(0, 3.14159265, 0)

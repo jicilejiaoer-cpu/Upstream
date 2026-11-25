@@ -20,6 +20,10 @@
 8. 界面文案放在清单或自己的内容表里，由脚本读取。
 9. GDScript 用制表符缩进。新文件带上 Godot 生成的 `.uid` 和 `.import`。
 
+## 三维任务人物
+
+需要可操控的驻村员时，实例化公共的 `res://characters/fieldworker/fieldworker.tscn`。该场景自带人物、脚底原点、碰撞和步态。任务提供场地、镜头和交互目标。[接入示例与坐标约定](../../docs/fieldworker.md)
+
 ## 清单
 
 ```json
