@@ -1,0 +1,387 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://tasks/reservoir_sample/reservoir_sample.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="2_actor"]
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="3_visit_hud"]
+[ext_resource type="Theme" path="res://tasks/reservoir_sample/reservoir_theme.tres" id="4_theme"]
+[ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/reservoir_ambience.wav" id="5_amb"]
+[ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/water_scoop.wav" id="6_scoop"]
+[ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/label_stick.wav" id="7_label"]
+[ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/paper_file.wav" id="8_paper"]
+[ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/record_stamp.wav" id="9_stamp"]
+
+[node name="ReservoirSample" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="World" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="PlayerWalker" parent="." instance=ExtResource("2_actor")]
+unique_name_in_owner = true
+automatic_input = false
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 50.0
+near = 0.08
+far = 400.0
+
+[node name="Targets" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Audio" type="Node" parent="."]
+
+[node name="Ambience" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("5_amb")
+volume_db = -14.0
+
+[node name="SfxScoop" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("6_scoop")
+volume_db = -4.0
+
+[node name="SfxLabel" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("7_label")
+volume_db = -4.0
+
+[node name="SfxPaper" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("8_paper")
+volume_db = -5.0
+
+[node name="SfxStamp" type="AudioStreamPlayer" parent="Audio"]
+unique_name_in_owner = true
+stream = ExtResource("9_stamp")
+volume_db = -3.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Overlay" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("4_theme")
+
+[node name="WorldPins" type="Control" parent="HUD/Overlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VisitHUD" parent="HUD/Overlay" instance=ExtResource("3_visit_hud")]
+unique_name_in_owner = true
+
+[node name="MeterStrip" type="PanelContainer" parent="HUD/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 34.0
+offset_top = 106.0
+mouse_filter = 2
+theme_type_variation = &"MeterStrip"
+
+[node name="MeterRow" type="HBoxContainer" parent="HUD/Overlay/MeterStrip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 11
+
+[node name="WaterLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "水质 20／Ⅳ 类"
+
+[node name="Sep1" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "/"
+
+[node name="TokensLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.89, 0.90, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "筹码 0"
+
+[node name="Sep2" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "/"
+
+[node name="RecordLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.89, 0.77, 0.54, 1)
+theme_override_font_sizes/font_size = 14
+text = "空瓶待取样"
+
+[node name="TopRightActions" type="HBoxContainer" parent="HUD/Overlay"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -34.0
+offset_top = 29.0
+offset_right = -34.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="GuideToggle" type="Button" parent="HUD/Overlay/TopRightActions"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+toggle_mode = true
+theme_type_variation = &"PaperTab"
+text = "调查手记"
+
+[node name="Back" type="Button" parent="HUD/Overlay/TopRightActions"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "回到村图"
+
+[node name="GuideMargin" type="MarginContainer" parent="HUD/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -402.0
+offset_top = 78.0
+offset_bottom = 330.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_right = 34
+
+[node name="GuideCard" type="PanelContainer" parent="HUD/Overlay/GuideMargin"]
+layout_mode = 2
+
+[node name="GuideCol" type="VBoxContainer" parent="HUD/Overlay/GuideMargin/GuideCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GuideTitle" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.20, 0.14, 1)
+theme_override_font_sizes/font_size = 16
+text = "库岸取样｜一盏茶的来水"
+
+[node name="Step1Label" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Step2Label" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="SpotDetailLabel" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.34, 0.28, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="GuideNavRow" type="HBoxContainer" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NavInletBtn" type="Button" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol/GuideNavRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "前往北溪入库口"
+
+[node name="NavDeskBtn" type="Button" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol/GuideNavRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "回到茶棚取样桌"
+
+[node name="BottomDock" type="MarginContainer" parent="HUD/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -124.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="Card" type="PanelContainer" parent="HUD/Overlay/BottomDock"]
+layout_mode = 2
+theme_type_variation = &"CaptionBar"
+
+[node name="Row" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TextCol" type="VBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Speaker" type="Label" parent="HUD/Overlay/BottomDock/Card/Row/TextCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.89, 0.72, 0.46, 1)
+theme_override_font_sizes/font_size = 15
+text = "龙坞库岸 · 旧茶棚"
+
+[node name="Dialogue" type="Label" parent="HUD/Overlay/BottomDock/Card/Row/TextCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.97, 0.93, 0.82, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="HUD/Overlay/BottomDock/Card/Row/TextCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.76, 0.68, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="ActionCol" type="VBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(436, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+
+[node name="TalkActions" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TalkPrimaryBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/TalkActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "前往北溪入库口"
+
+[node name="TalkRoamBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/TalkActions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PaperTab"
+text = "退开继续漫步"
+
+[node name="InletActions" type="VBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InletStepRow" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ScoopBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions/InletStepRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "① 俯身舀取库水"
+
+[node name="LabelBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions/InletStepRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SealButton"
+text = "② 贴上点位瓶签 LW-N1"
+
+[node name="InletNavRow" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InletGoDeskBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions/InletNavRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "带水样回茶棚取样桌"
+
+[node name="InletRoamBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/InletActions/InletNavRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "退开继续漫步"
+
+[node name="DeskActions" type="VBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DeskCheckRow" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CheckSketchBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions/DeskCheckRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "① 对照溪沟草图"
+
+[node name="CheckSheetBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions/DeskCheckRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "② 核对监测单"
+
+[node name="DeskBottomRow" type="HBoxContainer" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FileRecordBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions/DeskBottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SealButton"
+text = "核对无误 · 归档记录"
+
+[node name="DeskGoInletBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions/DeskBottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "前往北溪入库口"
+
+[node name="DeskRoamBtn" type="Button" parent="HUD/Overlay/BottomDock/Card/Row/ActionCol/DeskActions/DeskBottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PaperTab"
+text = "退开继续漫步"
