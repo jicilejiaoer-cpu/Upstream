@@ -1,5 +1,35 @@
 extends RefCounted
-## Native meshes keep the paper, beads and keepsake in the same lit 3D space.
+## Native meshes keep the paper, beads and keepsake in the same lit 3D space,
+## while Lao Chen and architectural surfaces share Qingshan's rigged MakeHuman & PBR look.
+
+const CHEN_MODEL := preload("res://tasks/chen_accounts/assets/chen_elder.glb")
+const TEX_PLASTER := preload("res://assets/textures/qingshan/plaster.webp")
+const NRM_PLASTER := preload("res://assets/textures/qingshan/normal-plaster.webp")
+const TEX_ROOF := preload("res://assets/textures/qingshan/roof.webp")
+const NRM_ROOF := preload("res://assets/textures/qingshan/normal-roof.webp")
+const TEX_TIMBER := preload("res://assets/textures/qingshan/timber.webp")
+const NRM_TIMBER := preload("res://assets/textures/qingshan/normal-timber.webp")
+const TEX_STONE := preload("res://assets/textures/qingshan/stoneBlock.webp")
+const NRM_STONE := preload("res://assets/textures/qingshan/normal-stoneBlock.webp")
+const TEX_EARTH := preload("res://assets/textures/qingshan/earth.webp")
+const TEX_BARK := preload("res://assets/textures/qingshan/bark.webp")
+
+
+static func pbr(tex: Texture2D, nrm: Texture2D = null, tint := Color.WHITE, rough := 0.92, uv_scale := Vector3.ONE, triplanar := true) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.albedo_color = tint
+	mat.roughness = rough
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = triplanar
+	mat.uv1_world_triplanar = triplanar
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if nrm:
+		mat.normal_enabled = true
+		mat.normal_texture = nrm
+		mat.normal_scale = 0.60
+	return mat
+
 
 static func material(color: String, grain := 1.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -7,7 +37,7 @@ static func material(color: String, grain := 1.0) -> StandardMaterial3D:
 	mat.roughness = 0.96
 	if grain >= 1.0:
 		mat.albedo_texture = preload("wood.webp")
-		mat.uv1_scale = Vector3(2,2,1)
+		mat.uv1_scale = Vector3(2, 2, 1)
 	elif color in ["e0d2aa", "ebddb5"]:
 		mat.albedo_texture = preload("paper.webp")
 		mat.albedo_color = Color("b0a38d")
@@ -68,21 +98,69 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: int, font: F
 	return item
 
 
+static func _bamboo_spray(parent: Node3D, origin: Vector3, culm_mat: Material, leaf_mat: Material, seed_idx: int) -> void:
+	# Multi-segment Moso culm with internode rings and folded lanceolate leaf pairs.
+	var h := 4.4 + float(seed_idx % 3) * 0.35
+	var lean := Vector3(-0.24 - float(seed_idx % 2) * 0.08, 0.0, float((seed_idx % 3) - 1) * 0.09)
+	var prev := origin
+	for seg in range(1, 7):
+		var t := float(seg) / 6.0
+		var cur := origin + Vector3(lean.x * t * t, h * t, lean.z * t * t)
+		rod(parent, prev, cur, lerpf(0.048, 0.022, t), culm_mat)
+		if seg < 6:
+			var ring := CylinderMesh.new()
+			ring.top_radius = lerpf(0.054, 0.028, t)
+			ring.bottom_radius = ring.top_radius
+			ring.height = 0.024
+			ring.radial_segments = 8
+			shape(parent, cur, ring, material("7b8667", 0.2))
+		prev = cur
+	for j in 5:
+		var ly := origin.y + h * (0.48 + float(j) * 0.11)
+		var base := Vector3(origin.x + lean.x * 0.55, ly, origin.z + lean.z * 0.55)
+		var yaw := float(seed_idx * 47 + j * 71)
+		for side in [-1.0, 1.0]:
+			var twig_end := base + Vector3(cos(deg_to_rad(yaw)) * 0.45 * side, 0.14, sin(deg_to_rad(yaw)) * 0.38)
+			rod(parent, base, twig_end, 0.008, culm_mat)
+			for k in 3:
+				var lt := 0.45 + float(k) * 0.24
+				var lp := base.lerp(twig_end, lt)
+				var blade := _lanceolate_leaf(0.34, 0.042)
+				var node := shape(parent, lp, blade, leaf_mat)
+				node.rotation_degrees = Vector3(14.0 + float(k) * 6.0, yaw + side * (28.0 + float(k) * 18.0), side * 12.0)
+
+
+static func _lanceolate_leaf(length: float, width: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3.ZERO
+	var mid := Vector3(length * 0.45, width * 0.32, 0.0)
+	var tip := Vector3(length, -0.05, 0.0)
+	var left := Vector3(length * 0.45, 0.0, width)
+	var right := Vector3(length * 0.45, 0.0, -width)
+	for pt in [a, left, tip, a, tip, mid, a, mid, tip, a, tip, right]:
+		tool.set_normal(Vector3.UP)
+		tool.add_vertex(pt)
+	return tool.commit()
+
+
 static func market(parent: Node3D, font: Font, words: Dictionary) -> void:
-	var earth := material("8e8c72", 0.3)
-	var plaster := material("c4bba2", 0.3)
-	var timber := material("625545")
-	var tile := material("666b67")
+	var earth := pbr(TEX_EARTH, null, Color(0.80, 0.77, 0.67), 0.96, Vector3(0.32, 0.32, 0.32))
+	var plaster := pbr(TEX_PLASTER, NRM_PLASTER, Color(0.84, 0.81, 0.73), 0.94, Vector3(0.42, 0.42, 0.42))
+	var stone := pbr(TEX_STONE, NRM_STONE, Color(0.82, 0.80, 0.74), 0.90, Vector3(0.50, 0.50, 0.50))
+	var timber := pbr(TEX_TIMBER, NRM_TIMBER, Color(0.52, 0.45, 0.36), 0.84, Vector3(0.65, 0.65, 0.65))
+	var tile := pbr(TEX_ROOF, NRM_ROOF, Color(0.70, 0.73, 0.74), 0.86, Vector3(0.75, 0.75, 0.75))
+	var canopy := material("737a62", 0.2)
 	box(parent, Vector3(0, -0.10, -1), Vector3(22, 0.2, 17), earth)
 	for i in 9:
 		box(parent, Vector3(-7.5 + i * 1.9, 1.3, -5), Vector3(1.88, 2.6, 0.35), plaster)
-		box(parent, Vector3(-7.5 + i * 1.9, 0.3, -4.77), Vector3(1.8, 0.6, 0.2), material("878474"))
+		box(parent, Vector3(-7.5 + i * 1.9, 0.3, -4.77), Vector3(1.8, 0.6, 0.2), stone)
 	for i in 28:
 		var roof := box(parent, Vector3(-8 + i * 0.6, 2.72, -4.8), Vector3(0.58, 0.13, 1.65), tile)
 		roof.rotation_degrees.x = -18
 	for x in [-4.1, 4.2]:
 		rod(parent, Vector3(x, 0, -2.5), Vector3(x, 3.5, -2.5), 0.085, timber)
-	box(parent, Vector3(0, 3.32, -2.65), Vector3(8.5, 0.10, 1.2), material("7b8068"))
+	box(parent, Vector3(0, 3.32, -2.65), Vector3(8.5, 0.10, 1.2), canopy)
 	box(parent, Vector3(3.6, 1.55, -4.5), Vector3(1.9, 1.0, 0.14), timber)
 	label(parent, words.notice, Vector3(3.6, 1.6, -4.4), 37, font, false, Color("dfd0ad"))
 	# A quiet market stall behind the working table.
@@ -94,19 +172,19 @@ static func market(parent: Node3D, font: Font, words: Dictionary) -> void:
 		shoot.height = 0.38 + (i % 3) * 0.07
 		shape(parent, Vector3(-4.75 + (i % 6) * 0.28, 1.0, -3.5 + (i / 6) * 0.35), shoot, material("8c8154"))
 	label(parent, words.stall, Vector3(-4, 1.7, -3.8), 38, font, false)
-	# Bamboo at the edge of the yard; restrained sage rather than saturated green.
-	for i in 9:
-		var x := 5.0 + float(i % 3) * 0.48
-		var z := -4.0 + float(i / 3) * 0.5
-		rod(parent, Vector3(x, 0, z), Vector3(x - 0.25, 4.4, z), 0.045, material("6e7960"))
-		for j in 4:
-			var leaf := oval(parent, Vector3(x - 0.5, 2.3 + j * 0.5, z), Vector3(1.1, 0.035, 0.17), material("6c7757"))
-			leaf.rotation_degrees.z = 22 + j * 12
+	# Restrained Moso bamboo cluster at the yard edge matching Qingshan's botanical style.
+	var culm_mat := pbr(TEX_BARK, null, Color(0.50, 0.59, 0.42), 0.86, Vector3(1.2, 1.2, 1.2))
+	var leaf_mat := material("5b6a4b", 0.2)
+	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in 7:
+		var x := 4.9 + float(i % 3) * 0.56
+		var z := -4.1 + float(i / 3) * 0.58
+		_bamboo_spray(parent, Vector3(x, 0.0, z), culm_mat, leaf_mat, i)
 
 
 static func table(parent: Node3D) -> void:
-	var wood := material("776044")
-	var dark := material("4f4536")
+	var wood := pbr(TEX_TIMBER, NRM_TIMBER, Color(0.66, 0.54, 0.39), 0.86, Vector3(0.45, 0.45, 0.45))
+	var dark := pbr(TEX_TIMBER, NRM_TIMBER, Color(0.44, 0.38, 0.30), 0.88, Vector3(0.55, 0.55, 0.55))
 	for i in 8:
 		box(parent, Vector3(0, 0.8 + (i % 3) * 0.004, -1.94 + i * 0.55), Vector3(7.4, 0.17, 0.537), wood)
 	for x in [-3.15, 3.15]:
@@ -164,49 +242,21 @@ static func billhook(parent: Node3D) -> Node3D:
 
 static func chen(parent: Node3D) -> Dictionary:
 	var root := Node3D.new()
+	root.name = "LaoChen"
 	parent.add_child(root)
-	root.position = Vector3(-2.25, 0, -1.8)
-	var indigo := material("57666b", 0.35)
-	var seam := material("788181", 0.2)
-	var skin := material("ae8d6d", 0.15)
-	var crease := material("705f4e", 0.15)
-	var hair := material("7b7d73", 0.3)
-	box(root, Vector3(0, 0.52, 0), Vector3(1.2, 0.14, 0.7), material("65513c"))
-	oval(root, Vector3(0, 1.25, 0), Vector3(1.04, 1.02, 0.55), indigo)
-	for x in [-0.24, 0.24]:
-		oval(root, Vector3(x, 0.47, 0.26), Vector3(0.35, 0.85, 0.4), material("5b6059"))
-		oval(root, Vector3(x, 0.1, 0.44), Vector3(0.36, 0.16, 0.58), material("42453e"))
-	var head := Node3D.new()
-	root.add_child(head)
-	head.position = Vector3(0, 2.03, 0.1)
-	head.rotation_degrees.x = 11
-	oval(head, Vector3.ZERO, Vector3(0.52, 0.66, 0.47), skin)
-	oval(head, Vector3(0, 0.23, -0.025), Vector3(0.55, 0.25, 0.46), hair)
-	for i in 12:
-		rod(head, Vector3(-0.24+i*0.043,0.29,0.07), Vector3(-0.21+i*0.04,0.23,0.19),0.009,material("a5a391"))
-	for x in [-0.26, 0.26]:
-		oval(head, Vector3(x, -0.01, 0), Vector3(0.1, 0.18, 0.08), skin)
-	oval(head, Vector3(0, -0.02, 0.23), Vector3(0.095, 0.19, 0.13), skin)
-	var brows: Array[MeshInstance3D] = []
-	for x in [-0.115, 0.115]:
-		oval(head, Vector3(x, 0.045, 0.212), Vector3(0.074, 0.025, 0.018), material("393d38"))
-		var brow := box(head, Vector3(x, 0.10, 0.213), Vector3(0.12,0.022,0.018), hair)
-		brow.rotation_degrees.z = -signf(x) * 17
-		brows.append(brow)
-		for j in 3:
-			rod(head, Vector3(x-0.045,-0.015-j*0.025,0.21),Vector3(x+0.035,-0.025-j*0.025,0.22),0.003,crease)
-	rod(head, Vector3(-0.075, -0.15, 0.205), Vector3(0.075, -0.15, 0.205), 0.008, crease)
-	for x in [-0.16, 0.16]:
-		var collar := box(root, Vector3(x, 1.7, 0.27), Vector3(0.24, 0.25, 0.035), seam)
-		collar.rotation_degrees.z = signf(x) * 27
-	box(root, Vector3(0,1.28,0.28),Vector3(0.035,0.75,0.025),seam)
-	for i in 4:
-		oval(root,Vector3(0.06,1.52-i*0.17,0.3),Vector3(0.035,0.035,0.016),material("aca18b"))
-	box(root, Vector3(-0.29,1.35,0.265),Vector3(0.22,0.22,0.025),seam)
-	for side in [-1.0,1.0]:
-		rod(root,Vector3(side*0.42,1.58,0),Vector3(side*0.62,1.0,0.4),0.16,indigo)
-		rod(root,Vector3(side*0.62,1.0,0.4),Vector3(side*0.4,1.0,0.83),0.13,indigo)
-		oval(root,Vector3(side*0.4,1.01,0.91),Vector3(0.24,0.10,0.28),skin)
-		for finger in 4:
-			rod(root,Vector3(side*0.4-0.07+finger*0.044,1.01,0.94),Vector3(side*0.4-0.07+finger*0.044,1.0,1.13),0.023,skin)
-	return {"root":root,"head":head,"brows":brows}
+	root.position = Vector3(-1.62, 0.0, -2.52)
+	root.rotation_degrees.y = 14.0
+
+	# Weathered timber market stool supporting Lao Chen behind the accounting desk.
+	var stool_wood := pbr(TEX_TIMBER, NRM_TIMBER, Color(0.50, 0.41, 0.31), 0.88, Vector3(0.8, 0.8, 0.8))
+	box(root, Vector3(0.0, 0.50, -0.04), Vector3(0.92, 0.10, 0.56), stool_wood)
+	for sx in [-0.34, 0.34]:
+		for sz in [-0.22, 0.14]:
+			box(root, Vector3(sx, 0.25, sz), Vector3(0.08, 0.50, 0.08), stool_wood)
+
+	var model: Node3D = CHEN_MODEL.instantiate()
+	model.name = "ChenElderModel"
+	model.scale = Vector3.ONE * 1.42
+	root.add_child(model)
+	var rig := FieldNpcRig.new(model, &"seated_worried", 0.0, 0.30)
+	return {"root": root, "model": model, "rig": rig}

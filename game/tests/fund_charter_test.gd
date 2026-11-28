@@ -9,6 +9,8 @@ extends SceneTree
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const TASK_ID := "fund_charter"
+const DIALOGUE := "res://components/field_dialogue/dialogue_overlay.tscn"
+const TOP_ACTIONS := "res://components/field_visit/top_right_actions.tscn"
 
 var failures := PackedStringArray()
 var scratch: DirAccess
@@ -267,6 +269,10 @@ func _run() -> void:
 	await _wait_frames(3)
 	var scene = current_scene
 	_check(scene.focus_mode == scene.FocusMode.ROAM and scene.stage == scene.Stage.WANG, "Entering opens in 3rd-person ROAM mode at Wang's courtyard")
+	_check(scene.dialogue.scene_file_path == DIALOGUE, "fund_charter reuses shared FieldDialogueOverlay component")
+	_check(scene.top_actions.scene_file_path == TOP_ACTIONS, "fund_charter reuses shared FieldTopRightActions A1 icon bar")
+	_check(scene.wang_house_rig is FieldNpcRig, "fund_charter NPCs use shared FieldNpcRig controller")
+	_check(not scene.dialogue.is_open(), "Shared dialogue overlay stays hidden while roaming courtyard")
 	_check(scene.get_node("%PlayerWalker").is_visible_in_tree() and scene.get_node("%MiniWorld").is_visible_in_tree(), "3D player walker and full bamboo courtyard mini-world are active")
 	await _capture("fund_charter_courtyard_roam")
 
@@ -328,24 +334,24 @@ func _run() -> void:
 	await _wait_scene(link.resources(TASK_ID)[0])
 	await _wait_frames(3)
 	scene = current_scene
-	_check("上回" in scene.get_node("%Dialogue").text, "Wang remembers prior refusal on re-entry")
+	_check("上回" in scene.dialogue.dialogue_text(), "Wang remembers prior refusal on re-entry")
 
 	# 3. Explore all 4 distributed 3D clues across the bamboo shed, west porch, water vat, and 堂屋 east cabinet!
 	for clue_key in ["clue_herbicide", "clue_billhook", "clue_water_notice", "clue_tuition"]:
 		if scene.screen_point(clue_key) == Vector2(-1, -1):
-			await _mouse_click(scene.get_node("%NotebookToggle").get_global_rect().get_center())
+			await _mouse_click(scene.top_actions.journal_button.get_global_rect().get_center())
 		var pt: Vector2 = scene.screen_point(clue_key)
 		_check(root.get_visible_rect().has_point(pt), "World clue %s is reachable" % clue_key)
 		await _mouse_click(pt)
 		await _finish_approach(scene)
 		if clue_key == "clue_herbicide":
 			await _capture("fund_charter_clue_discovered")
-		await _mouse_click(scene.get_node("%CluePopupClose").get_global_rect().get_center())
+		await _mouse_click(scene.screen_point("step_roam"))
 	_check(scene.discovered_clues.size() == 4, "All 4 distributed 3D world clues discovered")
 	_check(scene.focus_mode == scene.FocusMode.ROAM, "Closing clue inspection returns smoothly to 3rd-person roam")
 
 	# The tuition slip faces the cabinet. Use the in-game location tab to return to the courtyard entrance.
-	await _mouse_click(scene.get_node("%NotebookToggle").get_global_rect().get_center())
+	await _mouse_click(scene.top_actions.journal_button.get_global_rect().get_center())
 	await _mouse_click(scene.get_node("%TabWang").get_global_rect().get_center())
 	await _wait_frames(2)
 	_check(scene.screen_point("wang_npc") != Vector2(-1,-1), "Wang is in sight from the courtyard entrance")
@@ -389,11 +395,11 @@ func _run() -> void:
 	scene._click_hotspot("chen_board")
 	await _finish_approach(scene)
 	await _wait_frames(2)
-	_check(scene.focus_mode == scene.FocusMode.CLUE and "尚待核准" in scene.get_node("%CluePopupDetail").text, "Village notice board reflects pending Chen confirmation")
+	_check(scene.focus_mode == scene.FocusMode.CLUE and "尚待核准" in scene.dialogue.dialogue_text(), "Village notice board reflects pending Chen confirmation")
 	scene._exit_focus_to_roam()
 
 	# 5. Mid-visit exit back to panoramic map, complete Chen's accounts (skip reservoir_sample!), and resume.
-	await _mouse_click(scene.get_node("%Back").get_global_rect().get_center())
+	await _mouse_click(scene.top_actions.map_button.get_global_rect().get_center())
 	await _wait_scene(HUB)
 	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after pledge")
 	_check(link.map_pin(TASK_ID).badge == "…", "Map pin switches to waiting badge while Chen's accounts are pending")
@@ -457,7 +463,7 @@ func _run() -> void:
 	_check(link.snapshot().revision == rev_before + 1 and link.snapshot().tokens == 0 and link.snapshot().warmth == 41, "Repeated input never issues a second charter or changes balance/warmth")
 
 	# 7. Return to panoramic village map after completion -> pin displays '✓' and warmth == 41!
-	await _mouse_click(scene.get_node("%FinishReturn").get_global_rect().get_center())
+	await _mouse_click(scene.screen_point("finish_return"))
 	await _wait_scene(HUB)
 	await _wait_for(func() -> bool: return current_scene.page == current_scene.Page.MAP, "return to panoramic map after completion")
 	_check(link.map_pin(TASK_ID).badge == "✓" and link.display_snapshot().warmth == 41, "Completed task pin switches to check mark and map shows 41 warmth")
@@ -509,7 +515,7 @@ func _run() -> void:
 	for fixture_name in ["refused", "partial", "ready", "empathy_ready", "funded_ready", "done", "done_funded"]:
 		_write_fixture(store, link.tasks()[TASK_ID].fixtures[fixture_name])
 		scene = await _open_task(link, HUB)
-		_check(scene != null and scene.get_node("%Back").is_visible_in_tree(), "Fixture %s opens cleanly with visible return button" % fixture_name)
+		_check(scene != null and scene.top_actions.map_button.is_visible_in_tree(), "Fixture %s opens cleanly with visible return button" % fixture_name)
 
 	# 13. Verify standalone F6 entry works cleanly.
 	link.end()

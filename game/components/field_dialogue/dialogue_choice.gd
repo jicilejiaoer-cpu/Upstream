@@ -45,7 +45,8 @@ func configure(data: Dictionary, serif_font: Font) -> void:
 	accent = bool(data.get("accent", false))
 	_font = serif_font
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
-	custom_minimum_size = Vector2(316.0, 40.0)
+	var text_w := _font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x if _font != null else 0.0
+	custom_minimum_size = Vector2(clampf(text_w + 108.0, 316.0, 560.0), 40.0)
 	_ensure_textures()
 	queue_redraw()
 

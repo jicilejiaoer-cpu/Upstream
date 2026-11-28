@@ -28,10 +28,10 @@
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/clue_water_notice.glb" id="27_clue_water"]
 [ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="28_sky_shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/qingshan/sky.webp" id="29_sky_tex"]
-
 [ext_resource type="Texture2D" path="res://tasks/fund_charter/assets/wall_calendar.png" id="30_calendar"]
-
 [ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="visit"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="31_dialogue"]
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="32_top_actions"]
 
 [sub_resource type="StandardMaterial3D" id="CalendarInk"]
 albedo_texture = ExtResource("30_calendar")
@@ -67,31 +67,52 @@ fog_light_energy = 0.85
 fog_density = 0.0045
 fog_sky_affect = 0.14
 
-[sub_resource type="StyleBoxEmpty" id="Bare"]
-
-[sub_resource type="StyleBoxFlat" id="Caption"]
-bg_color = Color(0.095, 0.117, 0.103, 0.92)
-content_margin_left = 20.0
-content_margin_right = 20.0
-content_margin_top = 12.0
-content_margin_bottom = 14.0
-border_width_top = 2
-border_color = Color(0.59, 0.46, 0.28, 0.78)
-
-[sub_resource type="StyleBoxFlat" id="HoldBg"]
-bg_color = Color(0.79, 0.74, 0.63, 0.85)
+[sub_resource type="StyleBoxFlat" id="MeterStripBox"]
+bg_color = Color(0.082, 0.165, 0.145, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.55, 0.45, 0.34, 0.8)
+border_color = Color(0.79, 0.69, 0.48, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="SealDockBox"]
+bg_color = Color(0.075, 0.125, 0.112, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.72, 0.46, 0.68)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="HoldBg"]
+bg_color = Color(0.24, 0.27, 0.24, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.67, 0.46, 0.62)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
 [sub_resource type="StyleBoxFlat" id="HoldFill"]
-bg_color = Color(0.64, 0.21, 0.15, 1)
+bg_color = Color(0.74, 0.24, 0.17, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_left = 2
@@ -264,6 +285,8 @@ unique_name_in_owner = true
 stream = ExtResource("19_cancel")
 volume_db = -7.0
 
+[node name="Targets" type="Node3D" parent="."]
+
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 10
 
@@ -278,8 +301,6 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2_theme")
 
-[node name="Targets" type="Node3D" parent="."]
-
 [node name="WorldPins" type="Control" parent="HUD/Overlay"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -293,358 +314,186 @@ mouse_filter = 2
 [node name="VisitHUD" parent="HUD/Overlay" instance=ExtResource("visit")]
 unique_name_in_owner = true
 
-[node name="TopMargin" type="MarginContainer" parent="HUD/Overlay"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 64.0
-grow_horizontal = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 4
+[node name="DialogueOverlay" parent="HUD/Overlay" instance=ExtResource("31_dialogue")]
+unique_name_in_owner = true
 
-[node name="TopBar" type="PanelContainer" parent="HUD/Overlay/TopMargin"]
+[node name="MeterStrip" type="PanelContainer" parent="HUD/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 34.0
+offset_top = 106.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("MeterStripBox")
+
+[node name="MeterRow" type="HBoxContainer" parent="HUD/Overlay/MeterStrip"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Bare")
-
-[node name="Row" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar"]
-layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="NotebookToggle" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+[node name="WaterLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
 unique_name_in_owner = true
 layout_mode = 2
-toggle_mode = true
-theme_type_variation = &"PaperTab"
-
-[node name="StageTabs" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar/Row"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TabWang" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row/StageTabs"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PaperTab"
-text = "王家院落"
-
-[node name="TabCamphor" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row/StageTabs"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PaperTab"
-text = "老樟树坪"
-
-[node name="Spacer" type="Control" parent="HUD/Overlay/TopMargin/TopBar/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Meters" type="HBoxContainer" parent="HUD/Overlay/TopMargin/TopBar/Row"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="WaterLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
-unique_name_in_owner = true
-layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.85, 1)
 theme_override_font_sizes/font_size = 13
 text = "水质 20 · Ⅳ 类"
 
-[node name="WarmthLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+[node name="Sep1" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
+theme_override_font_sizes/font_size = 13
+text = "/"
+
+[node name="WarmthLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.91, 0.82, 1)
 theme_override_font_sizes/font_size = 13
 text = "烟火 待访"
 
-[node name="FundLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+[node name="Sep2" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
+theme_override_font_sizes/font_size = 13
+text = "/"
+
+[node name="FundLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.22, 0.16, 1)
+theme_override_colors/font_color = Color(0.93, 0.76, 0.52, 1)
 theme_override_font_sizes/font_size = 13
 text = "资金余额 0 万"
 
-[node name="VetoesLabel" type="Label" parent="HUD/Overlay/TopMargin/TopBar/Row/Meters"]
+[node name="Sep3" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
+theme_override_font_sizes/font_size = 13
+text = "/"
+
+[node name="VetoesLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.89, 0.80, 1)
 theme_override_font_sizes/font_size = 13
 text = "否决印 0 次"
 
-[node name="Back" type="Button" parent="HUD/Overlay/TopMargin/TopBar/Row"]
+[node name="JournalBadgePanel" type="PanelContainer" parent="HUD/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 34.0
+offset_top = 144.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("MeterStripBox")
+
+[node name="JournalBadge" type="Label" parent="HUD/Overlay/JournalBadgePanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "返回全景村图"
+theme_override_colors/font_color = Color(0.78, 0.91, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "手记留记：王家带头签约，竹林纳入护水管理"
+
+[node name="TopRightActions" parent="HUD/Overlay" instance=ExtResource("32_top_actions")]
+unique_name_in_owner = true
 
 [node name="ClueStripMargin" type="MarginContainer" parent="HUD/Overlay"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 1
+anchor_left = 1.0
 anchor_right = 1.0
-offset_top = 64.0
-offset_bottom = 108.0
-grow_horizontal = 2
+offset_left = -436.0
+offset_top = 104.0
+offset_bottom = 356.0
+grow_horizontal = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_right = 14
+theme_override_constants/margin_right = 34
 
-[node name="ClueRow" type="HBoxContainer" parent="HUD/Overlay/ClueStripMargin"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="CluePanel" type="PanelContainer" parent="HUD/Overlay/ClueStripMargin/ClueRow"]
+[node name="CluePanel" type="PanelContainer" parent="HUD/Overlay/ClueStripMargin"]
 layout_mode = 2
 mouse_filter = 0
 
-[node name="ClueChips" type="HBoxContainer" parent="HUD/Overlay/ClueStripMargin/ClueRow/CluePanel"]
-unique_name_in_owner = true
+[node name="NotebookCol" type="VBoxContainer" parent="HUD/Overlay/ClueStripMargin/CluePanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="ClueCount" type="Label" parent="HUD/Overlay/ClueStripMargin/ClueRow/CluePanel/ClueChips"]
-unique_name_in_owner = true
+[node name="NotebookHeader" type="HBoxContainer" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.56, 0.22, 0.15, 1)
-theme_override_font_sizes/font_size = 13
-text = "院落实情 0/4："
+theme_override_constants/separation = 8
 
-[node name="Spacer" type="Control" parent="HUD/Overlay/ClueStripMargin/ClueRow"]
+[node name="ClueCount" type="Label" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol/NotebookHeader"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
+theme_override_colors/font_color = Color(0.56, 0.22, 0.15, 1)
+theme_override_font_sizes/font_size = 14
+text = "院落实情 0/4"
 
-[node name="EmpathyBadge" type="PanelContainer" parent="HUD/Overlay/ClueStripMargin/ClueRow"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="EmpathyText" type="Label" parent="HUD/Overlay/ClueStripMargin/ClueRow/EmpathyBadge"]
+[node name="EmpathyText" type="Label" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol/NotebookHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.20, 0.36, 0.24, 1)
 theme_override_font_sizes/font_size = 13
 text = "体谅之心：初访戒备"
 
-[node name="CluePopup" type="PanelContainer" parent="HUD/Overlay"]
+[node name="ClueChips" type="GridContainer" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 0
-offset_left = 16.0
-offset_top = 114.0
-offset_right = 412.0
-offset_bottom = 268.0
-mouse_filter = 0
-
-[node name="PopupVBox" type="VBoxContainer" parent="HUD/Overlay/CluePopup"]
 layout_mode = 2
-theme_override_constants/separation = 6
+columns = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
-[node name="PopupTop" type="HBoxContainer" parent="HUD/Overlay/CluePopup/PopupVBox"]
+[node name="StageTabs" type="HBoxContainer" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="CluePopupTitle" type="Label" parent="HUD/Overlay/CluePopup/PopupVBox/PopupTop"]
+[node name="TabWang" type="Button" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol/StageTabs"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.54, 0.20, 0.14, 1)
-theme_override_font_sizes/font_size = 15
-text = ""
-
-[node name="CluePopupClose" type="Button" parent="HUD/Overlay/CluePopup/PopupVBox/PopupTop"]
-unique_name_in_owner = true
-layout_mode = 2
 theme_type_variation = &"PaperTab"
-text = "继续漫步"
+text = "王家院落"
 
-[node name="CluePopupDetail" type="Label" parent="HUD/Overlay/CluePopup/PopupVBox"]
+[node name="TabCamphor" type="Button" parent="HUD/Overlay/ClueStripMargin/CluePanel/NotebookCol/StageTabs"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = ""
-autowrap_mode = 3
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTab"
+text = "老樟树坪"
 
-[node name="CluePopupInsight" type="Label" parent="HUD/Overlay/CluePopup/PopupVBox"]
+[node name="SealDock" type="PanelContainer" parent="HUD/Overlay"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.38, 0.24, 1)
-theme_override_font_sizes/font_size = 13
-text = ""
-autowrap_mode = 3
-
-[node name="BottomMargin" type="MarginContainer" parent="HUD/Overlay"]
+visible = false
 layout_mode = 1
-anchors_preset = 12
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -114.0
-grow_horizontal = 2
+offset_left = -356.0
+offset_top = -286.0
+offset_right = -36.0
+offset_bottom = -208.0
+grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
-
-[node name="BottomCard" type="PanelContainer" parent="HUD/Overlay/BottomMargin"]
-theme_override_styles/panel = SubResource("Caption")
-layout_mode = 2
 mouse_filter = 0
+theme_override_styles/panel = SubResource("SealDockBox")
 
-[node name="Columns" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard"]
+[node name="SealCol" type="VBoxContainer" parent="HUD/Overlay/SealDock"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
-[node name="StoryCol" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 4
-
-[node name="SpeakerRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Speaker" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol/SpeakerRow"]
+[node name="SealHoldButton" type="Button" parent="HUD/Overlay/SealDock/SealCol"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.89, 0.72, 0.46, 1)
-theme_override_font_sizes/font_size = 15
-text = "竹坡下 · 王家院落"
-
-[node name="JournalBadge" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol/SpeakerRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.73, 0.84, 0.68, 1)
-theme_override_font_sizes/font_size = 14
-text = "手记留记：王家带头签约，竹林纳入护水管理"
-
-[node name="Dialogue" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
-theme_override_colors/font_color = Color(0.97,0.93,0.82,1)
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = ""
-autowrap_mode = 3
-
-[node name="Hint" type="Label" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/StoryCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.76, 0.68, 1)
-theme_override_font_sizes/font_size = 13
-text = ""
-autowrap_mode = 3
-
-[node name="ActionCol" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(420, 0)
-alignment = 1
-theme_override_constants/separation = 6
-
-[node name="ChoiceBox" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="WangActions" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="CheckRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="CheckIncome" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/CheckRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PaperTab"
-text = "① 核对竹林年收"
-
-[node name="CheckTerms" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/CheckRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PaperTab"
-text = "② 核对委托与补偿"
-
-[node name="PledgeRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="PledgeButton" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/PledgeRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SealButton"
-text = "在意向单留记"
-
-[node name="StepBackWang" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/PledgeRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PaperTab"
-text = "退开继续漫步"
-
-[node name="GoCamphor" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/WangActions/PledgeRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-text = "沿石阶去老樟树 →"
-
-[node name="CamphorActions" type="VBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SealRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SealHoldButton" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/SealRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"SealButton"
 text = "长按落印 · 生态底线印"
 
-[node name="StepBackCamphor" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/SealRow"]
+[node name="HoldBar" type="ProgressBar" parent="HUD/Overlay/SealDock/SealCol"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PaperTab"
-text = "退开继续漫步"
-
-[node name="HoldBar" type="ProgressBar" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 12)
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/background = SubResource("HoldBg")
 theme_override_styles/fill = SubResource("HoldFill")
 max_value = 1.0
 show_percentage = false
-
-[node name="PostSealRow" type="HBoxContainer" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="BackWang" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/PostSealRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PaperTab"
-text = "← 回王家院落"
-
-[node name="FinishReturn" type="Button" parent="HUD/Overlay/BottomMargin/BottomCard/Columns/ActionCol/CamphorActions/PostSealRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "返回全景村图"

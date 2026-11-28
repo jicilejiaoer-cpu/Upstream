@@ -18,6 +18,8 @@ func _run() -> void:
 	await scene_changed
 	var world := current_scene
 	var rig = world.get_node("CameraRig")
+	_check(world.dialogue.scene_file_path == "res://components/field_dialogue/dialogue_overlay.tscn", "Old village reuses shared FieldDialogueOverlay")
+	_check(world.top_actions.scene_file_path == "res://components/field_visit/top_right_actions.tscn", "Old village reuses shared FieldTopRightActions")
 	var ids := PackedStringArray()
 	for site: Dictionary in rig.sites:
 		ids.append(site.id)
@@ -40,8 +42,8 @@ func _run() -> void:
 		world.visit.refresh()
 		_check(world.visit.current != null and world.visit.current.action_id == StringName(site.id), "Readable landmark at " + str(site.id))
 		world.visit.get_node("%Prompt").pressed.emit()
-		_check(rig.modal_open and world.get_node("%Description").text == site.description, "Correct description at " + str(site.id))
-		world.get_node("%CloseNotes").pressed.emit()
+		_check(rig.modal_open and world.dialogue.is_open() and world.dialogue.dialogue_text() == site.description, "Correct description at " + str(site.id))
+		world.dialogue.trigger_choice("close")
 		var start: Vector3 = rig.position
 		var feet := Vector2(start.x, start.z)
 		_check(rig.walking and rig.surface.walkable(feet), "Blocked landing: " + str(site.id))

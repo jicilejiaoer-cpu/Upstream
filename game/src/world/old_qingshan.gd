@@ -6,6 +6,8 @@ const EARTH := preload("res://assets/textures/qingshan/footpath.webp")
 
 @onready var rig = $CameraRig
 @onready var visit: FieldInteractionHUD = %VisitHUD
+@onready var dialogue: FieldDialogueOverlay = %DialogueOverlay
+@onready var top_actions: FieldTopRightActions = %TopRightActions
 var ui: Dictionary
 var _yard_areas: Array[Dictionary]
 var _arrived := false
@@ -44,13 +46,14 @@ func _ready() -> void:
 		labels[site.id] = ui.inspect % site.name
 	visit.bind_scene(rig.fieldworker, $Stops, labels, ui.chapter, "")
 	visit.interaction_requested.connect(_inspect_site)
-	%CloseNotes.text = ui.close_notes
-	%CloseNotes.pressed.connect(_end_reading)
+	dialogue.choice_selected.connect(func(_id: String) -> void: _end_reading())
+	dialogue.advance_requested.connect(_end_reading)
 	var entry: Dictionary = TaskLink.entry(TASK)
-	%Back.text = ui.back if entry.back.is_empty() else entry.back
+	top_actions.set_map_back_text(ui.back if entry.back.is_empty() else entry.back)
+	top_actions.map_button.add_to_group("village_hub_return")
+	top_actions.map_requested.connect(_return_to_hub)
 	%Previous.text = ui.previous
 	%Next.text = ui.next
-	%Back.pressed.connect(_return_to_hub)
 	%Previous.pressed.connect(_change_site.bind(-1))
 	%Next.pressed.connect(_change_site.bind(1))
 	%Mode.pressed.connect(rig.toggle_walk)
@@ -166,11 +169,15 @@ func _show_notes(index: int, walking: bool) -> void:
 	visit.set_help(ui.walk_help)
 	visit.set_active(walking)
 	%Mode.text = ui.orbit if walking else ui.walk
-	%Description.text = site.description
-	%Help.text = ui.orbit_help
-	%Notes.visible = not walking
-	%Help.visible = not walking
-	%CloseNotes.hide()
+	if walking:
+		dialogue.hide_dialogue()
+	else:
+		dialogue.show_beat(site.name, site.description, [], {
+			"hint": ui.orbit_help,
+			"show_continue": false,
+			"instant": true,
+			"capture_confirm_keys": false,
+		})
 	_remember_visit()
 
 
@@ -179,19 +186,17 @@ func _inspect_site(id: StringName) -> void:
 		if StringName(site.id) == id:
 			rig.modal_open = true
 			visit.set_active(false)
-			%Description.text = site.description
-			%Notes.show()
-			%CloseNotes.show()
-			%CloseNotes.grab_focus()
 			%Actions.hide()
+			dialogue.show_beat(site.name, site.description, [{"id": "close", "label": ui.close_notes}], {
+				"hint": ui.chapter,
+			})
 			return
 
 
 func _end_reading() -> void:
 	rig.modal_open = false
-	%Notes.hide()
-	%CloseNotes.hide()
 	%Actions.show()
+	dialogue.hide_dialogue()
 	visit.set_active(rig.walking)
 
 

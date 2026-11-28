@@ -327,7 +327,7 @@ func _exercise() -> void:
 	var rig = current_scene.get_node("CameraRig")
 	_check(rig.sites[rig.site_index].id == "library" and not rig.walking, "The field records preserve the first act entry")
 	await _capture("first_act")
-	await _click(current_scene.get_node("%Back").get_global_rect().get_center())
+	await _click(current_scene.top_actions.map_button.get_global_rect().get_center())
 	if not await _wait_for(_on_map, "the full map after a visit"):
 		return
 	_check(visits.is_visited("library"), "A real visit leaves its own bookmark")

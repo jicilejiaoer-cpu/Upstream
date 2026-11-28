@@ -76,7 +76,7 @@ func _run() -> void:
 		_check(difference < 0.05, "Destination plate must match live camera")
 	print("Animated arrival and reveal: %d ms" % (Time.get_ticks_msec() - start))
 
-	current_scene.get_node("%Back").pressed.emit()
+	current_scene.top_actions.map_button.pressed.emit()
 	await scene_changed
 	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "The village returns directly to the panorama")
 	arrival = current_scene.get_node("Arrival")
@@ -91,7 +91,7 @@ func _run() -> void:
 	await _wait_until_gone(arrival.get_instance_id())
 	_check(journal.last_site == "market", "Skip still honors destination")
 
-	current_scene.get_node("%Back").pressed.emit()
+	current_scene.top_actions.map_button.pressed.emit()
 	await scene_changed
 	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Skipping a trip preserves the return map")
 	arrival = current_scene.get_node("Arrival")

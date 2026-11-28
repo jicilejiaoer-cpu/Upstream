@@ -77,7 +77,7 @@ var _touch_stick_axis := Vector2.ZERO
 var _touch_id := -1
 
 var _anim_t := 0.0
-var _farmer_pose: StringName = &""
+var farmer_rig: FieldNpcRig
 var _scoop_tween: Tween
 var _bottle_inlet_base := Vector3.ZERO
 
@@ -87,6 +87,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	completed_on_arrival = bool(entry.get("record", {}).get("done", false))
 	world_refs = WorldBuilder.build_all(%World)
+	farmer_rig = FieldNpcRig.new(world_refs.tea_farmer, &"idle_tea", 0.0, 0.28)
 	_bottle_inlet_base = (world_refs.inlet_bottle.root as Node3D).position
 	_setup_player()
 	_setup_hotspots()
@@ -271,24 +272,8 @@ func _sync_world_visuals() -> void:
 	(world_refs.sheet_ring as Node3D).visible = checked_sheet or done
 
 	var desired_pose := &"talk_tea" if focus_mode == FocusMode.TEA_FARMER else (&"nod_tea" if done else &"idle_tea")
-	_set_farmer_pose(desired_pose, _farmer_pose == &"")
-
-
-func _set_farmer_pose(next_pose: StringName, instant := false) -> void:
-	var anim: AnimationPlayer = world_refs.get("farmer_anim") as AnimationPlayer
-	if anim == null or not anim.has_animation(next_pose):
-		return
-	var still := EntryPreferences.reduced_motion
-	if _farmer_pose == next_pose and not instant:
-		anim.speed_scale = 0.0 if still else 1.0
-		return
-	_farmer_pose = next_pose
-	var clip := anim.get_animation(next_pose)
-	clip.loop_mode = Animation.LOOP_LINEAR
-	anim.play(next_pose, 0.0 if instant or still else 0.28)
-	anim.speed_scale = 0.0 if still else 1.0
-	if still or instant:
-		anim.seek(clip.length * (0.28 if next_pose == &"talk_tea" else 0.16), true)
+	if farmer_rig:
+		farmer_rig.set_pose(desired_pose, farmer_rig.pose == &"", 0.28 if desired_pose == &"talk_tea" else 0.16)
 
 
 func _teleport_player(xz: Vector2, yaw: float) -> void:

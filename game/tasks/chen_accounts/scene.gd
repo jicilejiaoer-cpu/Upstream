@@ -1,6 +1,10 @@
 extends Node3D
 
 const LocationTag = preload("res://components/field_visit/location_tag.tscn")
+const DialogueOverlay = preload("res://components/field_dialogue/dialogue_overlay.tscn")
+const TopRightActions = preload("res://components/field_visit/top_right_actions.tscn")
+const SHADER_SKY := preload("res://src/world/qingshan/sky.gdshader")
+const TEX_SKY := preload("res://assets/textures/qingshan/sky.webp")
 
 const TASK := "chen_accounts"
 const Props = preload("props.gd")
@@ -19,11 +23,10 @@ var abacus: Dictionary
 var knife: Node3D
 var seal: Label3D
 var keepsake: Label3D
-var dialogue: Label
-var hint: Label
+var dialogue: FieldDialogueOverlay
+var top_actions: FieldTopRightActions
 var counter: Label
 var readings: Label
-var back: Button
 var audio: AudioStreamPlayer
 var selected := ""
 var focused_slot := "compensation"
@@ -35,11 +38,17 @@ var completed_on_arrival := false
 var completion_plays := 0
 var motion: Tween
 
+var _current_line := ""
+var _current_hint := ""
+var _is_done := false
+var _pose_initialized := false
+
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/chen_accounts/text.json"))
 	var entry: Dictionary = TaskLink.entry(TASK)
 	completed_on_arrival = entry.record.done
+	_current_hint = String(words.instructions)
 	_build_world()
 	_build_ledger()
 	_build_interface()
@@ -49,34 +58,53 @@ func _ready() -> void:
 
 
 func _build_world() -> void:
+	# Match Qingshan's shared overcast sky & warm daylight palette across all tasks.
 	var environment := WorldEnvironment.new()
 	var settings := Environment.new()
-	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color("d4d1b9")
+	var sky := Sky.new()
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = SHADER_SKY
+	sky_mat.set_shader_parameter("panorama", TEX_SKY)
+	sky_mat.set_shader_parameter("mist", 0.24)
+	sky.sky_material = sky_mat
+	settings.background_mode = Environment.BG_SKY
+	settings.sky = sky
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("f0eee3")
-	settings.ambient_light_energy = 0.8
+	settings.ambient_light_color = Color(0.86, 0.88, 0.89)
+	settings.ambient_light_sky_contribution = 0.25
+	settings.ambient_light_energy = 0.62
+	settings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	settings.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	environment.environment = settings
 	add_child(environment)
+
 	var sunlight := DirectionalLight3D.new()
-	sunlight.rotation_degrees = Vector3(-55,-25,0)
-	sunlight.light_color = Color("fff8ea")
-	sunlight.light_energy = 0.65
+	sunlight.rotation_degrees = Vector3(-54.0, -28.0, 0.0)
+	sunlight.light_color = Color(1.0, 0.94, 0.84)
+	sunlight.light_energy = 0.68
 	sunlight.shadow_enabled = true
+	sunlight.shadow_opacity = 0.72
+	sunlight.shadow_bias = 0.05
 	add_child(sunlight)
+
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-24.0, 145.0, 0.0)
+	fill.light_color = Color(0.80, 0.86, 0.88)
+	fill.light_energy = 0.20
+	fill.shadow_enabled = false
+	add_child(fill)
+
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.position = Vector3(0, 8.6, 6.7)
-	camera.look_at(Vector3(0,0.95,-0.1))
+	camera.look_at(Vector3(0, 0.95, -0.1))
 	camera.current = true
 	Props.market(self, FONT, words)
 	Props.table(self)
 	actor = Props.chen(self)
 	abacus = Props.abacus(self)
 	knife = Props.billhook(self)
-	Props.label(self, words.name, Vector3(-2.25, 2.9, -1.5), 38, FONT, false)
 	keepsake = Props.label(self, words.billhook, Vector3(-2.5, 1.0, 1.75), 25, FONT)
 	audio = AudioStreamPlayer.new()
 	audio.stream = preload("abacus.wav")
@@ -89,132 +117,139 @@ func _fit_camera() -> void:
 
 
 func _build_ledger() -> void:
-	var paper := Props.material("e0d2aa",0.25)
+	var paper := Props.material("e0d2aa", 0.25)
 	var binding := Props.material("5b655d")
-	Props.box(self, Vector3(0.75,0.94,-0.35),Vector3(3.8,0.09,2.6),binding)
+	Props.box(self, Vector3(0.75, 0.94, -0.35), Vector3(3.8, 0.09, 2.6), binding)
 	for i in 5:
-		Props.box(self, Vector3(0.75,0.98+i*0.007,-0.35),Vector3(3.72,0.008,2.52),paper)
-	Props.box(self,Vector3(0.75,1.024,-0.35),Vector3(0.025,0.004,2.52),Props.material("b5a17f"))
-	Props.label(self, words.ledger_title,Vector3(0.75,1.04,-1.41),35,FONT)
-	Props.label(self, words.ledger_footer,Vector3(0.75,1.04,0.76),22,FONT)
+		Props.box(self, Vector3(0.75, 0.98 + i * 0.007, -0.35), Vector3(3.72, 0.008, 2.52), paper)
+	Props.box(self, Vector3(0.75, 1.024, -0.35), Vector3(0.025, 0.004, 2.52), Props.material("b5a17f"))
+	Props.label(self, words.ledger_title, Vector3(0.75, 1.04, -1.41), 35, FONT)
+	Props.label(self, words.ledger_footer, Vector3(0.75, 1.04, 0.76), 22, FONT)
 	for i in 2:
 		var op: String = OPS[i]
 		var x := -0.17 + i * 1.84
-		slots[op] = Vector3(x,1.055,-0.20)
-		homes[op] = Vector3(x,1.02,1.55)
-		Props.label(self, words.land if i == 0 else words.labor,Vector3(x,1.04,-1.04),32,FONT)
+		slots[op] = Vector3(x, 1.055, -0.20)
+		homes[op] = Vector3(x, 1.02, 1.55)
+		Props.label(self, words.land if i == 0 else words.labor, Vector3(x, 1.04, -1.04), 32, FONT)
 		var rim := Node3D.new()
 		add_child(rim)
 		rim.position = slots[op]
 		var ink := Props.material("9c8a68")
-		for side in [-1.0,1.0]:
-			Props.box(rim,Vector3(side*0.80,-0.02,0),Vector3(0.015,0.008,1.10),ink)
-			Props.box(rim,Vector3(0,-0.02,side*0.55),Vector3(1.60,0.008,0.015),ink)
+		for side in [-1.0, 1.0]:
+			Props.box(rim, Vector3(side * 0.80, -0.02, 0), Vector3(0.015, 0.008, 1.10), ink)
+			Props.box(rim, Vector3(0, -0.02, side * 0.55), Vector3(1.60, 0.008, 0.015), ink)
 		rims[op] = rim
-		Props.label(self,words.land_hint if i == 0 else words.labor_hint,Vector3(x,1.04,-0.2),25,FONT,true,Color("968566"))
+		Props.label(self, words.land_hint if i == 0 else words.labor_hint, Vector3(x, 1.04, -0.2), 25, FONT, true, Color("968566"))
 		var card := Node3D.new()
 		card.name = op
 		add_child(card)
-		Props.box(card,Vector3.ZERO,Vector3(1.53,0.018,0.99),Props.material("ebddb5",0.2))
-		Props.box(card,Vector3(-0.68,0.012,0),Vector3(0.015,0.004,0.89),Props.material("9f6553"))
-		Props.label(card,words[op+"_title"],Vector3(0,0.025,-0.32),40,FONT)
-		Props.label(card,words[op+"_body"],Vector3(0,0.025,0.09),29,FONT)
-		var confirmed := Props.label(card,words.confirmed,Vector3(0.52,0.03,0.35),20,FONT,true,Color("8e503c"))
+		Props.box(card, Vector3.ZERO, Vector3(1.53, 0.018, 0.99), Props.material("ebddb5", 0.2))
+		Props.box(card, Vector3(-0.68, 0.012, 0), Vector3(0.015, 0.004, 0.89), Props.material("9f6553"))
+		Props.label(card, words[op + "_title"], Vector3(0, 0.025, -0.32), 40, FONT)
+		Props.label(card, words[op + "_body"], Vector3(0, 0.025, 0.09), 29, FONT)
+		var confirmed := Props.label(card, words.confirmed, Vector3(0.52, 0.03, 0.35), 20, FONT, true, Color("8e503c"))
 		confirmed.name = "Confirmed"
 		confirmed.visible = false
 		cards[op] = card
-	seal = Props.label(self,words.stamp,Vector3(0.75,1.07,0.57),30,FONT,true,Color("9d4f39"))
+	seal = Props.label(self, words.stamp, Vector3(0.75, 1.07, 0.57), 30, FONT, true, Color("9d4f39"))
 	seal.visible = false
 
 
-func _style(background: Color, border := Color("9d987e")) -> StyleBoxFlat:
+func _meter_strip_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = border
+	style.bg_color = Color(0.082, 0.165, 0.145, 0.88)
+	style.border_color = Color(0.79, 0.69, 0.48, 0.55)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(3)
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
 	return style
 
 
-func _ui_label(text: String, size: int) -> Label:
+func _meter_label(text: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font",FONT)
-	label.add_theme_font_size_override("font_size",size)
-	label.add_theme_color_override("font_color",Color("353e37"))
+	label.add_theme_font_override("font", FONT)
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
+	layer.layer = 10
 	add_child(layer)
 	var frame := Control.new()
+	frame.name = "Overlay"
 	layer.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var header := PanelContainer.new()
-	frame.add_child(header)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = 110
-	header.add_theme_stylebox_override("panel",_style(Color(0.91,0.88,0.77,0.97)))
-	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Top-left shared LocationTag + dark-jade MeterStrip (unified with Tasks 02 & 03)
 	var location = LocationTag.instantiate()
 	frame.add_child(location)
 	location.set_location(words.chapter, words.title)
-	var right := VBoxContainer.new()
-	frame.add_child(right)
-	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	right.offset_left = -370
-	right.offset_right = -28
-	right.offset_top = 24
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	counter = _ui_label("",20)
-	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(counter)
-	readings = _ui_label("",16)
-	readings.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(readings)
-	var subtitle := _ui_label(words.subtitle, 15)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(subtitle)
-	var lower := PanelContainer.new()
-	frame.add_child(lower)
-	lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	lower.offset_left = 24
-	lower.offset_right = -24
-	lower.offset_top = -150
-	lower.offset_bottom = -18
-	lower.add_theme_stylebox_override("panel",_style(Color(0.93,0.90,0.79,0.97)))
-	var row := HBoxContainer.new()
-	lower.add_child(row)
-	row.add_theme_constant_override("separation",24)
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lines)
-	dialogue = _ui_label("",19)
-	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lines.add_child(dialogue)
-	hint = _ui_label(words.instructions,14)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lines.add_child(hint)
-	back = Button.new()
-	back.text = words.back
-	back.custom_minimum_size = Vector2(215,52)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.add_theme_font_override("font",FONT)
-	back.add_theme_font_size_override("font_size",18)
-	back.add_theme_color_override("font_color",Color("f0e3bf"))
-	back.add_theme_stylebox_override("normal",_style(Color("3f5b50")))
-	back.add_theme_stylebox_override("hover",_style(Color("526b5a")))
-	back.add_theme_stylebox_override("focus",_style(Color("526b5a"),Color("d5b97c")))
-	back.pressed.connect(_leave)
-	row.add_child(back)
+
+	var strip := PanelContainer.new()
+	strip.name = "MeterStrip"
+	strip.position = Vector2(34.0, 106.0)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_theme_stylebox_override("panel", _meter_strip_style())
+	frame.add_child(strip)
+
+	var meter_row := HBoxContainer.new()
+	meter_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meter_row.add_theme_constant_override("separation", 10)
+	strip.add_child(meter_row)
+
+	counter = _meter_label("", Color(0.97, 0.94, 0.85, 1.0))
+	meter_row.add_child(counter)
+	meter_row.add_child(_meter_label("/", Color(0.74, 0.70, 0.58, 0.65)))
+	readings = _meter_label("", Color(0.89, 0.90, 0.82, 1.0))
+	meter_row.add_child(readings)
+
+	# Top-right shared A1 icon bar (map return icon; journal drawer not needed for desk task)
+	top_actions = TopRightActions.instantiate() as FieldTopRightActions
+	top_actions.name = "TopRightActions"
+	top_actions.show_journal = false
+	frame.add_child(top_actions)
+	top_actions.map_requested.connect(_leave)
+
+	# Bottom shared Chinese ink-wash FieldDialogueOverlay (non-blocking for desk drags & Enter keys)
+	dialogue = DialogueOverlay.instantiate() as FieldDialogueOverlay
+	dialogue.name = "DialogueOverlay"
+	frame.add_child(dialogue)
+	dialogue.choice_selected.connect(_on_dialogue_choice)
+
+
+func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id == "leave":
+		_leave()
+
+
+func _show_dialogue() -> void:
+	if dialogue == null:
+		return
+	var speaker := "老陈 · 塔边市场"
+	var clean_line := _current_line.trim_prefix("老陈：")
+	var choices: Array = []
+	if _is_done:
+		choices = [{"id": "leave", "label": String(words.back), "accent": true}]
+	dialogue.show_beat(speaker, clean_line, choices, {
+		"hint": _current_hint,
+		"show_continue": false,
+		"instant": true,
+		"capture_confirm_keys": false,
+		"choices_bottom": 144.0,
+	})
+
+
+func _set_hint(text: String) -> void:
+	_current_hint = text
+	_show_dialogue()
 
 
 func _restore() -> void:
@@ -226,28 +261,33 @@ func _restore() -> void:
 		cards[op].rotation_degrees.y = 0.0 if placed else (-4.0 if op == "compensation" else 3.0)
 		cards[op].get_node("Confirmed").visible = placed
 		count += int(placed)
-	seal.visible = entry.record.done
-	if entry.record.done:
-		dialogue.text = words.revisit if completed_on_arrival else words.complete
-		actor.head.rotation_degrees.x = 0
-		for brow in actor.brows:
-			brow.rotation_degrees.z = 0
-		knife.position = Vector3(-1.45,1.0,0.85)
+	_is_done = bool(entry.record.done)
+	seal.visible = _is_done
+	var rig: FieldNpcRig = actor.get("rig") as FieldNpcRig
+	if _is_done:
+		_current_line = String(words.revisit if completed_on_arrival else words.complete)
+		if rig:
+			rig.set_pose(&"seated_relieved", not _pose_initialized)
+		knife.position = Vector3(-1.45, 1.0, 0.85)
 		keepsake.text = words.keepsake
 	else:
-		dialogue.text = words.fresh if count == 0 else words["partial_compensation" if entry.record.compensation else "partial_work_note"]
-	back.text = words.back if entry.record.done else words.back_partial
-	counter.text = words.status % [count,words.filed if entry.record.done else words.pending]
-	readings.text = words.readings % [entry.progress.clarity,words.unrecorded if entry.progress.warmth < 0 else str(entry.progress.warmth),entry.progress.tokens]
+		_current_line = String(words.fresh if count == 0 else words["partial_compensation" if entry.record.compensation else "partial_work_note"])
+		if rig:
+			rig.set_pose(&"seated_attentive" if count > 0 else &"seated_worried", not _pose_initialized)
+	_pose_initialized = true
+	top_actions.set_map_back_text(String(words.back if _is_done else words.back_partial))
+	counter.text = words.status % [count, words.filed if _is_done else words.pending]
+	readings.text = words.readings % [entry.progress.clarity, words.unrecorded if entry.progress.warmth < 0 else str(entry.progress.warmth), entry.progress.tokens]
+	_show_dialogue()
 	_highlight()
 
 
 func select_note(op: String) -> bool:
 	if op not in TaskLink.entry(TASK).available:
-		hint.text = words.saved
+		_set_hint(String(words.saved))
 		return false
 	selected = op
-	hint.text = words.selected % words[op+"_title"]
+	_set_hint(String(words.selected) % String(words[op + "_title"]))
 	cards[op].position.y = 1.13
 	_highlight()
 	return true
@@ -255,18 +295,18 @@ func select_note(op: String) -> bool:
 
 func place_note(slot: String) -> bool:
 	if selected.is_empty():
-		hint.text = words.empty
+		_set_hint(String(words.empty))
 		return false
 	if slot != selected:
-		hint.text = words.wrong
-		cards[selected].position = homes[selected] + Vector3(0,0.10,0)
+		_set_hint(String(words.wrong))
+		cards[selected].position = homes[selected] + Vector3(0, 0.10, 0)
 		return false
 	if not TaskLink.submit(selected):
-		hint.text = words.failed
+		_set_hint(String(words.failed))
 		return false
 	selected = ""
+	_current_hint = String(words.instructions)
 	_restore()
-	hint.text = words.instructions
 	if TaskLink.entry(TASK).record.done:
 		_celebrate()
 	return true
@@ -276,8 +316,8 @@ func cancel_note() -> void:
 	selected = ""
 	pointer_down = false
 	dragging = false
+	_current_hint = String(words.instructions)
 	_restore()
-	hint.text = words.instructions
 
 
 func _highlight() -> void:
@@ -290,16 +330,16 @@ func _celebrate() -> void:
 	audio.play()
 	if EntryPreferences.reduced_motion:
 		return
-	knife.position = Vector3(-2.5,1.0,-0.65)
+	knife.position = Vector3(-2.5, 1.0, -0.65)
 	motion = create_tween().set_parallel(true)
-	motion.tween_property(knife,"position",Vector3(-1.45,1.0,0.85),0.9).set_trans(Tween.TRANS_SINE)
+	motion.tween_property(knife, "position", Vector3(-1.45, 1.0, 0.85), 0.9).set_trans(Tween.TRANS_SINE)
 	for i in abacus.beads.size():
 		var bead: MeshInstance3D = abacus.beads[i]
-		motion.tween_property(bead,"position:z",bead.position.z + (0.025 if i % 2 else -0.025),0.15).set_delay(float(i % 9)*0.04)
+		motion.tween_property(bead, "position:z", bead.position.z + (0.025 if i % 2 else -0.025), 0.15).set_delay(float(i % 9) * 0.04)
 
 
 func _point_on_table(pixel: Vector2) -> Variant:
-	return Plane(Vector3.UP,TABLE_Y).intersects_ray(camera.project_ray_origin(pixel),camera.project_ray_normal(pixel))
+	return Plane(Vector3.UP, TABLE_Y).intersects_ray(camera.project_ray_origin(pixel), camera.project_ray_normal(pixel))
 
 
 func _hit(pixel: Vector2, positions: Dictionary) -> String:
@@ -308,17 +348,17 @@ func _hit(pixel: Vector2, positions: Dictionary) -> String:
 		return ""
 	for op: String in OPS:
 		var location: Vector3 = positions[op]
-		if absf(point.x-location.x) < 0.84 and absf(point.z-location.z) < 0.59:
+		if absf(point.x - location.x) < 0.84 and absf(point.z - location.z) < 0.59:
 			return op
 	return ""
 
 
 func _press(pixel: Vector2) -> void:
-	var slot := _hit(pixel,slots)
+	var slot := _hit(pixel, slots)
 	if not selected.is_empty() and not slot.is_empty():
 		place_note(slot)
 		return
-	var op := _hit(pixel,homes)
+	var op := _hit(pixel, homes)
 	if not op.is_empty():
 		if not selected.is_empty():
 			cancel_note()
@@ -336,8 +376,8 @@ func _move(pixel: Vector2) -> void:
 	if dragging:
 		var point: Variant = _point_on_table(pixel)
 		if point != null:
-			cards[selected].position = Vector3(clampf(point.x,-3.3,3.3),1.18,clampf(point.z,-1.8,2.1))
-		var slot := _hit(pixel,slots)
+			cards[selected].position = Vector3(clampf(point.x, -3.3, 3.3), 1.18, clampf(point.z, -1.8, 2.1))
+		var slot := _hit(pixel, slots)
 		if not slot.is_empty():
 			focused_slot = slot
 			_highlight()
@@ -345,10 +385,10 @@ func _move(pixel: Vector2) -> void:
 
 func _release(pixel: Vector2) -> void:
 	if pointer_down and dragging and not selected.is_empty():
-		var slot := _hit(pixel,slots)
+		var slot := _hit(pixel, slots)
 		if slot.is_empty():
 			cancel_note()
-			hint.text = words.outside
+			_set_hint(String(words.outside))
 		else:
 			place_note(slot)
 	pointer_down = false
@@ -392,7 +432,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(hint):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(dialogue):
 		active_touch = -1
 		cancel_note()
 

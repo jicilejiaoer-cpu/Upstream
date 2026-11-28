@@ -1,9 +1,26 @@
 {
   "id": "chen_accounts",
   "rules": "rules.gd",
+  "order": 1,
   "sites": [
     "market"
   ],
+  "map_pin": {
+    "point": [1020, 1770],
+    "avatar": "assets/chen_avatar.webp",
+    "title": "把老陈的账算平",
+    "subtitle": "烟火 · 塔边菜场 · 生计核算",
+    "who": "竹农 · 老陈",
+    "place": "塔边菜场 · 护水议事案头",
+    "summary": "停药后，竹林的保底收入怎么算，人工割草的工钱又从哪里出？在塔边菜场的案头把林地保底和用工工钱两笔账分清贴妥，老陈心里踏实了，才会把缺口柴刀托付给你。",
+    "objectives": [
+      {"key": "compensation", "text": "将「林地流转保底补偿」纸帖归入林地栏"},
+      {"key": "work_note", "text": "将「人工除草务工帖」归入用工栏，两笔账分开算清"}
+    ],
+    "enter_label": "前往案头",
+    "resume_label": "继续算账",
+    "revisit_label": "回看账页"
+  },
   "fixtures": {
     "partial": {
       "tasks": {

@@ -30,6 +30,7 @@ const TEX_BOTTLE_LABEL := preload("res://tasks/reservoir_sample/assets/bottle_la
 const TEX_SPOT_SIGN := preload("res://tasks/reservoir_sample/assets/spot_sign_post.webp")
 const TEX_PLAQUE := preload("res://tasks/reservoir_sample/assets/pavilion_plaque.webp")
 const SCENE_TEA_FARMER := preload("res://tasks/reservoir_sample/assets/tea_farmer.glb")
+const SCENE_BAMBOO_GROVE := preload("res://tasks/reservoir_sample/assets/bamboo_grove.glb")
 
 const SHADER_SKY := preload("res://src/world/qingshan/sky.gdshader")
 const SHADER_WATER := preload("res://src/world/qingshan/water.gdshader")
@@ -226,9 +227,8 @@ static func _build_terrain_and_waters(parent: Node3D) -> Dictionary:
 	add_box(bank, Vector3(-13.5, -0.55, -2.5), Vector3(38.2, 1.10, 8.8), mat_grass)
 	# East bank terrace beyond creek
 	add_box(bank, Vector3(22.0, -0.55, -2.6), Vector3(28.2, 1.10, 8.6), mat_grass)
-	# Gentle rising north bamboo slope behind bank
-	add_box(bank, Vector3(-14.0, 1.45, -11.4), Vector3(40.0, 3.4, 11.2), mat_grass, Vector3(16.0, 0.0, 0.0))
-	add_box(bank, Vector3(22.2, 1.45, -11.4), Vector3(28.8, 3.4, 11.2), mat_grass, Vector3(16.0, 0.0, 0.0))
+	# North bamboo hillside is provided by the sculpted bamboo_grove.glb mesh so
+	# the slope rises organically behind the terrace and cradles the north creek valley.
 
 	# Stone revetment wall along reservoir waterline (world triplanar keeps stonework crisp!)
 	add_box(bank, Vector3(-6.8, -0.35, 1.92), Vector3(24.4, 0.78, 0.48), mat_stone)
@@ -367,8 +367,8 @@ static func _build_far_hills_and_bamboo(parent: Node3D) -> void:
 	ridge_far.set_shader_parameter("pine", Color(0.38, 0.46, 0.42))
 	ridge_far.set_shader_parameter("haze", Color(0.72, 0.78, 0.76))
 
-	var bamboo_stalk := pbr(TEX_BARK, null, Color(0.46, 0.54, 0.37), 0.86)
-	var bamboo_leaf := solid(Color(0.35, 0.45, 0.31), 0.94)
+	var mat_hill_grass := pbr(TEX_FOREST, null, Color(0.58, 0.64, 0.51), 0.97, Vector3(0.28, 0.28, 0.28), true)
+	var mat_hill_bark := pbr(TEX_BARK, null, Color(0.75, 0.72, 0.66), 0.94, Vector3(0.6, 0.6, 0.6), true)
 	var reed_mat := solid(Color(0.45, 0.50, 0.34), 0.94)
 
 	var env_grp := Node3D.new()
@@ -380,30 +380,25 @@ static func _build_far_hills_and_bamboo(parent: Node3D) -> void:
 	_build_ridge_band(env_grp, ridge_far, 78.0, WATER_Y - 1.5, 22.0, 2.3, -PI, PI)
 	_build_ridge_band(env_grp, ridge_near, 36.0, -0.5, 13.0, 1.5, PI * 0.58, PI * 1.42)
 
-	# North-west and north-east bamboo hills flanking the creek
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8081
-	var groves := [
-		Rect2(-18.5, -14.0, 17.5, 8.0),
-		Rect2(-14.5, -5.5, 7.2, 6.2),
-		Rect2(9.2, -13.5, 13.0, 10.5),
-		Rect2(1.0, -12.5, 3.8, 5.8),
-	]
-	for rect: Rect2 in groves:
-		for _i in 24:
-			var bx: float = rng.randf_range(rect.position.x, rect.end.x)
-			var bz: float = rng.randf_range(rect.position.y, rect.end.y)
-			var by: float = maxf(0.0, (-5.5 - bz) * 0.24)
-			var bh: float = rng.randf_range(5.4, 8.8)
-			var lean := Vector3(rng.randf_range(-4.0, 4.0), rng.randf_range(0.0, 360.0), rng.randf_range(-4.0, 4.0))
-			add_cyl(env_grp, Vector3(bx, by + bh * 0.5, bz), 0.044, 0.064, bh, bamboo_stalk, 8, lean)
-			for c in 4:
-				var cy: float = by + bh * (0.48 + float(c) * 0.14)
-				var ang: float = rng.randf_range(0.0, 180.0)
-				add_box(env_grp, Vector3(bx, cy, bz), Vector3(1.55, 0.04, 0.34), bamboo_leaf, Vector3(rng.randf_range(-16.0, 16.0), ang, rng.randf_range(-18.0, 18.0)))
-				add_box(env_grp, Vector3(bx, cy + 0.12, bz), Vector3(1.35, 0.04, 0.30), bamboo_leaf, Vector3(rng.randf_range(-16.0, 16.0), ang + 62.0, rng.randf_range(-18.0, 18.0)))
+	# Sculpted north bamboo hillside & lanceolate Moso bamboo grove (matched to fund_charter quality!)
+	var grove: Node3D = SCENE_BAMBOO_GROVE.instantiate()
+	grove.name = "BambooGrove"
+	env_grp.add_child(grove)
+	for mesh_node: MeshInstance3D in grove.find_children("*", "MeshInstance3D", true, false):
+		if not mesh_node.mesh:
+			continue
+		for s_idx in mesh_node.mesh.get_surface_count():
+			var orig_mat := mesh_node.mesh.surface_get_material(s_idx)
+			if orig_mat == null:
+				continue
+			if orig_mat.resource_name == "MatBambooHill":
+				mesh_node.set_surface_override_material(s_idx, mat_hill_grass)
+			elif orig_mat.resource_name == "MatHillBark":
+				mesh_node.set_surface_override_material(s_idx, mat_hill_bark)
 
 	# Shoreline reed tufts near pavilion & inlet
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8081
 	var reed_clusters := [
 		Vector3(-6.2, WATER_Y + 0.1, 2.3), Vector3(-0.6, WATER_Y + 0.1, 2.25),
 		Vector3(1.8, WATER_Y + 0.1, 2.25), Vector3(4.1, WATER_Y + 0.1, 2.2),

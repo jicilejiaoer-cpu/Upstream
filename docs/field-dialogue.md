@@ -36,7 +36,7 @@ func _show_farmer() -> void:
 
 | 方法 / 信号 | 说明 |
 | --- | --- |
-| `show_beat(speaker, text, choices := [], options := {})` | 显示一轮对话与右侧浮空选项。选项项支持 `id`、`label`、`disabled`、`accent`、`key`（默认 `"F"`）；`options` 支持 `hint`、`instant`、`minimal`、`show_continue`、`continue_label`、`choices_bottom`。 |
+| `show_beat(speaker, text, choices := [], options := {})` | 显示一轮对话与右侧浮空选项。选项项支持 `id`、`label`、`disabled`、`accent`、`key`（默认 `"F"`）；`options` 支持 `hint`、`instant`、`minimal`、`show_continue`、`continue_label`、`choices_bottom`、`capture_confirm_keys`（桌面/长按交互场景可设为 `false` 以避免抢占 `Enter`/`Space`）。 |
 | `hide_dialogue()` | 关闭对话浮层并清空选项。 |
 | `set_minimal_mode(enabled)` | 切换燕云式（带铭牌与金线）与黑神话式（极简纯字幕）。 |
 | `set_choices_bottom_margin(px)` | 调整右侧选项条距底边距离，避免遮挡桌面道具。 |

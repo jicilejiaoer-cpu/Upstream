@@ -165,7 +165,9 @@ func _run() -> void:
 
 	# Talk with old tea farmer & inspect tasting cup and upstream creek flow
 	var farmer_anim: AnimationPlayer = scene.world_refs.get("farmer_anim") as AnimationPlayer
+	_check(scene.farmer_rig is FieldNpcRig, "Tea farmer uses shared FieldNpcRig skeletal controller")
 	_check(farmer_anim != null and farmer_anim.has_animation(&"idle_tea") and farmer_anim.has_animation(&"talk_tea") and farmer_anim.has_animation(&"nod_tea"), "Rigged 3D tea farmer GLB includes idle_tea, talk_tea and nod_tea animations")
+	_check(scene.get_node("%World").find_child("BambooGrove", true, false) != null and scene.get_node("%World").find_child("NorthBambooHillside", true, false) != null, "Reservoir scene uses sculpted Blender bamboo_grove.glb hillside & lanceolate foliage")
 	scene.open_focus_direct("tea_farmer")
 	await _wait_frames(3)
 	_check("茶" in scene.dialogue.dialogue_text() and "北溪入库口" in scene.dialogue.dialogue_text(), "Tea farmer introduces the turbid tea and north creek inlet")
