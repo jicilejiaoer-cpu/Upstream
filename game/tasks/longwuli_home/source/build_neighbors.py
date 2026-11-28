@@ -168,4 +168,4 @@ extra("kangbo", "tea_story", True)
 extra("maker", "at_supper")
 extra("manager", "receive")
 
-extra("neighbor","at_supper")
+extra("neighbor", "at_supper")
