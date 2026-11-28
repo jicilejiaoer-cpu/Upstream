@@ -15,15 +15,15 @@
     "reveal_after": ["spring_thunder"],
     "avatar": "assets/principal_avatar.webp",
     "title": "废弃小学的上课铃",
-    "subtitle": "东坞小学 · 深坝头田间小微湿地",
-    "who": "自然学校校长、高建筑师、小林家的大女儿",
+    "subtitle": "东坞小学 · 深坝头湿地",
+    "who": "自然学校校长、高建筑师、小林大女儿",
     "place": "东坞小学草院与深坝头桥",
-    "summary": "小林家的姑娘想给同学看看北溪的旧水样。先和校长商量老校舍怎么用，再沿院里的石板路走到稻田水口，看看这堂课的水从哪里来。",
+    "summary": "闲置多年的东坞小学迎来自然教育团队，院外深坝头的稻田尾水却还直冲溪沟。定下老校舍的去向、修通田间湿地，陪小林家大女儿敲响第一声上课铜铃。",
     "objectives": [
-      {"requires": "spring_thunder", "text": "完成北溪水口的冬季复测"},
-      {"key": "school_planned", "text": "保留旧校楼和夯土仓，在院子里开自然课"},
-      {"key": "wetland_built", "text": "沿田沟安放三级湿地，让尾水净化后流回溪里"},
-      {"key": "done", "text": "摆好两份水样，拉响老校舍的铜铃"}
+      {"requires": "spring_thunder", "text": "完成春雷夜巡与北溪水口冬季复测"},
+      {"key": "school_planned", "text": "审定保留旧校楼与夯土仓的自然学校方案"},
+      {"key": "wetland_built", "text": "在深坝头稻田沟口拼通三级田间小微湿地"},
+      {"key": "done", "text": "摆好两份水样记录，拉响老校舍的铜铃"}
     ],
     "enter_label": "去东坞小学",
     "resume_label": "继续办学",
@@ -34,7 +34,7 @@
     "title": "第一堂水源课讲解板",
     "subtitle": "2019 年秋 · 青山自然学校",
     "unlock_key": "done",
-    "summary": "小林家的姑娘把 2015 年北溪的旧记录和今天的水样摆在一起。铜铃响起，她从山上的第一滴雨讲起。"
+    "summary": "小林家大女儿别着自画的溪蟹徽章，把 2015 年北溪旧水样和深坝头清流摆在了一起。老铜铃响起，她红着脸从山上的第一滴雨讲起。"
   },
   "fixtures": {
     "ready": {

@@ -16,26 +16,26 @@
     "reveal_after": ["east_hall_beam"],
     "avatar": "assets/liping_avatar.webp",
     "title": "紫铜丝与竹花篮",
-    "subtitle": "留在村里的工钱 · 塔边生活集",
-    "who": "丽萍、阿芬、周嫂、驻村设计师",
+    "subtitle": "手艺共创 · 塔边生活集",
+    "who": "丽萍、阿芬、周嫂、驻地设计师",
     "place": "竹编工坊、溪畔老宅与塔边市场",
-    "summary": "一只竹篮在集上只卖十五元。丽萍想试试用铜丝收口，也想先谈清工钱怎么分。等阿芬家后院的水路接好，就去竹顶天井张罗第一场生活集。",
+    "summary": "融设计图书馆敞开了材料库。帮丽萍把紫铜丝穿进六角孔竹篮谈清分账，替阿芬的溪畔老宅接通后厨隔油池，在竹屋盖下点亮青山第一场生活集。",
     "objectives": [
-      {"requires": "east_hall_beam", "text": "在融设计图书馆开放传统材料库"},
-      {"key": "basket_created", "text": "把紫铜丝穿进竹篮六角孔，和丽萍签下分账单"},
-      {"key": "homestay_eco", "text": "接好茶宿后院三级净化池，给阿芬递上空白杉木牌"},
-      {"key": "done", "text": "在塔边天井为竹编、茶点和土产点亮开集灯"}
+      {"requires": "east_hall_beam", "text": "修缮东坞礼堂，开放融设计图书馆材料库"},
+      {"key": "basket_created", "text": "将紫铜丝穿入六角孔竹篮，与丽萍核定三方分账"},
+      {"key": "homestay_eco", "text": "保住竹坡并接通三级净化池，递给阿芬空白杉木牌"},
+      {"key": "done", "text": "在塔边竹顶天井点亮首场生活集主灯"}
     ],
     "enter_label": "去塔边市场",
     "resume_label": "继续筹备",
-    "revisit_label": "回集上逛逛"
+    "revisit_label": "重逛生活集"
   },
   "keepsake": {
     "id": "blank_cedar_plaque",
     "title": "空白杉木牌",
-    "subtitle": "溪畔茶宿 · 自然好邻居",
+    "subtitle": "2021 年春 · 溪畔生态茶宿",
     "unlock_key": "homestay_eco",
-    "summary": "阿芬家后院的水不再直排入溪。这块杉木牌先留着空白，等乡亲们把往后一起护水的约定刻上去。"
+    "summary": "丽萍的首批紫铜竹花篮发往杭州展厅，阿芬的茶宿也接通了零直排隔油池。这块带着木香的杉木牌暂留空白，等全村商户把护水反哺的约定亲手刻上去。"
   },
   "fixtures": {
     "ready": {
