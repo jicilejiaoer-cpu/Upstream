@@ -118,11 +118,18 @@ func _test_meter_and_journal(hud: Control) -> void:
 		btn.pressed.emit()
 	_check(clicked_shortcuts == ["desk"], "FieldJournalDrawer emits shortcut_pressed")
 
+	# Long chronicle steps must scroll cleanly inside 960x600 without overflowing.
+	var many_steps: Array = []
+	for i in 12:
+		many_steps.append({"done": i < 8, "text": "青山十年纪事第 %d 条：上下游五村共护一条清溪。" % [i + 1]})
+	journal.set_steps(many_steps)
+	journal.set_footer_note("长文手记测试：从龙坞库岸到黄湖五村，每一步均留纸质归档与村图水墨回响。")
 	for vp_size in [Vector2i(1280, 800), Vector2i(960, 600)]:
 		root.size = vp_size
 		await process_frame
+		await process_frame
 		_check(root.get_visible_rect().encloses(meter.get_global_rect()), "MeterStrip stays inside %s" % [vp_size])
-		_check(root.get_visible_rect().encloses(journal.get_global_rect()), "JournalDrawer stays inside %s" % [vp_size])
+		_check(root.get_visible_rect().encloses(journal.get_global_rect()), "JournalDrawer stays inside %s even with long chronicle" % [vp_size])
 
 	top_actions.set_journal_open(false)
 	await process_frame
@@ -130,7 +137,9 @@ func _test_meter_and_journal(hud: Control) -> void:
 
 
 func _test_hold_seal_dock(hud: Control) -> void:
+	var dlg := (load(DIALOGUE_SCENE) as PackedScene).instantiate() as FieldDialogueOverlay
 	var dock := (load(SEAL_SCENE) as PackedScene).instantiate() as FieldHoldSealDock
+	hud.add_child(dlg)
 	hud.add_child(dock)
 	await process_frame
 
@@ -164,9 +173,24 @@ func _test_hold_seal_dock(hud: Control) -> void:
 	dock._process(0.12)
 	_check(not dock.holding and completed[0], "HoldSealDock emits hold_completed at 100%")
 
-	root.size = Vector2i(960, 600)
-	await process_frame
-	_check(root.get_visible_rect().encloses(dock.get_global_rect()), "HoldSealDock fits inside 960x600")
+	# Auto-avoidance against a sibling FieldDialogueOverlay with 2 choices on both 1280x800 and 960x600.
+	dlg.show_beat(
+		"镇长",
+		"长按空格盖下五村共治印。",
+		[{"id": "look", "label": "再看流域沙盘"}, {"id": "back", "label": "退一步"}],
+		{"capture_confirm_keys": false, "choices_bottom": 145.0, "instant": true}
+	)
+	for vp_size in [Vector2i(1280, 800), Vector2i(960, 600)]:
+		root.size = vp_size
+		await process_frame
+		await process_frame
+		_check(root.get_visible_rect().encloses(dock.get_global_rect()), "HoldSealDock fits inside %s" % [vp_size])
+		_check(not dock.get_global_rect().intersects(dlg.choice_box.get_global_rect()),
+			"HoldSealDock avoids overlapping sibling FieldDialogueOverlay choices at %s" % [vp_size])
+	dlg.hide_dialogue()
+	dock.visible = false
+	dlg.queue_free()
+	dock.queue_free()
 
 
 func _test_roam_controller(host: Node3D, hud: Control) -> void:
@@ -192,10 +216,13 @@ func _test_roam_controller(host: Node3D, hud: Control) -> void:
 	var height_fn := func(_x: float, _z: float) -> float: return 0.0
 	var walkable_fn := func(x: float, z: float) -> bool: return absf(x) <= 5.0 and absf(z) <= 5.0
 	roam.setup(player, cam, pins, targets, height_fn, walkable_fn, Rect2i(-10, -10, 20, 20), 0.5, ihud, dlg)
+	_check(not ihud.show_aim_marker, "FieldRoamController disables duplicate Aim marker when WorldPins are active")
 	_check(ihud.active, "FieldInteractionHUD starts active while roaming with dialogue closed")
 	dlg.show_beat("记账员", "测试对话避让")
 	await process_frame
 	_check(not ihud.active, "FieldRoamController automatically suppresses FieldInteractionHUD when DialogueOverlay opens")
+	roam.update_world_pins()
+	_check(not pins.visible, "FieldRoamController hides WorldPins while DialogueOverlay is open")
 	dlg.hide_dialogue()
 	await process_frame
 	_check(ihud.active, "FieldRoamController restores FieldInteractionHUD when DialogueOverlay closes during roam")
@@ -212,6 +239,8 @@ func _test_roam_controller(host: Node3D, hud: Control) -> void:
 	roam.hotspot_arrived.connect(func(hid: String) -> void: arrived.append(hid))
 
 	_check(roam.plan_walk(Vector2(1.5, 1.0)), "FieldRoamController plans valid AStarGrid2D walk route")
+	roam.invalidate_nav_grid()
+	_check(roam.plan_walk(Vector2(1.0, 0.5)), "FieldRoamController replans cleanly after invalidate_nav_grid")
 	_check(not roam.plan_walk(Vector2(99.0, 99.0)), "FieldRoamController rejects out-of-bounds walk target")
 
 	# Narrow aspect ratio pulls camera back cleanly.

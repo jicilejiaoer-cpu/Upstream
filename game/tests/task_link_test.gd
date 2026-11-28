@@ -321,7 +321,7 @@ func _check_visit(link: Node, journal: Node) -> void:
 		var event: Dictionary = link.next_feedback()
 		order.append("%s.%d/%s" % [event.id, event.index, event.key])
 		_check(link.acknowledge(event), "Acknowledge the head of the queue")
-	_check(order == PackedStringArray(["fund_charter.0/pledged", "chen_accounts.0/compensation", "chen_accounts.0/work_note", "chen_accounts.1/warmth", "chen_accounts.2/done"]), "Feedback keeps submission and rule order")
+	_check(order == PackedStringArray(["fund_charter.0/pledged", "chen_accounts.0/compensation", "chen_accounts.0/work_note", "chen_accounts.1/warmth", "chen_accounts.2/done", "chen_accounts.3/chen_accounts_settled"]), "Feedback keeps submission and rule order")
 	_check(link.display_snapshot() == link.snapshot(), "A drained queue shows the saved values")
 	link.leave()
 	_check(closed == ["chen_accounts"] and link.active().is_empty(), "A hosted task asks its host to close it")

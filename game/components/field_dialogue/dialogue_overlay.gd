@@ -53,6 +53,19 @@ func _ready() -> void:
 	hint_label.add_theme_font_override("font", _serif_font)
 	continue_label.add_theme_font_override("font", _serif_font)
 	subtitle_region.gui_input.connect(_on_subtitle_gui_input)
+	resized.connect(_sync_responsive_layout)
+	_sync_responsive_layout()
+
+
+func _sync_responsive_layout() -> void:
+	if not is_node_ready():
+		return
+	var vp := get_viewport().get_visible_rect().size if get_viewport() else size
+	var width := maxf(320.0, size.x if size.x > 1.0 else vp.x)
+	subtitle_label.custom_minimum_size.x = minf(820.0, maxf(260.0, width - 96.0))
+	hint_label.custom_minimum_size.x = minf(720.0, maxf(240.0, width - 120.0))
+	if choice_anchor:
+		choice_anchor.add_theme_constant_override("margin_right", 36 if width <= 1020.0 else 56)
 
 
 func _build_serif_font() -> SystemFont:
@@ -85,6 +98,7 @@ func _reduced_motion() -> bool:
 
 func show_beat(speaker: String, text: String, choices: Array = [], options: Dictionary = {}) -> void:
 	visible = true
+	_sync_responsive_layout()
 	if options.has("minimal"):
 		minimal_mode = bool(options.get("minimal", false))
 	capture_confirm_keys = bool(options.get("capture_confirm_keys", true))
@@ -338,7 +352,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif has_enabled and keycode in [KEY_DOWN, KEY_S]:
 		get_viewport().set_input_as_handled()
 		_step_enabled_choice(1)
-	elif capture_confirm_keys and keycode in [KEY_F, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	elif keycode == KEY_F or (capture_confirm_keys and keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 		var can_trigger_choice := _active_index >= 0 and _active_index < _choices.size() and not _choices[_active_index].disabled
 		if not _typing and not can_trigger_choice and not _show_continue:
 			return

@@ -226,10 +226,20 @@ func show_field_echo(kind: String, brief: String) -> void:
 		%FieldEcho.accessibility_description = summary
 		%FieldEcho.present(mark, summary)
 		return
-	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
-	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
+	var highlight_id := ""
+	if mark in ["hearth", "ledger_hearth"]:
+		highlight_id = "hearth"
+	elif mark in ["water", "sample_mark", "slope_ban"]:
+		highlight_id = "water"
+	elif mark == "fund":
+		highlight_id = "fund"
+	var cost := "%+d 枚" % _token_change if highlight_id == "fund" and _token_change != 0 else ""
+	$Footer.highlight_record(highlight_id, cost)
 	var caption: String = _copy.echo.get(mark, brief)
-	%FieldEcho.accessibility_description = caption if mark in ["school_bell", "market_lantern", "veto_seal", "night_school", "firefly_creek", "river_pact"] else brief
+	%FieldEcho.accessibility_description = caption if mark in [
+		"school_bell", "market_lantern", "veto_seal", "night_school", "firefly_creek", "river_pact",
+		"ledger_hearth", "sample_mark", "camphor_seal", "slope_ban", "hall_beam",
+	] else brief
 	%FieldEcho.present(mark, caption)
 
 

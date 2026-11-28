@@ -10,6 +10,7 @@ const TINT := {
 	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
 	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
 	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"), "night_school": Color("9d6637"), "firefly_creek": Color("657228"), "river_pact": Color("376a62"),
+	"ledger_hearth": Color("9b4e2b"), "sample_mark": Color("2f6d6c"), "camphor_seal": Color("8f3529"), "slope_ban": Color("356f64"), "hall_beam": Color("7d552c"),
 }
 
 var _fund_road := Curve2D.new()
@@ -44,7 +45,11 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake", "night_school": "school", "firefly_creek": "lake", "river_pact": "hall"}
+	var landmarks := {
+		"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake",
+		"veto_seal": "lake", "night_school": "school", "firefly_creek": "lake", "river_pact": "hall",
+		"ledger_hearth": "market", "sample_mark": "lake", "camphor_seal": "visitor", "slope_ban": "lake", "hall_beam": "library",
+	}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
@@ -148,6 +153,16 @@ func _draw() -> void:
 		"fund_return":
 			draw_arc(Vector2(0, -.13), .55, .08, PI - .08, 24, ink, .09, true)
 			draw_line(Vector2(-.37, .47), Vector2(.37, .47), ink, .08, true)
+		"ledger_hearth":
+			_ledger_hearth(ink)
+		"sample_mark":
+			_sample_mark(ink)
+		"camphor_seal":
+			_camphor_seal(ink)
+		"slope_ban":
+			_slope_ban(ink)
+		"hall_beam":
+			_hall_beam(ink)
 	draw_set_transform(Vector2.ZERO)
 	if _brief.is_empty():
 		return
@@ -348,3 +363,52 @@ func _river_pact(ink: Color) -> void:
 		draw_polyline(PackedVector2Array([source, elbow, confluence]), ink, .062, true)
 		draw_circle(source, .082, Color(Color("a65136"), ink.a), true, -1, true)
 	draw_polyline(PackedVector2Array([confluence, Vector2(-.12, .49), Vector2(.17, .78)]), ink, .11, true)
+
+
+func _ledger_hearth(ink: Color) -> void:
+	# Open village ledger pages warmed by a vermilion seal dot above.
+	draw_rect(Rect2(-.62, -.12, .56, .66), Color(Color("efe1be"), ink.a * .75))
+	draw_rect(Rect2(.06, -.12, .56, .66), Color(Color("efe1be"), ink.a * .75))
+	draw_rect(Rect2(-.62, -.12, .56, .66), ink, false, .065)
+	draw_rect(Rect2(.06, -.12, .56, .66), ink, false, .065)
+	for y in [.08, .26, .42]:
+		draw_line(Vector2(-.48, y), Vector2(-.20, y), Color(ink, ink.a * .78), .04, true)
+		draw_line(Vector2(.20, y), Vector2(.48, y), Color(ink, ink.a * .78), .04, true)
+	draw_circle(Vector2(0, -.46), .16, Color(Color("a83e31"), ink.a * .85), true, -1, true)
+
+
+func _sample_mark(ink: Color) -> void:
+	# LW-N1 shore stake and clear water sampling bottle over ripples.
+	draw_rect(Rect2(-.18, -.58, .36, .16), ink, false, .055)
+	draw_rect(Rect2(-.30, -.42, .60, .62), Color(Color("a6d2cf"), ink.a * .45))
+	draw_rect(Rect2(-.30, -.42, .60, .62), ink, false, .065)
+	draw_line(Vector2(-.26, -.08), Vector2(.26, -.08), ink, .05, true)
+	draw_arc(Vector2(0, .34), .58, .22, PI - .22, 18, ink, .055, true)
+
+
+func _camphor_seal(ink: Color) -> void:
+	# Vermilion entrustment seal crowned with two camphor leaves.
+	var seal := Rect2(-.44, -.26, .88, .88)
+	draw_rect(seal, Color(ink, ink.a * .18))
+	draw_rect(seal, ink, false, .085)
+	draw_line(Vector2(-.24, .06), Vector2(.24, .06), ink, .06, true)
+	draw_line(Vector2(0, -.12), Vector2(0, .42), ink, .06, true)
+	var leaf := Color(Color("4c6b42"), ink.a)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -.32), Vector2(-.42, -.58), Vector2(-.18, -.78), Vector2(0, -.54)]), leaf)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -.32), Vector2(.42, -.58), Vector2(.18, -.78), Vector2(0, -.54)]), leaf)
+
+
+func _slope_ban(ink: Color) -> void:
+	# Clear watershed rings with a diagonal slash against runoff.
+	draw_arc(Vector2.ZERO, .58, 0, TAU, 24, ink, .075, true)
+	draw_line(Vector2(-.40, -.40), Vector2(.40, .40), Color(Color("9d3a2c"), ink.a), .08, true)
+	draw_arc(Vector2(0, .18), .30, .20, PI - .20, 14, ink, .05, true)
+
+
+func _hall_beam(ink: Color) -> void:
+	# Raised timber truss beam with three warm library pendants.
+	draw_polyline(PackedVector2Array([Vector2(-.82, .05), Vector2(0, -.58), Vector2(.82, .05)]), ink, .085, true)
+	draw_line(Vector2(-.68, .05), Vector2(.68, .05), ink, .075, true)
+	for x in [-.38, 0.0, .38]:
+		draw_line(Vector2(x, .05), Vector2(x, .34), ink, .045, true)
+		draw_circle(Vector2(x, .42), .10, Color(Color("e8b75b"), ink.a * .92), true, -1, true)
