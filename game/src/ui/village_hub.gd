@@ -250,6 +250,8 @@ func _react(event: Dictionary) -> bool:
 			panorama.show_field_echo(event.key, "")
 		["node", "level"] when event.id == "bamboo":
 			panorama.show_field_echo("level", "")
+		["cue", "craft_market_opened"]:
+			panorama.show_field_echo("market_lantern", "")
 		["cue", "nature_school_opened"]:
 			panorama.show_field_echo("school_bell", "")
 		["cue", "shanshui_funded"]:

@@ -6,7 +6,10 @@ const ATLAS_ON_SHEET := Rect2(75.0 / 2230.0, 249.0 / 1620.0, 2080.0 / 2230.0, 11
 # field_desk/printwork.py to engrave the market and the reservoir on this sheet.
 const MARKET_ON_PLATE := Vector2(.2649467, .7804205)
 const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
-const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"), "hall_fund": Color("8b382b"), "school_bell": Color("88682e")}
+const TINT := {
+	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
+	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
+}
 
 var _anchors: Dictionary[String, Vector2] = {}
 var _kind := ""
@@ -39,7 +42,7 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature"}
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market"}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
@@ -91,6 +94,8 @@ func _draw() -> void:
 			_hall_fund(ink)
 		"school_bell":
 			_school_bell(ink)
+		"market_lantern":
+			_market_lantern(ink)
 	draw_set_transform(Vector2.ZERO)
 	if _brief.is_empty():
 		return
@@ -208,3 +213,15 @@ func _school_bell(ink: Color) -> void:
 	for side in [-1.0, 1.0]:
 		var start := PI - .42 if side < 0.0 else -.42
 		draw_arc(Vector2.ZERO, .79, start, start + .84, 12, ink, .046, true)
+
+
+func _market_lantern(ink: Color) -> void:
+	var shell := PackedVector2Array([Vector2(-.34, -.48), Vector2(-.54, -.19),
+		Vector2(-.54, .11), Vector2(-.32, .42), Vector2(.32, .42),
+		Vector2(.54, .11), Vector2(.54, -.19), Vector2(.34, -.48), Vector2(-.34, -.48)])
+	draw_colored_polygon(shell.slice(0, 8), Color(Color("e9b85a"), ink.a * .85))
+	draw_polyline(shell, ink, .07, true)
+	draw_line(Vector2(0, -.84), Vector2(0, -.48), ink, .05, true)
+	for x in [-.18, .18]:
+		draw_line(Vector2(x, -.43), Vector2(x, .37), ink, .04, true)
+	draw_line(Vector2(0, .42), Vector2(0, .78), ink, .07, true)
