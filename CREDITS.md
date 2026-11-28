@@ -111,3 +111,8 @@
 
 - **老陈 3D 骨骼模型与地图小像**（`game/tasks/chen_accounts/assets/chen_elder.glb`、`chen_avatar.webp`）：基于项目既有的 MakeHuman hm08 48 骨村民基础模型（CC0），由 `tools/qingshan/chen_accounts/build_chen_elder.py` 重新着色为蓝灰粗布衣裤与花白短发，烘焙案头坐姿表演动画（`seated_worried` / `seated_attentive` / `seated_relieved`），并同机位渲染为宣纸水墨小像。
 - **龙坞北岸地形与毛竹林**（`game/tasks/reservoir_sample/assets/bamboo_grove.glb`）：由 `tools/qingshan/reservoir_sample/build_bamboo_bank.py` 按 `fund_charter/landscape.py` 同源的分节竹竿、竹节环与折面披针形竹叶规范离线烘焙，用于替换旧版方块竹叶与直立草坡。
+
+
+## 五村流域沙盘
+
+黄湖镇山水沙盘按美国地质调查局 SRTM 高程雕成 35 米等高层。游戏内使用 89 × 65 个采样点，模型与取样脚本随任务提供。村名标牌与共治水路为展陈示意，位置参照镇域规划。木桌采用项目已有的村庄木料贴图。[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [地形署名](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) · [黄湖镇国土空间总体规划公示](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3095/site/attach/0/86c11da2edf749a88360cf84c74d3393.pdf)

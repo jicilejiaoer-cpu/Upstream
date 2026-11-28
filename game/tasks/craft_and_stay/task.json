@@ -5,6 +5,7 @@
   "rules": "rules.gd",
   "sites": ["market"],
   "restored_site": "market",
+  "publishes_history": {"maker_share": "maker_share"},
   "requires": {
     "co_create_basket": ["east_hall_beam"],
     "upgrade_homestay": ["east_hall_beam"],

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tasks/five_villages_river/basin.gd" id="1"]
+[ext_resource type="PackedScene" path="res://tasks/five_villages_river/assets/huanghu_relief.glb" id="2"]
+
+[node name="Basin" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WoodRelief" parent="." instance=ExtResource("2")]
