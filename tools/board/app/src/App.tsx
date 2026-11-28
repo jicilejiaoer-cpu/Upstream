@@ -440,7 +440,7 @@ export default function App() {
             </div>
 
             {board && (
-              <div className="team-progress-pill" title="全部任务平均进度与已验收项数">
+              <div className="team-progress-pill" title="全部任务平均进度与已完成项数">
                 <span className="tp-bar" aria-hidden="true">
                   <i style={{ width: `${teamPct}%` }} />
                 </span>
@@ -450,7 +450,7 @@ export default function App() {
                 <b>
                   {doneTotal}/{board.tasks.length}
                 </b>
-                <span className="tp-label">已验收</span>
+                <span className="tp-label">已完成</span>
               </div>
             )}
           </div>
@@ -500,7 +500,7 @@ export default function App() {
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
-                  {['全部状态', '待开始', '等前置', '进行中', '待审阅', '已完成'].map((s) => (
+                  {['全部状态', '待开始', '等前置', '进行中', ...(board.tasks.some((task) => task.stage === 'review') ? ['待审阅'] : []), '已完成'].map((s) => (
                     <option key={s} value={s}>
                       {s}
                     </option>

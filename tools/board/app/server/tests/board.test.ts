@@ -21,8 +21,7 @@ test('A and C unlock spring independently of B; an active successor protects its
     ['charter-test', 'C'],
   ]) {
     stage(id, 'doing', owner);
-    stage(id, 'review', owner);
-    stage(id, 'done', owner === 'A' ? 'B' : 'A');
+    stage(id, 'done', owner);
   }
   stage('spring', 'doing', 'A');
   assert.throws(() => stage('chen-test', 'doing', 'A'), /后续/);
@@ -64,22 +63,21 @@ test('untouched examples disappear; edited legacy work keeps its owner, dependen
   assert.ok(next.log.some((e) => e.task === 'QS-020'));
   assert.ok(!next.tasks.some((t) => t.id === 'QS-027'));
 });
-test('claim, review and deletion preserve original snapshots and actor history', () => {
+test('claim, direct completion and deletion preserve original snapshots and actor history', () => {
   const id = 'acceptance-child',
-    fields = { owner: '', group: 'water', reviewer: 'B', deps: [], title: '演练', description: '' };
+    fields = { owner: '', group: 'water', deps: [], title: '演练', description: '' };
   let b = apply(projectBoard(), { kind: 'create', task: id, fields });
   const created = structuredClone(b.log[0]);
-  assert.throws(() => apply(b, { kind: 'claim', task: id }, 'B'), /审阅人/);
+  assert.throws(() => apply(b, { kind: 'stage', task: id, stage: 'done' }));
   b = apply(b, { kind: 'claim', task: id });
   assert.throws(() => apply(b, { kind: 'claim', task: id }), /待开始/);
   assert.throws(() => apply(b, { kind: 'progress', task: id, value: 45 }, 'C'), /负责人/);
   b = apply(b, { kind: 'progress', task: id, value: 45 });
-  b = apply(b, { kind: 'stage', task: id, stage: 'review' });
-  assert.throws(() => apply(b, { kind: 'stage', task: id, stage: 'done' }), /指定审阅人/);
-  assert.throws(() => apply(b, { kind: 'stage', task: id, stage: 'doing' }, 'B'));
-  b = apply(b, { kind: 'stage', task: id, stage: 'doing', comment: '补存档回归' }, 'B');
-  b = apply(b, { kind: 'stage', task: id, stage: 'review' });
-  b = apply(b, { kind: 'stage', task: id, stage: 'done' }, 'B');
+  assert.throws(() => apply(b, { kind: 'stage', task: id, stage: 'done' }, 'B'), /负责人/);
+  b = apply(b, { kind: 'stage', task: id, stage: 'done' });
+  assert.equal(b.log[0].before?.stage, 'doing');
+  assert.equal(b.log[0].after?.stage, 'done');
+  assert.equal(b.log[0].after?.reviewer, undefined);
   assert.equal(b.tasks.find((t) => t.id === id)?.progress, 100);
   b = apply(b, { kind: 'delete', task: id });
   assert.deepEqual(
@@ -101,21 +99,40 @@ test('profile changes preserve member identity and validate avatar URLs', () => 
   assert.throws(() => apply(b, { kind: 'profile', avatar: 'file:///local' }, 'B'), /HTTPS/);
 });
 
-test('all predecessors must pass review before a multi-dependency task can start', () => {
+test('all predecessors must finish before a multi-dependency task can start', () => {
   let b = projectBoard();
   const id = 'two-predecessors';
   const fields = { group: 'base', title: '并行联调', description: '', owner: 'A', deps: ['chen-scene', 'water-scene'] };
   b = apply(b, { kind: 'create', task: id, fields });
   assert.deepEqual(blockers(b, b.tasks.at(-1)!), fields.deps);
-  for (const [task, owner, reviewer] of [['chen-scene', 'A', 'B'], ['water-scene', 'B', 'C']]) {
+  for (const [task, owner] of [['chen-scene', 'A'], ['water-scene', 'B']]) {
     b = apply(b, { kind: 'claim', task }, owner);
-    b = apply(b, { kind: 'stage', task, stage: 'review' }, owner);
     assert.throws(() => apply(b, { kind: 'claim', task: id }), /前置/);
-    b = apply(b, { kind: 'stage', task, stage: 'done' }, reviewer);
+    b = apply(b, { kind: 'stage', task, stage: 'done' }, owner);
   }
   b = apply(b, { kind: 'edit', task: id, fields: { ...fields, title: '联调验收' } });
   assert.deepEqual(b.log[0].after?.deps, fields.deps);
   assert.equal(b.log[0].before?.title, fields.title);
   b = apply(b, { kind: 'claim', task: id });
   assert.equal(b.tasks.at(-1)?.stage, 'doing');
+});
+
+test('older clients finish on submission and existing review records can be closed by their owner', () => {
+  const task = 'chen-scene';
+  const doing = apply(projectBoard(), { kind: 'claim', task });
+  const legacySubmission: Command = { kind: 'stage', task, stage: 'review' };
+  assert.throws(() => apply(doing, legacySubmission, 'C'), /负责人/);
+  assert.equal(apply(doing, legacySubmission).log[0].after?.progress, 100);
+  const pending = doing.tasks.find((t) => t.id === task)!;
+  pending.stage = 'review';
+  pending.reviewer = 'B';
+  const close: Command = { kind: 'stage', task, stage: 'done' };
+  assert.throws(() => apply(doing, close, 'C'), /负责人/);
+  for (const actor of ['A', 'B']) {
+    const entry = apply(doing, close, actor).log[0];
+    assert.equal(entry.before?.stage, 'review');
+    assert.equal(entry.after?.stage, 'done');
+    assert.equal(entry.after?.progress, 100);
+    assert.equal(entry.actor, actor);
+  }
 });

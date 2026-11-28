@@ -304,7 +304,6 @@ export function canClaimTask(board: Board, task: Item, actor: string): boolean {
   return (
     (task.stage === 'todo' || orphan) &&
     (!task.owner || task.owner === actor) &&
-    task.reviewer !== actor &&
     blockers(board, task).length === 0
   );
 }
