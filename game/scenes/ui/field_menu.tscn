@@ -234,6 +234,36 @@ theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
 mouse_filter = 2
 
+[node name="Keepsakes" type="Button" parent="Book/Right/Journal"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+alignment = 0
+mouse_default_cursor_shape = 2
+
+[node name="KeepsakePage" type="VBoxContainer" parent="Book/Right"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 14
+
+[node name="KeepsakeList" type="OptionButton" parent="Book/Right/KeepsakePage"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="KeepsakeDate" type="Label" parent="Book/Right/KeepsakePage"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="KeepsakeText" type="Label" parent="Book/Right/KeepsakePage"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_override_constants/line_spacing = 5
+
+[node name="BackContents" type="Button" parent="Book/Right/KeepsakePage"]
+unique_name_in_owner = true
+size_flags_horizontal = 0
+
 [node name="Settings" type="VBoxContainer" parent="Book/Right"]
 unique_name_in_owner = true
 theme_override_constants/separation = 9

@@ -292,7 +292,7 @@ func _exercise() -> void:
 	_check(files.size() == 1 and files.has("journal.json"), "Opening the book creates just its reading bookmark")
 	_check(store.field_map_snapshot() == ChapterMap.initial_state(), "An empty slot reads the winter defaults")
 	_check(_readings() == ["待立契", "待访", "20"], "The winter map shows the unopened fund, unvisited households and first water reading")
-	if not await _check_details({"fund": "待立契", "hearth": "待走访", "water": "20/100"}, true):
+	if not await _check_details({"fund": "待入账", "hearth": "待走访", "water": "20/100"}, true):
 		return
 	await _capture("field_map")
 	if not await _page("archive"):

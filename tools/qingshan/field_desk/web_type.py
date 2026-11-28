@@ -13,7 +13,7 @@ def main():
     parser.add_argument('font', type=Path)
     args = parser.parse_args()
     characters = set(map(chr, range(32, 127)))
-    for folder in ('data', 'scenes', 'src', 'tasks'):
+    for folder in ('data', 'scenes', 'src', 'tasks', 'components'):
         for path in (GAME / folder).rglob('*'):
             if path.suffix in {'.json', '.gd', '.tscn', '.tres'}:
                 characters.update(path.read_text(encoding='utf-8'))

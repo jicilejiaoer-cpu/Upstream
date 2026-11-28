@@ -62,6 +62,8 @@ func _check_packages(link: Node) -> void:
 		_check(not task.has("preload") or task.has("scene"), "%s: preload needs a scene" % id)
 		for site in task.get("sites", []):
 			_check(atlas.sites.has(site), "%s: site %s is not on the village atlas" % [id, site])
+		if task.has("restored_site"):
+			_check(task.restored_site in task.get("sites", []), "%s: restored_site must belong to this task" % id)
 		if task.has("map_pin"):
 			var pin: Variant = task.get("map_pin")
 			_check(pin is Dictionary and task.has("scene"), "%s: map_pin needs a dictionary and a scene" % id)
