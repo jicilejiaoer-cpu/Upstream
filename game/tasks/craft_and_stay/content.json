@@ -51,7 +51,7 @@
   "market_record": "清早这竹屋盖下照旧是乡亲买菜的地界，收摊后就变成长案市集。靠好水挣到钱的商户，已经约着去村口商量怎么往山上送水钱了。",
   "choices": {
     "wire_1": "从起针孔穿入", "wire_2": "从转角孔绕过", "wire_3": "从收口孔压紧",
-    "to_maker": "工坊转一份给手艺人", "to_workshop": "手艺人转一份给工坊", "to_forest": "工坊转一份给护林", "from_forest": "护林转一份回工坊", "approve_split": "三方核准分账签",
+    "to_maker": "工坊 → 手艺 +1", "to_workshop": "手艺 → 工坊 +1", "to_forest": "工坊 → 护林 +1", "from_forest": "护林 → 工坊 +1", "approve_split": "核准三方分账签",
     "concrete_lot": "听包工头省两万，试走水泥地与直排沟", "eco_septic": "咬牙多掏钱，留竹坡接三级隔油池", "reconsider": "停工整改，重看院角水路",
     "tank_1": "接后厨与隔油格", "tank_2": "接隔油格与沉淀格", "tank_3": "接沉淀格与浅池", "plaque": "亲手递出空白杉木牌",
     "look_basket": "看丽萍的紫铜丝竹花篮", "look_tea": "看阿芬的竹叶青团茶席", "look_goods": "看周嫂的干笋与土蜂蜜", "back_to_market": "回到天井长案", "take_lamp": "握住天井主灯拉手",

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctyoqf0b8v7go"
-path="res://.godot/imported/wang_wang_kangyun_hair_short02.png-d8d032012b575674bf27d83d99d3c904.ctex"
+uid="uid://c36sqhs0q2182"
+path="res://.godot/imported/wang_wang_kangyun_eyes_low-poly.webp-3f6164cfe7345ef92a4dd9bdc81f2097.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "5e801764d9d26571d97d3adadf20b7fe"
+"md5": "a749fdfd30a41c6c89efb7e0629aff0c"
 }
 
 [deps]
 
-source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_hair_short02.png"
-dest_files=["res://.godot/imported/wang_wang_kangyun_hair_short02.png-d8d032012b575674bf27d83d99d3c904.ctex"]
+source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_eyes_low-poly.webp"
+dest_files=["res://.godot/imported/wang_wang_kangyun_eyes_low-poly.webp-3f6164cfe7345ef92a4dd9bdc81f2097.ctex"]
 
 [params]
 

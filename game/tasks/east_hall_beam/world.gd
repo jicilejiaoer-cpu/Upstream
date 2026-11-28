@@ -32,6 +32,7 @@ var _rigs: Array[FieldNpcRig] = []
 var _mat := {}
 var _light_up: Tween
 var _sky: Environment
+var _shelf_fill: OmniLight3D
 
 
 func approach(id: String) -> Vector3:
@@ -49,7 +50,7 @@ func focus_eye(id: String) -> Vector3:
 		"carpenter": return Vector3(-0.65, 1.35, 10.2)
 		"blueprint": return Vector3(2.50, 2.51, 2.08)
 		"beam": return Vector3(1.60, 2.10, 3.40)
-		"workbench": return Vector3(0.05, 1.68, -0.79)
+		"workbench": return Vector3(-0.24, 1.72, -0.56)
 		"shelf": return Vector3(-2.53, 1.48, -0.90)
 	return comparison_eye()
 
@@ -59,7 +60,7 @@ func focus_look(id: String) -> Vector3:
 		"carpenter": return Vector3(-1.16, 0.59, 7.69)
 		"blueprint": return Vector3(2.71, 0.83, 0.27)
 		"beam": return Vector3(0.0, 6.15, -2.86)
-		"workbench": return Vector3(0, 1.00, -2.94)
+		"workbench": return Vector3(0.10, 1.00, -2.94)
 		"shelf": return Vector3(-2.55, 1.03, -3.33)
 	return Vector3(0, 1.30, 0)
 
@@ -261,7 +262,7 @@ func _build_shelf() -> void:
 			2:
 				for j in 3:
 					_roof_tile(group,Vector3(0,0.016+j*0.035,0))
-	_fill(self,Vector3(-2.7,2.5,-2.5),Color("#ffefcf"),0.77,3.8)
+	_shelf_fill = _fill(self,Vector3(-2.7,2.5,-2.5),Color("#ffefcf"),0.77,3.8)
 
 
 func _roof_tile(parent: Node3D, pos: Vector3) -> void:
@@ -323,9 +324,45 @@ func _build_people() -> void:
 	carpenter.name = "Carpenter"
 	add_child(carpenter)
 	_seated = _person(carpenter, JIANG, "AtGate", Vector3(-1.12,ground_height(-1.12,7.68),7.66), 4, &"seated_idle")
-	_standing = _person(carpenter, JIANG_OPEN, "UnderBeam", Vector3(-1.37,0,-2.54), 10, &"idle")
+	_standing = _person(carpenter, JIANG_OPEN, "UnderBeam", Vector3(-1.28,0,-2.62), 14, &"idle")
 	_designer = _person(self, ZHANG, "Designer", Vector3(4.03,0,-0.40), -22, &"idle")
 	_person(self, KANGBO, "Kangbo", Vector3(1.55,-0.27,7.75), -24, &"idle")
+
+
+func set_seal_charge(progress: float) -> void:
+	if _shelf_fill:
+		_shelf_fill.light_energy = 0.77 + 0.95 * clampf(progress, 0.0, 1.0)
+
+
+func set_actor_pose(speaker: String, pose: StringName) -> void:
+	if _rigs.size() < 4:
+		return
+	var instant := EntryPreferences.reduced_motion
+	var target_rig: FieldNpcRig = null
+	match speaker:
+		"carpenter":
+			target_rig = _rigs[1] if opened else _rigs[0]
+		"designer":
+			target_rig = _rigs[2]
+		"keeper":
+			target_rig = _rigs[3]
+	if target_rig == null:
+		return
+	var clip := pose
+	if target_rig == _rigs[0] and pose == &"talk":
+		clip = &"seated_talk"
+	if target_rig.has_pose(clip):
+		target_rig.set_pose(clip, instant)
+
+
+func reset_actor_poses() -> void:
+	if _rigs.size() < 4:
+		return
+	var instant := EntryPreferences.reduced_motion
+	_rigs[0].set_pose(&"seated_idle", instant)
+	_rigs[1].set_pose(&"idle", instant)
+	_rigs[2].set_pose(&"idle", instant)
+	_rigs[3].set_pose(&"idle", instant)
 
 
 func _person(parent: Node3D, packed: PackedScene, id: String, pos: Vector3, yaw: float, clip: StringName) -> Node3D:
@@ -355,7 +392,8 @@ func _apply_stage(animate: bool) -> void:
 	_after.visible = opened
 	_seated.visible = not opened
 	_standing.visible = opened
-	_designer.position = Vector3(-3.76,0,-4.38) if opened else Vector3(4.03,0,-0.40)
+	_designer.position = Vector3(1.82,0,-3.45) if opened else Vector3(4.03,0,-0.40)
+	_designer.rotation_degrees.y = -18 if opened else -22
 	if opened and animate:
 		_light_up = create_tween()
 	for row in _rows:
@@ -419,7 +457,7 @@ func _beam_between(parent: Node3D, a: Vector3, b: Vector3, radius: float, materi
 	return item
 
 
-func _fill(parent: Node3D, pos: Vector3, tint: Color, energy: float, reach: float) -> void:
+func _fill(parent: Node3D, pos: Vector3, tint: Color, energy: float, reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = pos
 	light.light_color = tint
@@ -427,6 +465,7 @@ func _fill(parent: Node3D, pos: Vector3, tint: Color, energy: float, reach: floa
 	light.omni_range = reach
 	light.omni_attenuation = 1.35
 	parent.add_child(light)
+	return light
 
 
 func _flat(hex: String) -> StandardMaterial3D:

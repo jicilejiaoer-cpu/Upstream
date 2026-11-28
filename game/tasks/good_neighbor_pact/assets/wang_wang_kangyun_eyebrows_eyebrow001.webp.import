@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6grc5xqthx0"
-path="res://.godot/imported/wang_wang_kangyun_clothes_shoes02.png-612ab95eb732122ad3f48649a9a75603.ctex"
+uid="uid://c3t3jrqdbw0gm"
+path="res://.godot/imported/wang_wang_kangyun_eyebrows_eyebrow001.webp-64a5acf64fb86c1468c9fc61228a23e3.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "608f98350f6217e370e183c80ad81610"
+"md5": "f816264c2df1bbfe5a848c94adf5343c"
 }
 
 [deps]
 
-source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_clothes_shoes02.png"
-dest_files=["res://.godot/imported/wang_wang_kangyun_clothes_shoes02.png-612ab95eb732122ad3f48649a9a75603.ctex"]
+source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_eyebrows_eyebrow001.webp"
+dest_files=["res://.godot/imported/wang_wang_kangyun_eyebrows_eyebrow001.webp-64a5acf64fb86c1468c9fc61228a23e3.ctex"]
 
 [params]
 

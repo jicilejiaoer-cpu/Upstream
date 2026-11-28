@@ -80,7 +80,7 @@ func focus_eye(id: String) -> Vector3:
 	match id:
 		"ledger": return Vector3(-7.52,1.95,3.54)
 		"pact": return Vector3(-3.07,2.23,3.95)
-		"plaque": return Vector3(0.99,1.52,3.08)
+		"plaque": return Vector3(0.96,1.68,3.42)
 		"wall": return Vector3(5.81,1.72,4.72)
 		"door": return Vector3(10.92,1.79,4.51)
 		"ceremony": return Vector3(6.11,1.99,7.82)
@@ -91,7 +91,7 @@ func focus_look(id: String) -> Vector3:
 	match id:
 		"ledger": return Vector3(-7.44,1.13,1.30)
 		"pact": return Vector3(-3.07,1.05,1.41)
-		"plaque": return Vector3(0.98,1.11,1.41)
+		"plaque": return Vector3(0.94,1.08,1.38)
 		"wall": return Vector3(5.47,1.43,0.77)
 		"door": return Vector3(10.73,1.98,0.47)
 		"ceremony": return Vector3(5.72,1.86,0.66)
@@ -221,12 +221,14 @@ func _workbench() -> void:
 	_seal.name = "GreenStamp"
 	add_child(_seal)
 	_seal.position = SEAL_AT
-	_box(_seal,Vector3(0,-0.035,0),Vector3(0.156,0.073,0.141),_materials.jade)
-	_rod(_seal,Vector3(0,-0.007,0),Vector3(0,0.11,0),0.038,_materials.brass)
-	_rod(_seal,Vector3(0,0.08,0),Vector3(0,0.13,0),0.06,_materials.jade)
+	_box(_seal,Vector3(0,-0.042,0),Vector3(0.168,0.032,0.152),_materials.wood)
+	_box(_seal,Vector3(0,-0.016,0),Vector3(0.148,0.048,0.134),_materials.jade)
+	_box(_seal,Vector3(0,0.012,0),Vector3(0.122,0.014,0.110),_materials.gold)
+	_rod(_seal,Vector3(0,0.014,0),Vector3(0,0.112,0),0.034,_materials.brass)
+	_rod(_seal,Vector3(0,0.088,0),Vector3(0,0.138,0),0.056,_materials.jade)
 	_box(self,Vector3(1.784,0.903,1.25),Vector3(0.275,0.071,0.195),_materials.wood)
 	_box(self,Vector3(1.784,0.94,1.25),Vector3(0.23,0.015,0.16),_materials.green)
-	_label(self,"善水绿印",Vector3(1.55,0.78,1.96),0.00163,Color("#ead6b2"))
+	_label(self,"善水绿印",Vector3(1.54,0.90,1.78),0.00155,Color("#ead6b2"))
 
 
 func _model_stand(at: Vector3) -> void:
@@ -266,10 +268,11 @@ func _characters() -> void:
 		_rigs.append(FieldNpcRig.new(character,&"idle_walker" if character.name == &"WangKangyun" else &"idle",_actors.size()*0.13))
 	for i in [0,3]:
 		var cloth: Material = _materials.navy if i == 0 else _materials.linen
-		_box(_actors[i],Vector3(0,0.83,0.155),Vector3(0.31,0.43,0.021),cloth)
-		_box(_actors[i],Vector3(0,1.14,0.145),Vector3(0.234,0.25,0.02),cloth)
+		_box(_actors[i],Vector3(0,0.83,0.154),Vector3(0.28,0.40,0.014),cloth)
+		_box(_actors[i],Vector3(0,1.14,0.144),Vector3(0.21,0.22,0.014),cloth)
+		_box(_actors[i],Vector3(0,1.01,0.156),Vector3(0.30,0.028,0.016),cloth)
 		for s in [-1,1]:
-			_rod(_actors[i],Vector3(s*.09,1.25,.149),Vector3(s*.07,1.39,.10),.009,cloth)
+			_rod(_actors[i],Vector3(s*.08,1.25,.144),Vector3(s*.068,1.39,.096),.008,cloth)
 
 	_ledger_bundle.name = "SignedRegister"
 	_actors[0].add_child(_ledger_bundle)
@@ -329,9 +332,11 @@ func set_progress(record: Dictionary,animate := false) -> void:
 	_prints.visible = opened
 	_empty_sheet.visible = not opened
 	set_brand_press(0)
-	var positions := [Vector3(0.32,0,0.52),Vector3(1.13,0,0.51),Vector3(2.53,0,1.26),Vector3(7.46,0,0.97)] if opened else [Vector3(-8.82,0,.62),Vector3(-4.65,0,.47),Vector3(2.73,0,.98),Vector3(9.08,0,.90)]
+	var positions := [Vector3(2.96,0,1.56),Vector3(2.12,0,1.66),Vector3(3.96,0,1.46),Vector3(7.46,0,1.32)] if opened else [Vector3(-8.82,0,.62),Vector3(-4.65,0,.47),Vector3(2.73,0,.98),Vector3(9.08,0,.90)]
+	var yaws := [14.0, 18.0, 10.0, -16.0] if opened else [13.0, 9.0, 18.0, 12.0]
 	for k in _actors.size():
 		_actors[k].position = positions[k]
+		_actors[k].rotation_degrees.y = yaws[k]
 	_ledger_bundle.visible = opened
 	_rigs[2].set_pose(&"explain_hand" if opened else &"idle_walker",true)
 	if _reveal: _reveal.kill()

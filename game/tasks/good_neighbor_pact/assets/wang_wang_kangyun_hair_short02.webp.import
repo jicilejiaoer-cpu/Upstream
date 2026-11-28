@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdt0h7vcrltgs"
-path="res://.godot/imported/wang_wang_kangyun_skin.png-6861cadd68f70b172e2be1c200d6e8ca.ctex"
+uid="uid://dl5yro22d6t55"
+path="res://.godot/imported/wang_wang_kangyun_hair_short02.webp-d127cb7157aca7de3449f7875f78def5.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "2068ec2b5b2daca7a6b0efcc8be4cd01"
+"md5": "b4c2ff5c8fda199a2843b4d10a3235d2"
 }
 
 [deps]
 
-source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_skin.png"
-dest_files=["res://.godot/imported/wang_wang_kangyun_skin.png-6861cadd68f70b172e2be1c200d6e8ca.ctex"]
+source_file="res://tasks/good_neighbor_pact/assets/wang_wang_kangyun_hair_short02.webp"
+dest_files=["res://.godot/imported/wang_wang_kangyun_hair_short02.webp-d127cb7157aca7de3449f7875f78def5.ctex"]
 
 [params]
 

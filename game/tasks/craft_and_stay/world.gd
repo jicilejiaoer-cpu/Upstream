@@ -63,7 +63,7 @@ func anchor(id: String) -> Vector3:
 
 func focus_eye(id: String) -> Vector3:
 	match id:
-		"basket": return Vector3(-9.52,1.76,4.68)
+		"basket": return Vector3(-9.12,1.82,5.18)
 		"homestay": return Vector3(-2.04,2.35,7.15)
 		"market_open": return Vector3(10.24,3.14,-4.18)
 	return Vector3(10.10,1.68,-3.34)
@@ -71,7 +71,7 @@ func focus_eye(id: String) -> Vector3:
 
 func focus_look(id: String) -> Vector3:
 	match id:
-		"basket": return Vector3(-9.66,1.19,1.59)
+		"basket": return Vector3(-9.88,1.18,1.56)
 		"homestay": return Vector3(-2.03,0.82,3.49)
 		"market_open": return Vector3(9.96,1.07,-8.28)
 	return Vector3(10.10,1.24,-7.56)
@@ -160,7 +160,8 @@ func _materials() -> void:
 	_mat.light.emission_energy_multiplier = 1.25
 	_finish = {"Courtyard_Timber":"wood","Courtyard_Bark":"bark","Courtyard_Roof":"roof",
 		"Courtyard_Lime":"lime","Courtyard_Stone":"stone","Old_wood":"wood","Old_darkwood":"bark",
-		"Old_canvas":"cloth","Old_thatch":"thatch","Old_stone":"stone"}
+		"Old_canvas":"cloth","Old_thatch":"thatch","Old_stone":"stone",
+		"台地｜浅灰磨石":"pave","天井｜洗石子":"pave"}
 
 
 func _apply_finishes(root: Node3D) -> void:
@@ -173,6 +174,8 @@ func _apply_finishes(root: Node3D) -> void:
 			var material := item.mesh.surface_get_material(i)
 			if material and _finish.has(material.resource_name):
 				item.set_surface_override_material(i,_mat[_finish[material.resource_name]])
+			elif material and material.resource_name.begins_with("台基"):
+				item.set_surface_override_material(i,_mat["stone"])
 
 
 func _market(scene: PackedScene,id: String) -> Node3D:
@@ -299,13 +302,13 @@ func _market_stalls(props: Node3D) -> void:
 		g.scale = Vector3.ONE * 1.37
 	tea.position = Vector3(STALL_X[1]-0.12,0.89,-7.46)
 	produce.position = Vector3(STALL_X[2]-0.25,0.89,-7.48)
-	# A cord is accessible from the front of the table. The main paper lantern hangs above it.
+	# A cord hangs cleanly beside Zhou's stall clear of the bamboo-shoots platter.
 	_stalls.add_child(_cord)
 	_cord.name = "LampCord"
-	_cord.position = Vector3(10.62,1.84,-7.02)
+	_cord.position = Vector3(11.74,1.84,-7.02)
 	_rod(_cord,Vector3.ZERO,Vector3(0,-0.45,0),0.010,_mat.rope)
 	_cylinder(_cord,Vector3(0,-0.48,0),0.033,0.030,0.12,_mat.wood)
-	_rod(_stalls,Vector3(10.62,1.84,-7.02),Vector3(10.62,2.75,-7.02),0.009,_mat.rope)
+	_rod(_stalls,Vector3(11.74,1.84,-7.02),Vector3(11.74,2.75,-7.02),0.009,_mat.rope)
 	# A light bamboo crosspiece tied into the edge of the circular roof, with secondary paper globes.
 	_rod(_stalls,Vector3(5.66,2.91,-7.13),Vector3(13.44,2.78,-7.13),0.038,_mat.rope)
 	_stalls.add_child(_lamp)
@@ -354,12 +357,13 @@ func _characters() -> void:
 	_actor(DESIGNER,"Designer",Vector3(-8.45,0,0.72),-16)
 	# The tea host's linen apron and Zhou's blue shop apron make their roles readable at market distance.
 	for i in [1,2]:
-		var cloth := _color("#b8a888" if i==1 else "#374d63")
+		var cloth := _color("#c2b394" if i==1 else "#3c5468",0.96)
 		var body: Node3D = _people[i]
-		_box(body,Vector3(0,0.82,0.160),Vector3(0.31,0.43,0.018),cloth)
-		_box(body,Vector3(0,1.15,0.143),Vector3(0.23,0.24,0.018),cloth)
+		_box(body,Vector3(0,0.82,0.154),Vector3(0.28,0.40,0.014),cloth)
+		_box(body,Vector3(0,1.14,0.144),Vector3(0.21,0.22,0.014),cloth)
+		_box(body,Vector3(0,1.01,0.156),Vector3(0.30,0.028,0.016),cloth)
 		for s in [-1.0,1.0]:
-			_rod(body,Vector3(s*0.08,1.27,0.145),Vector3(s*0.07,1.41,0.09),0.010,cloth)
+			_rod(body,Vector3(s*0.075,1.25,0.144),Vector3(s*0.068,1.39,0.095),0.008,cloth)
 
 
 func _actor(packed: PackedScene,id: String,pos: Vector3,yaw: float) -> Node3D:
@@ -400,15 +404,20 @@ func set_progress(record: Dictionary,animate := false) -> void:
 	_stalls.visible = homestay_eco
 	_goods.visible = opened
 	if opened:
+		var poses := [&"nod", &"talk", &"nod"]
 		for i in 3:
 			_people[i].position = Vector3(STALL_X[i]+[-0.52,0.16,0.30][i],0,-8.47)
 			_people[i].rotation_degrees.y = [10,0,-8][i]
+			if i < _rigs.size() and _rigs[i].has_pose(poses[i]):
+				_rigs[i].set_pose(poses[i], EntryPreferences.reduced_motion)
 	else:
 		_people[0].position = Vector3(-11.09,0,0.93)
 		_people[0].rotation_degrees.y = 15
 		_people[1].position = Vector3(-4.55,0,3.02)
 		_people[1].rotation_degrees.y = 17
 		_people[2].position = Vector3(11.13,0,-8.4)
+		for i in mini(3, _rigs.size()):
+			_rigs[i].set_pose(&"idle", EntryPreferences.reduced_motion)
 	_dusk.ambient_light_color = Color("#bdb6b0") if opened else Color("#d6dbd1")
 	_dusk.ambient_light_energy = 0.36 if opened else 0.46
 	_dusk.background_energy_multiplier = 0.56 if opened else 1.0

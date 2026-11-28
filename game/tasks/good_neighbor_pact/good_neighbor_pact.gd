@@ -37,7 +37,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_brand_press)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_brand_press(0.0))
+	seal.hold_cancelled.connect(_on_brand_cancelled)
 	seal.hold_completed.connect(_brand)
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -240,12 +240,19 @@ func _bench() -> void:
 		_beat("afen", copy.brand_prompt, ["back"], true)
 
 
+func _on_brand_cancelled(_count: int) -> void:
+	world.set_brand_press(0.0)
+	if roam.active_focus == "plaque" and seal.visible and not record.branded:
+		_beat("afen", "烙模还没吃透木纹，再长按一会儿把字口烙实。", ["back"], true)
+
+
 func _brand() -> void:
 	brand_pointer = NO_POINTER
 	if roam.active_focus != "plaque" or not seal.visible:
 		return
 	seal.hide()
 	if _submit("hang_plaque", {"step": "brand"}):
+		FieldAudio.play_sfx(stamp_sound)
 		_bench()
 
 
@@ -259,8 +266,10 @@ func _mount(site: String) -> void:
 	if site != roam.active_focus or not _submit("hang_plaque", {"step": site}):
 		return
 	if site == "wall":
+		FieldAudio.play_sfx(paper_sound)
 		_beat("principal", copy.wall_done, ["continue"])
 	else:
+		FieldAudio.play_sfx(stamp_sound)
 		roam.enter_focus("door", world.focus_eye("ceremony"), world.focus_look("ceremony"), 53.0)
 		if EntryPreferences.reduced_motion:
 			roam.update_camera(1.0)
