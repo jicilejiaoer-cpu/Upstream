@@ -9,7 +9,7 @@ const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
 const TINT := {
 	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
 	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
-	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"),
+	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"), "night_school": Color("9d6637"),
 }
 
 var _fund_road := Curve2D.new()
@@ -44,7 +44,7 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake"}
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake", "night_school": "school"}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
@@ -137,6 +137,8 @@ func _draw() -> void:
 			_school_bell(ink)
 		"market_lantern":
 			_market_lantern(ink)
+		"night_school":
+			_night_school(ink)
 		"veto_seal":
 			_veto_seal(ink)
 		"fund_return":
@@ -305,3 +307,16 @@ func _veto_seal(ink: Color) -> void:
 	draw_line(Vector2(.01, -.24), Vector2(.01, .03), ink, .067, true)
 	draw_line(Vector2(.15, -.19), Vector2(.32, -.04), ink, .062, true)
 	draw_rect(Rect2(-.24, .11, .48, .25), ink, false, .068)
+
+
+func _night_school(ink: Color) -> void:
+	# Two lit windows under the broad timber umbrella of the school courtyard.
+	draw_polyline(PackedVector2Array([Vector2(-.91, -.13), Vector2(-.34, -.29),
+		Vector2(0, -.57), Vector2(.34, -.29), Vector2(.91, -.13)]), ink, .075, true)
+	draw_line(Vector2(0, -.48), Vector2(0, .47), ink, .065, true)
+	for x in [-.40, .40]:
+		var window := Rect2(x - .18, .02, .36, .30)
+		draw_rect(window, Color(Color("e8b75b"), .90 * ink.a))
+		draw_rect(window, ink, false, .044)
+		draw_line(Vector2(x, .02), Vector2(x, .32), ink, .035, true)
+	draw_line(Vector2(-.68, .47), Vector2(.68, .47), ink, .07, true)
