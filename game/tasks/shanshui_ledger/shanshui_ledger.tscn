@@ -1,0 +1,96 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://tasks/shanshui_ledger/shanshui_ledger.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://components/field_env/env_daylight_spring.tscn" id="2_env"]
+[ext_resource type="PackedScene" path="res://tasks/shanshui_ledger/assets/hall_stage.glb" id="3_hall"]
+[ext_resource type="PackedScene" path="res://tasks/shanshui_ledger/assets/accountant.glb" id="4_acc"]
+[ext_resource type="PackedScene" path="res://tasks/shanshui_ledger/assets/trust_rep.glb" id="5_trust"]
+[ext_resource type="PackedScene" path="res://tasks/shanshui_ledger/assets/villager_guest.glb" id="6_guest"]
+[ext_resource type="PackedScene" path="res://assets/field_desk/register/village_seal.glb" id="7_seal"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="8_player"]
+[ext_resource type="Script" path="res://components/field_visit/roam_controller.gd" id="9_roam"]
+[ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="10_theme"]
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="11_ihud"]
+[ext_resource type="PackedScene" path="res://components/field_visit/meter_strip.tscn" id="12_meter"]
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="13_top"]
+[ext_resource type="PackedScene" path="res://components/field_visit/journal_drawer.tscn" id="14_journal"]
+[ext_resource type="PackedScene" path="res://components/field_visit/hold_seal_dock.tscn" id="15_dock"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="16_dlg"]
+
+[node name="ShanshuiLedger" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Env" parent="." instance=ExtResource("2_env")]
+
+[node name="Stage" type="Node3D" parent="."]
+
+[node name="HallStage" parent="Stage" instance=ExtResource("3_hall")]
+
+[node name="Accountant" parent="Stage" instance=ExtResource("4_acc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.46, -2.62)
+
+[node name="TrustRep" parent="Stage" instance=ExtResource("5_trust")]
+transform = Transform3D(0.848048, 0, -0.529919, 0, 1, 0, 0.529919, 0, 0.848048, 1.62, 0.36, -1.86)
+
+[node name="VillagerGuest" parent="Stage" instance=ExtResource("6_guest")]
+transform = Transform3D(0.669131, 0, 0.743145, 0, 1, 0, -0.743145, 0, 0.669131, -1.85, 0, 2.08)
+
+[node name="VillageSeal" parent="Stage" instance=ExtResource("7_seal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.00, 1.14, -1.44)
+
+[node name="Targets" type="Node3D" parent="Stage"]
+
+[node name="DeskProps" type="Node3D" parent="Stage"]
+
+[node name="InteriorLight" type="OmniLight3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, -1.85)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.45
+shadow_enabled = false
+omni_range = 9.5
+omni_attenuation = 0.85
+
+[node name="Fieldworker" parent="." instance=ExtResource("8_player")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 50.0
+near = 0.08
+far = 160.0
+
+[node name="Roam" type="Node" parent="."]
+script = ExtResource("9_roam")
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="HUD" type="Control" parent="HudLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("10_theme")
+
+[node name="WorldPins" type="Control" parent="HudLayer/HUD"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="InteractionHUD" parent="HudLayer/HUD" instance=ExtResource("11_ihud")]
+
+[node name="MeterStrip" parent="HudLayer/HUD" instance=ExtResource("12_meter")]
+
+[node name="TopRightActions" parent="HudLayer/HUD" instance=ExtResource("13_top")]
+
+[node name="JournalDrawer" parent="HudLayer/HUD" instance=ExtResource("14_journal")]
+
+[node name="HoldSealDock" parent="HudLayer/HUD" instance=ExtResource("15_dock")]
+
+[node name="DialogueOverlay" parent="HudLayer/HUD" instance=ExtResource("16_dlg")]
