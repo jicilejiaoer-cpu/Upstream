@@ -283,9 +283,11 @@ func _market_stalls(props: Node3D) -> void:
 			_box(_stalls,Vector3(x,0.41,z),Vector3(0.11,0.82,0.105),_mat.bark)
 	for i in 3:
 		var x: float = STALL_X[i]
+		# Keep the last stall card beside its honey jars and clear of the receipt choices.
+		var sign_x := x - 0.38 if i == 2 else x
 		_box(_goods,Vector3(x,0.885,-7.41),Vector3(1.35,0.014,0.92),_mat.cloth)
-		_box(_goods,Vector3(x,0.812,-6.873),Vector3(0.91,0.192,0.030),_mat.paper)
-		_label(_goods,["丽萍 · 紫铜竹篮","阿芬 · 青团茶席","周嫂 · 笋干蜂蜜"][i],Vector3(x,0.812,-6.851),0.00192,Color("#49503d"))
+		_box(_goods,Vector3(sign_x,0.812,-6.873),Vector3(0.91,0.192,0.030),_mat.paper)
+		_label(_goods,["丽萍 · 紫铜竹篮","阿芬 · 青团茶席","周嫂 · 笋干蜂蜜"][i],Vector3(sign_x,0.812,-6.851),0.00192,Color("#49503d"))
 	var basket := BASKET.instantiate() as Node3D
 	basket.position = Vector3(STALL_X[0],0.899,-7.47)
 	basket.scale = Vector3.ONE * 1.19
