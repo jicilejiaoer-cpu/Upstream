@@ -1,0 +1,103 @@
+{
+  "id": "dual_directors_charter",
+  "order": 12,
+  "scene": "dual_directors_charter.tscn",
+  "rules": "rules.gd",
+  "sites": ["school", "library", "nature"],
+  "requires": {
+    "expand_phase_two": ["viral_weekend", "longwuli_home"],
+    "sign_directors": ["viral_weekend", "longwuli_home"],
+    "watch_fireflies": ["viral_weekend", "longwuli_home"]
+  },
+  "map_pin": {
+    "point": [2580, 2050],
+    "reveal_after": ["viral_weekend", "longwuli_home"],
+    "avatar": "assets/portraits/firefly_guide_avatar.webp",
+    "title": "双总监与萤火虫校车",
+    "subtitle": "二期八百亩 · 石扶梯夏夜",
+    "who": "陈家大户、环境与美学顾问、小林女儿、阿杰",
+    "place": "青山学堂联席案、自然学校与石扶梯溪谷",
+    "summary": "陈家带来后山林农的名单，愿把八百亩山林接进善水二期。去学堂核对扩面图，请自然学校和融设计图书馆共签章程。等校车驶到石扶梯，跟着小林女儿把灯熄掉，听一会儿溪水。",
+    "objectives": [
+      {"requires": "viral_weekend", "text": "处置石扶梯露营危机，启用预约步道"},
+      {"requires": "longwuli_home", "text": "在青山学堂排好双向夜校，聘请职业经理人"},
+      {"key": "phase_two_expanded", "text": "核对二期八百亩扩面图，拨付五枚管护筹码"},
+      {"key": "directors_signed", "text": "让环境顾问与美学顾问分别在章程上落印"},
+      {"key": "done", "text": "乘校车到石扶梯，熄灯静候五秒，记下穹宇萤回归"}
+    ],
+    "enter_label": "出席联席议事",
+    "resume_label": "继续行程",
+    "revisit_label": "重看夏夜萤谷"
+  },
+  "keepsake": {
+    "id": "joint_directors_charter",
+    "title": "双顾问联署章程",
+    "subtitle": "青山自然学校 · 融设计图书馆",
+    "unlock_key": "directors_signed",
+    "summary": "自然学校在章程上承担水源与暗夜生境评估，保留生态否决权。融设计图书馆把关竹木、夯土与青瓦的在地风貌，也替无灯溪谷守住夜色。两枚印都落在了村规民约里。"
+  },
+  "fixtures": {
+    "ready": {
+      "tokens": 49, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true}
+      }
+    },
+    "rectified": {
+      "tokens": 37, "warmth": 89, "clarity": 82, "vetoes": 0, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "veto_stamped": false, "resolution": "compromise_rectify", "done": true, "compromise_accepted": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true}
+      }
+    },
+    "shortfall": {
+      "tokens": 4, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true}
+      }
+    },
+    "one_seal": {
+      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 1}
+      }
+    },
+    "signed": {
+      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true}
+      }
+    },
+    "on_bus": {
+      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true}
+      }
+    },
+    "valley": {
+      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true}
+      }
+    },
+    "done": {
+      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tasks": {
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
+        "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
+        "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true, "done": true}
+      }
+    }
+  }
+}
