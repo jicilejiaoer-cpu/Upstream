@@ -1,0 +1,73 @@
+{
+  "id": "craft_and_stay",
+  "order": 8,
+  "scene": "craft_and_stay.tscn",
+  "rules": "rules.gd",
+  "sites": ["market"],
+  "restored_site": "market",
+  "requires": {
+    "co_create_basket": ["east_hall_beam"],
+    "upgrade_homestay": ["east_hall_beam"],
+    "open_market": ["east_hall_beam"]
+  },
+  "map_pin": {
+    "point": [960, 2410],
+    "reveal_after": ["east_hall_beam"],
+    "avatar": "assets/liping_avatar.webp",
+    "title": "紫铜丝与竹花篮",
+    "subtitle": "留在村里的工钱 · 塔边生活集",
+    "who": "丽萍、阿芬、周嫂、驻村设计师",
+    "place": "竹编工坊、溪畔老宅与塔边市场",
+    "summary": "一只竹篮在集上只卖十五元。丽萍想试试用铜丝收口，也想先谈清工钱怎么分。等阿芬家后院的水路接好，就去竹顶天井张罗第一场生活集。",
+    "objectives": [
+      {"requires": "east_hall_beam", "text": "在融设计图书馆开放传统材料库"},
+      {"key": "basket_created", "text": "把紫铜丝穿进竹篮六角孔，和丽萍签下分账单"},
+      {"key": "homestay_eco", "text": "接好茶宿后院三级净化池，给阿芬递上空白杉木牌"},
+      {"key": "done", "text": "在塔边天井为竹编、茶点和土产点亮开集灯"}
+    ],
+    "enter_label": "去塔边市场",
+    "resume_label": "继续筹备",
+    "revisit_label": "回集上逛逛"
+  },
+  "keepsake": {
+    "id": "blank_cedar_plaque",
+    "title": "空白杉木牌",
+    "subtitle": "溪畔茶宿 · 自然好邻居",
+    "unlock_key": "homestay_eco",
+    "summary": "阿芬家后院的水不再直排入溪。这块杉木牌先留着空白，等乡亲们把往后一起护水的约定刻上去。"
+  },
+  "fixtures": {
+    "ready": {
+      "tokens": 19, "warmth": 65, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {"east_hall_beam": {"done": true}}
+    },
+    "partial": {
+      "tokens": 19, "warmth": 65, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "east_hall_beam": {"done": true},
+        "craft_and_stay": {"wire_count": 1}
+      }
+    },
+    "correction": {
+      "tokens": 23, "warmth": 70, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "east_hall_beam": {"done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "concrete_reviewed": true}
+      }
+    },
+    "ready_market": {
+      "tokens": 27, "warmth": 73, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "east_hall_beam": {"done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true}
+      }
+    },
+    "done": {
+      "tokens": 27, "warmth": 75, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "east_hall_beam": {"done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true}
+      }
+    }
+  }
+}
