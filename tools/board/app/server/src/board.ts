@@ -104,6 +104,7 @@ export function blockers(board: Board, task: Item) {
   return task.deps.filter((id) => board.tasks.find((t) => t.id === id)?.stage !== 'done');
 }
 export function reviewerFor(task: Item): string {
+  if (task.stage !== 'review') return '';
   return task.reviewer || { A: 'B', B: 'C', C: 'A' }[task.owner] || '';
 }
 export function dependentTasks(board: Board, id: string) {
@@ -138,15 +139,9 @@ function validateFields(board: Board, task: Item, input: Fields): Fields {
     task.stage === 'todo' || !blockers(board, { ...task, deps }).length,
     '已开工的任务不能添加未完成的前置任务',
   );
-  const reviewer = input.reviewer ?? task.reviewer ?? '';
-  insist(
-    !reviewer || (reviewer !== input.owner && board.members.some((m) => m.id === reviewer)),
-    '审阅人须为其他成员',
-  );
   const days = input.days ?? task.days ?? 1;
   insist(Number.isInteger(days) && days > 0 && days <= 60, '预计工期为 1–60 天');
   return {
-    reviewer,
     days,
     character: field(input.character ?? task.character ?? '', 80, false),
     moment: field(input.moment ?? task.moment ?? '', 160, false),
@@ -222,7 +217,6 @@ export function applyChange(current: Board, change: Change, now = new Date().toI
         insist(task.stage !== 'review', '请先完成本次审阅');
         const next = validateFields(board, task, cmd.fields);
         const changes: string[] = [];
-        if (reviewerFor({ ...task, ...next }) !== reviewerFor(task)) changes.push('更新审阅人');
         if (next.days !== (task.days || 1)) changes.push('调整预计工期');
         if (
           ['moment', 'gate', 'character'].some(
@@ -249,7 +243,7 @@ export function applyChange(current: Board, change: Change, now = new Date().toI
         insist(task.owner === member.id && task.stage === 'doing', '请由负责人更新进行中的任务');
         insist(
           Number.isInteger(cmd.value) && cmd.value >= 0 && cmd.value < 100,
-          '进行中可填 0–99%，验收通过后为 100%',
+          '进行中可填 0–99%，完成后为 100%',
         );
         const previous = task.progress || 0;
         if (cmd.pr !== undefined) {
@@ -281,29 +275,26 @@ export function applyChange(current: Board, change: Change, now = new Date().toI
         if (cmd.kind === 'claim')
           insist(task.stage === 'todo' || orphan, '只能申领待开始任务或接手未分配的在制任务');
         const comment = cmd.kind === 'stage' ? cmd.comment : undefined;
-        const from = task.stage,
-          to = cmd.kind === 'claim' ? 'doing' : cmd.stage;
+        const from = task.stage;
+        const requested = cmd.kind === 'claim' ? 'doing' : cmd.stage;
+        // Older desktop builds submit review when the owner finishes.
+        const to = from === 'doing' && requested === 'review' ? 'done' : requested;
         if (from === 'review') {
-          insist(member.id === reviewerFor(task) && member.id !== task.owner, '请由指定审阅人验收');
+          const reviewer = member.id === reviewerFor(task) && member.id !== task.owner;
+          insist(reviewer || (member.id === task.owner && to === 'done'), '请由负责人完成任务或由原审阅人处理');
           insist(to === 'done' || to === 'doing', '审阅可通过或退回');
           if (to === 'doing') field(comment, 1000);
         } else {
           insist(!task.owner || task.owner === member.id, '请由负责人更新状态');
-          insist(task.owner || task.reviewer !== member.id, '审阅人不能认领自己的审阅任务');
+          if (to === 'done') insist(task.owner === member.id, '请先认领，再由负责人完成');
           insist(
             orphan ||
               (from === 'todo' && to === 'doing') ||
-              (from === 'doing' && (to === 'review' || to === 'todo')) ||
+              (from === 'doing' && (to === 'done' || to === 'todo')) ||
               (from === 'done' && to === 'doing'),
-            '请先开工并提交审阅，由审阅人完成验收',
+            '请先认领开工，再由负责人标记完成',
           );
           if (!task.owner) task.owner = member.id;
-          if (!reviewerFor(task))
-            task.reviewer =
-              ({ A: 'B', B: 'C', C: 'A' } as Record<string, string>)[member.role || member.id] ||
-              board.members.find((m) => m.id !== task!.owner)?.id;
-          if (to === 'review')
-            insist(reviewerFor(task) && reviewerFor(task) !== member.id, '请先指定其他成员审阅');
         }
         insist(to === 'todo' || !blockers(board, task).length, '请先完成前置任务');
         insist(

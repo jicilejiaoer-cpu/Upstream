@@ -215,9 +215,9 @@ export function Planning({
 
         <div className="gantt-toolbar-right">
           <div className="gantt-legend" aria-label="排期图例">
-            <span className="legend-item done"><i />已验收</span>
+            <span className="legend-item done"><i />已完成</span>
             <span className="legend-item doing"><i />进行中</span>
-            <span className="legend-item review"><i />待审阅</span>
+            {board.tasks.some((task) => task.stage === 'review') && <span className="legend-item review"><i />待审阅</span>}
             <span className="legend-item todo"><i />可认领</span>
             <span className="legend-item waiting"><i />等前置</span>
           </div>
@@ -396,7 +396,7 @@ export function Planning({
                           <CheckCircle2 size={12} />
                         ) : null}
                         <span className="gantt-bar-label">
-                          {t.stage === 'done' ? '已验收 100%' : `${pct}%`}
+                          {t.stage === 'done' ? '已完成 100%' : `${pct}%`}
                           {t.stage !== 'done' && (t.days || 1) > 1 ? ` · ${t.days}d` : ''}
                         </span>
                       </span>

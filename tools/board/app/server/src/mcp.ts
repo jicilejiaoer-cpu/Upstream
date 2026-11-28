@@ -36,10 +36,10 @@ function result(value: unknown) {
 function toolsFor(prisma: PrismaClient, who: Identity) {
   const actor = who.memberId;
   const server = new McpServer(
-    { name: 'qingshan-board', version: '0.4.0' },
+    { name: 'qingshan-board', version: '0.4.2' },
     {
       instructions:
-        '团队成员自由发布与认领任务，仅通过前置依赖关系（deps）组织开发顺序。若已知本人 GitHub 账号，可调用 update_profile 同步昵称与头像。提交 PR 后调用 update_progress 回写实际百分比和 PR URL，随后提交审阅。',
+        '团队成员自由发布与认领任务，仅通过前置依赖关系（deps）组织开发顺序。若已知本人 GitHub 账号，可调用 update_profile 同步昵称与头像。提交 PR 后调用 update_progress 回写实际百分比和 PR URL，随后由负责人调用 set_task_status 将 stage 设为 done，进度自动变为 100%。',
     },
   );
   const version = {
@@ -76,7 +76,6 @@ function toolsFor(prisma: PrismaClient, who: Identity) {
               (!mineToClaim ||
                 ((t.stage === 'todo' || (t.stage === 'doing' && !t.owner)) &&
                   (!t.owner || t.owner === actor) &&
-                  t.reviewer !== actor &&
                   !blockers(board, t).length)),
           )
           .map((t) => summary(board, t)),
@@ -109,7 +108,6 @@ function toolsFor(prisma: PrismaClient, who: Identity) {
       inputSchema: {
         ...version,
         task: z.string().optional().describe('编辑时指定已有任务 ID；新建时省略'),
-        reviewer: z.string().optional(),
         character: z.string().optional(),
         moment: z.string().optional(),
         gate: z.string().optional(),
@@ -138,11 +136,11 @@ function toolsFor(prisma: PrismaClient, who: Identity) {
   server.registerTool(
     'set_task_status',
     {
-      description: '以当前账号开工、提交审阅、验收或退回任务。',
+      description: '负责人将进行中的任务直接设为 done；完成后进度为 100%，解锁后续任务。',
       inputSchema: {
         ...version,
         task: z.string(),
-        stage: z.enum(['todo', 'doing', 'review', 'done']),
+        stage: z.enum(['todo', 'doing', 'review', 'done']).describe('认领后使用 done 完成；review 仅兼容旧客户端的完成请求'),
         comment: z.string().max(1000).optional(),
       },
     },
@@ -201,7 +199,7 @@ function toolsFor(prisma: PrismaClient, who: Identity) {
   server.registerTool(
     'update_progress',
     {
-      description: '负责人记录 0–99% 的实际开发进度，可附 PR 地址及验证说明。验收通过时自动记为 100%',
+      description: '负责人记录 0–99% 的实际开发进度，可附 PR 地址及验证说明。完成时自动记为 100%',
       inputSchema: {
         ...version,
         task: z.string(),

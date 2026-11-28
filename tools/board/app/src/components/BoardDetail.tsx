@@ -197,7 +197,7 @@ export function ActivityView({
         <div className="segmented-control sm" role="group" aria-label="记录类型筛选">
           {[
             { id: 'all', label: '全部' },
-            { id: 'stage', label: '认领与审阅' },
+            { id: 'stage', label: '任务状态' },
             { id: 'progress', label: '进度与 PR' },
             { id: 'edit', label: '发布与编辑' },
             { id: 'delete', label: '删除归档' },
@@ -351,23 +351,19 @@ export function BoardDetail({
               <div className="wf-copy">
                 <strong>
                   {blocked
-                    ? `等待 ${unfinishedIds.length} 项前置任务验收后解锁`
-                    : task.reviewer === actor
-                      ? '你是该任务的指定审阅人'
-                      : '前置依赖已就绪，可认领开工'}
+                    ? `等待 ${unfinishedIds.length} 项前置任务完成后解锁`
+                    : '前置依赖已就绪，可认领开工'}
                 </strong>
                 <small>
                   {blocked
-                    ? '所有前置任务验收（100%）后即可认领'
-                    : task.reviewer === actor
-                      ? '请由其他成员认领开发，完成后由你验收'
-                      : '认领后转为「进行中」，可实时同步进度百分比与 PR'}
+                    ? '所有前置任务完成（100%）后即可认领'
+                    : '认领后转为「进行中」，可实时同步进度百分比与 PR'}
                 </small>
               </div>
               <button
                 type="button"
                 className="primary"
-                disabled={busy || blocked || task.reviewer === actor}
+                disabled={busy || blocked}
                 onClick={() =>
                   void change(
                     { kind: 'claim', task: task.id },
@@ -459,13 +455,13 @@ export function BoardDetail({
                   disabled={busy}
                   onClick={() =>
                     void change(
-                      { kind: 'stage', task: task.id, stage: 'review' },
-                      '已提交同伴审阅',
+                      { kind: 'stage', task: task.id, stage: 'done' },
+                      '已完成（100%）',
                     )
                   }
                 >
-                  <Send size={14} />
-                  提交审阅
+                  <Check size={14} />
+                  标记完成
                 </button>
                 <button
                   type="button"
@@ -479,11 +475,11 @@ export function BoardDetail({
             </div>
           )}
 
-          {task.stage === 'review' && reviewerId === actor && (
+          {task.stage === 'review' && (reviewerId === actor || task.owner === actor) && (
             <div className="wf-review-panel">
               <div className="wf-copy">
-                <strong>轮到你审阅验收</strong>
-                <small>通过后自动记为 100% 并解锁后续关联任务；如需退回，请在下方填写修改意见。</small>
+                <strong>结清历史待审任务</strong>
+                <small>完成后自动记为 100%，所有前置完成后即可认领后续任务。</small>
               </div>
               <div className="wf-actions-bar">
                 <button
@@ -493,14 +489,14 @@ export function BoardDetail({
                   onClick={() =>
                     void change(
                       { kind: 'stage', stage: 'done', task: task.id },
-                      '验收通过（100%）',
+                      '已完成（100%）',
                     )
                   }
                 >
                   <Check size={14} />
-                  验收通过
+                  标记完成
                 </button>
-                <button
+                {reviewerId === actor && <button
                   type="button"
                   disabled={busy || !note.trim()}
                   title={!note.trim() ? '请先在下方输入框填写退回原因' : undefined}
@@ -516,12 +512,12 @@ export function BoardDetail({
                   }}
                 >
                   退回修改
-                </button>
+                </button>}
               </div>
             </div>
           )}
 
-          {task.stage === 'review' && reviewerId !== actor && (
+          {task.stage === 'review' && reviewerId !== actor && task.owner !== actor && (
             <div className="wf-row">
               <div className="wf-copy">
                 <strong>正在等待 {reviewerMember?.name || reviewerId || '同伴'} 审阅</strong>
@@ -544,7 +540,7 @@ export function BoardDetail({
           {task.stage === 'done' && (
             <div className="wf-row">
               <div className="wf-copy">
-                <strong>已验收归档 · 100%</strong>
+                <strong>已完成归档 · 100%</strong>
                 <small>
                   {children.some((t) => t.stage !== 'todo')
                     ? '已有后续依赖任务开工，当前不可直接重开'
@@ -650,19 +646,6 @@ export function BoardDetail({
               )}
             </span>
           </div>
-          <div className="prop-item">
-            <span className="prop-label">交叉审阅人</span>
-            <span className="prop-value">
-              {reviewerMember ? (
-                <>
-                  <Avatar member={reviewerMember} size="xs" />
-                  <b>{reviewerMember.name}</b>
-                </>
-              ) : (
-                <span className="muted-text">认领后自动指派同伴</span>
-              )}
-            </span>
-          </div>
         </section>
 
         {task.pr && (
@@ -699,7 +682,7 @@ export function BoardDetail({
         )}
 
         <section className="detail-journal-section">
-          <h3>协作进展与审阅记录</h3>
+          <h3>协作进展与任务记录</h3>
           <form
             className="note-composer"
             onSubmit={(e) => {

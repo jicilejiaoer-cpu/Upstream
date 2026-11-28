@@ -316,8 +316,8 @@ export function ListView({
       { id: 'review' as const, stage: 'review' as VisualStage, title: '待我审阅验收', hint: '同伴已完成提交，等待核对验收', list: reviewItems },
       { id: 'doing' as const, stage: 'doing' as VisualStage, title: '我正在开发推进', hint: '实时更新百分比、PR 链接与备注', list: doingItems },
       { id: 'ready' as const, stage: 'todo' as VisualStage, title: '可立即认领开工', hint: '前置已就绪的公开任务或指派给我的待办', list: readyItems },
-      { id: 'blocked' as const, stage: 'waiting' as VisualStage, title: '名下等待前置完成', hint: '前置依赖验收通过后自动解锁', list: blockedItems },
-      { id: 'done' as const, stage: 'done' as VisualStage, title: '我已完成交付', hint: '100% 验收归档', list: doneItems },
+      { id: 'blocked' as const, stage: 'waiting' as VisualStage, title: '名下等待前置完成', hint: '前置任务完成后自动解锁', list: blockedItems },
+      { id: 'done' as const, stage: 'done' as VisualStage, title: '我已完成交付', hint: '100% 完成归档', list: doneItems },
     ].filter((sec) => (mineBucket === 'all' ? sec.list.length > 0 : sec.id === mineBucket));
 
     return (
@@ -328,7 +328,7 @@ export function ListView({
             { id: 'doing' as const, label: '我正在做', count: doingItems.length, tone: 'doing', sub: '同步百分比与 PR' },
             { id: 'ready' as const, label: '可自由认领', count: readyItems.length, tone: 'done', sub: '前置已全部就绪' },
             { id: 'blocked' as const, label: '名下等前置', count: blockedItems.length, tone: 'waiting', sub: '上游完成后解锁' },
-          ].map((card) => {
+          ].filter((card) => card.id !== 'review' || reviewItems.length > 0).map((card) => {
             const active = mineBucket === card.id;
             return (
               <button
@@ -409,13 +409,13 @@ export function ListView({
     {
       stage: 'waiting',
       title: '等待前置任务完成',
-      hint: '存在未完成的前置依赖，上游验收后自动解锁',
+      hint: '存在未完成的前置依赖，上游完成后自动解锁',
       rows: items.filter((t) => visualStage(board, t) === 'waiting'),
     },
     {
       stage: 'done',
       title: '已完成归档',
-      hint: '已通过验收（100%）',
+      hint: '已完成（100%）',
       rows: items.filter((t) => visualStage(board, t) === 'done'),
     },
   ];

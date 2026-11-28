@@ -7,7 +7,6 @@ import {
   Lock,
   Play,
   Plus,
-  Send,
 } from 'lucide-react';
 import {
   blockers,
@@ -28,7 +27,7 @@ import type { VisualStage } from '../types';
 import { Avatar, shortTaskKey, StatusIcon } from './ui';
 
 const COLUMNS: { id: VisualStage; title: string; subtitle: string }[] = [
-  { id: 'waiting', title: '等前置', subtitle: '依赖未验收' },
+  { id: 'waiting', title: '等前置', subtitle: '依赖未完成' },
   { id: 'todo', title: '待开始', subtitle: '自由认领' },
   { id: 'doing', title: '进行中', subtitle: '同步进度' },
   { id: 'review', title: '待审阅', subtitle: '交叉验收' },
@@ -63,16 +62,13 @@ export function KanbanView({
       return;
     }
     if (current === 'waiting' && target !== 'todo') {
-      pushToast('前置任务尚未全部验收，暂无法认领开工', 'error');
+      pushToast('前置任务尚未全部完成，暂无法认领开工', 'error');
       return;
     }
+    if (target === 'review') return;
     if (current === 'review' && target === 'doing') {
       open(task.id);
       pushToast('退回修改请填写审阅意见后确认', 'info');
-      return;
-    }
-    if (current === 'doing' && target === 'done') {
-      pushToast('请先拖入「待审阅」，由同伴审阅验收通过', 'info');
       return;
     }
 
@@ -95,7 +91,7 @@ export function KanbanView({
   return (
     <div className="kanban-scroll">
       <div className="kanban-board">
-        {COLUMNS.map((col) => {
+        {COLUMNS.filter((col) => col.id !== 'review' || items.some((t) => t.stage === 'review')).map((col) => {
           const colTasks = items.filter((t) => visualStage(board, t) === col.id);
           const isOver = overCol === col.id;
           return (
@@ -263,11 +259,11 @@ export function KanbanView({
                             disabled={busyId === task.id}
                             onClick={(e) => {
                               e.stopPropagation();
-                              void runTransition(task, 'review');
+                              void runTransition(task, 'done');
                             }}
                           >
-                            <Send size={11} />
-                            提审
+                            <Check size={11} />
+                            完成
                           </button>
                         )}
                         {canApprove && (

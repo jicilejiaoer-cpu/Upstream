@@ -141,7 +141,7 @@ export function TaskForm({
           />
         </label>
 
-        <div className="triple-row">
+        <div className="task-assignment-row">
           <label>
             <span>指派负责人</span>
             <select value={fields.owner} onChange={(e) => update('owner', e.target.value)}>
@@ -151,23 +151,6 @@ export function TaskForm({
                   {m.name}
                 </option>
               ))}
-            </select>
-          </label>
-
-          <label>
-            <span>审阅人</span>
-            <select
-              value={fields.reviewer || ''}
-              onChange={(e) => update('reviewer', e.target.value)}
-            >
-              <option value="">同伴交叉审阅（自动）</option>
-              {board.members
-                .filter((m) => m.id !== fields.owner)
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
             </select>
           </label>
 
@@ -189,7 +172,7 @@ export function TaskForm({
             <span>任务关系 · 前置依赖</span>
             <small>
               {fields.deps.length
-                ? `已关联 ${fields.deps.length} 项前置任务（全部验收后本项解锁）`
+                ? `已关联 ${fields.deps.length} 项前置任务（全部完成后本项解锁）`
                 : '未设前置，发布后即可认领开工'}
             </small>
           </legend>
@@ -551,7 +534,7 @@ export function CommandPalette({
         id: 'nav-mine',
         section: '视图跳转',
         label: '打开我的任务与公开待认领池',
-        sub: '聚焦待我审阅、我正在做与可自由认领的任务',
+        sub: '查看我正在做与可自由认领的任务',
         icon: <UserRound size={15} />,
         run: () => {
           close();

@@ -9,7 +9,6 @@ import {
   PinOff,
   Play,
   Plus,
-  Send,
   X,
 } from 'lucide-react';
 import { blockers, dependentTasks, reviewerFor, type Item } from '../server/src/board';
@@ -151,9 +150,9 @@ export default function MiniBoard() {
             </div>
           </div>
           <div className="mini-counters">
-            <span className={reviewCount ? 'is-review' : ''}>
+            {reviewCount > 0 && <span className="is-review">
               <b>{reviewCount}</b>待审
-            </span>
+            </span>}
             <span className={doingCount ? 'is-doing' : ''}>
               <b>{doingCount}</b>在制
             </span>
@@ -278,13 +277,13 @@ export default function MiniBoard() {
                               e,
                               t.id,
                               () =>
-                                save({ kind: 'stage', task: t.id, stage: 'review' }, board.revision),
-                              '已提交审阅',
+                                save({ kind: 'stage', task: t.id, stage: 'done' }, board.revision),
+                              '已完成（100%）',
                             )
                           }
                         >
-                          <Send size={10} />
-                          提审
+                          <Check size={10} />
+                          完成
                         </button>
                       </>
                     )}
