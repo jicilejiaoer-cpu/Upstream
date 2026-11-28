@@ -421,6 +421,13 @@ func _revisit() -> void:
 		await _enter()
 		var before: Dictionary = link.snapshot()
 		_check(link.map_pin(TASK).status == "done" and link.entry().available.is_empty(), "Archive revisits either completed outcome")
+		_station("ajie")
+		scene.roam.update_camera(1.0)
+		var head: Vector3 = scene.world.get_node("People/Ajie").global_position + Vector3.UP * 1.5
+		var camera: Camera3D = scene.roam.camera
+		_check(not camera.is_position_behind(head) and root.get_visible_rect().has_point(camera.unproject_position(head)),
+			"Ajie is visible in his current role when revisited")
+		_choose("continue")
 		_station("gate")
 		_check(scene.world.restored and scene.world.vetoed == (key == "done"), "The reserve remembers its route")
 		_check(before == link.snapshot(), "Revisiting the gate cannot pay or spend anything")

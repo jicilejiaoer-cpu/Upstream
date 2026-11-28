@@ -72,7 +72,7 @@ var _gate_closed: StandardMaterial3D
 var _alarm_lamp: OmniLight3D
 var _rain: CPUParticles3D
 var _reading: Label3D
-var _survey: MeshInstance3D
+var _survey := Node3D.new()
 var _recovering: Label3D
 var _stamp_tween: Tween
 
@@ -95,6 +95,7 @@ func focus_eye(id: String) -> Vector3:
 		"shore": return Vector3(-7.75,1.47,1.90)
 		"creek": return Vector3(-2.61,1.37,1.87)
 		"ajie": return Vector3(2.56,1.49,4.26)
+		"guide": return Vector3(1.88,1.50,-.03)
 		"contract": return Vector3(7.72,2.13,1.27)
 		"storm": return Vector3(-2.43,1.43,1.64)
 		"restored": return Vector3(-.22,1.88,4.68)
@@ -106,6 +107,7 @@ func focus_look(id: String) -> Vector3:
 		"shore": return Vector3(-7.66,.74,-1.56)
 		"creek": return Vector3(-2.86,.52,-1.75)
 		"ajie": return Vector3(2.52,1.37,2.71)
+		"guide": return Vector3(1.85,1.37,-1.56)
 		"contract": return Vector3(7.55,.892,.045)
 		"storm": return Vector3(-2.82,.37,-2.75)
 		"restored": return Vector3(-1.23,1.03,-2.28)
@@ -218,10 +220,12 @@ func _monitoring() -> void:
 
 
 func _habitat() -> void:
+	_survey.name = "SurveyTag"
+	add_child(_survey)
 	var survey_at := HABITAT_AT+Vector3(.19,.015,0)
-	_post(self,Vector3(survey_at.x,0,survey_at.z-.025),.68,.032)
-	_box(self,survey_at,Vector3(.59,.275,.043),_mat.bark)
-	_survey = _face(self,"LarvalTransect",survey_at+Vector3(0,0,.025),Vector2(.562,.250),_print(SURVEY))
+	_post(_survey,Vector3(survey_at.x,0,survey_at.z-.025),.68,.032)
+	_box(_survey,survey_at,Vector3(.59,.275,.043),_mat.bark)
+	_face(_survey,"LarvalTransect",survey_at+Vector3(0,0,.025),Vector2(.562,.250),_print(SURVEY))
 	# A survey frame lies directly around moss, low tussocks and the collapsed tire track.
 	var corners := [Vector3(-3.83,.065,-1.91),Vector3(-3.19,.065,-1.91),Vector3(-3.19,.067,-1.35),Vector3(-3.83,.065,-1.35)]
 	for i in 4:

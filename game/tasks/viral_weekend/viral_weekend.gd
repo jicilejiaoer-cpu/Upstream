@@ -125,6 +125,8 @@ func _open_station(site: String) -> void:
 		"creek":
 			_survey(site, copy.creek_revisit if record.done else copy.creek_intro)
 		"ajie":
+			if record.done and record.ajie_mode == "appointment_guide":
+				_view("ajie", "guide", 45.0)
 			_ajie()
 		"contract":
 			if record.done:
