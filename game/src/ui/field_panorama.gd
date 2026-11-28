@@ -222,8 +222,9 @@ func show_field_echo(kind: String, brief: String) -> void:
 		return
 	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
 	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
-	%FieldEcho.accessibility_description = brief
-	%FieldEcho.present(mark, _copy.echo.get(mark, ""))
+	var caption: String = _copy.echo.get(mark, brief)
+	%FieldEcho.accessibility_description = caption if mark == "school_bell" else brief
+	%FieldEcho.present(mark, caption)
 
 
 func clear_field_echo() -> void:
