@@ -3,8 +3,10 @@ extends Node3D
 const LocationTag = preload("res://components/field_visit/location_tag.tscn")
 const DialogueOverlay = preload("res://components/field_dialogue/dialogue_overlay.tscn")
 const TopRightActions = preload("res://components/field_visit/top_right_actions.tscn")
-const SHADER_SKY := preload("res://src/world/qingshan/sky.gdshader")
-const TEX_SKY := preload("res://assets/textures/qingshan/sky.webp")
+const MeterStripScene = preload("res://components/field_visit/meter_strip.tscn")
+const JournalDrawerScene = preload("res://components/field_visit/journal_drawer.tscn")
+const TaskTheme = preload("res://components/field_visit/task_theme.tres")
+const EnvDaylight = preload("res://components/field_env/env_daylight_spring.tscn")
 
 const TASK := "chen_accounts"
 const Props = preload("props.gd")
@@ -22,12 +24,17 @@ var actor: Dictionary
 var abacus: Dictionary
 var knife: Node3D
 var seal: Label3D
+var _seal_frame: Node3D
+var _desk_lamp: OmniLight3D
 var keepsake: Label3D
 var dialogue: FieldDialogueOverlay
 var top_actions: FieldTopRightActions
-var counter: Label
-var readings: Label
+var meter_strip: FieldMeterStrip
+var journal_drawer: FieldJournalDrawer
 var audio: AudioStreamPlayer
+var _ambience: AudioStreamPlayer
+var _sfx_paper: AudioStreamPlayer
+var _sfx_stamp: AudioStreamPlayer
 var selected := ""
 var focused_slot := "compensation"
 var press_position := Vector2.ZERO
@@ -58,41 +65,7 @@ func _ready() -> void:
 
 
 func _build_world() -> void:
-	# Match Qingshan's shared overcast sky & warm daylight palette across all tasks.
-	var environment := WorldEnvironment.new()
-	var settings := Environment.new()
-	var sky := Sky.new()
-	var sky_mat := ShaderMaterial.new()
-	sky_mat.shader = SHADER_SKY
-	sky_mat.set_shader_parameter("panorama", TEX_SKY)
-	sky_mat.set_shader_parameter("mist", 0.24)
-	sky.sky_material = sky_mat
-	settings.background_mode = Environment.BG_SKY
-	settings.sky = sky
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color(0.86, 0.88, 0.89)
-	settings.ambient_light_sky_contribution = 0.25
-	settings.ambient_light_energy = 0.62
-	settings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	settings.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	environment.environment = settings
-	add_child(environment)
-
-	var sunlight := DirectionalLight3D.new()
-	sunlight.rotation_degrees = Vector3(-54.0, -28.0, 0.0)
-	sunlight.light_color = Color(1.0, 0.94, 0.84)
-	sunlight.light_energy = 0.68
-	sunlight.shadow_enabled = true
-	sunlight.shadow_opacity = 0.72
-	sunlight.shadow_bias = 0.05
-	add_child(sunlight)
-
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-24.0, 145.0, 0.0)
-	fill.light_color = Color(0.80, 0.86, 0.88)
-	fill.light_energy = 0.20
-	fill.shadow_enabled = false
-	add_child(fill)
+	add_child(EnvDaylight.instantiate())
 
 	camera = Camera3D.new()
 	add_child(camera)
@@ -102,13 +75,21 @@ func _build_world() -> void:
 	camera.current = true
 	Props.market(self, FONT, words)
 	Props.table(self)
+	_desk_lamp = Props.desk_lantern(self)
 	actor = Props.chen(self)
 	abacus = Props.abacus(self)
 	knife = Props.billhook(self)
-	keepsake = Props.label(self, words.billhook, Vector3(-2.5, 1.0, 1.75), 25, FONT)
+	keepsake = Props.label(self, words.billhook, Vector3(-2.5, 1.02, 1.75), 26, FONT, true, Color("f2e4c4"))
+	keepsake.outline_size = 6
+	keepsake.outline_modulate = Color("282117")
 	audio = AudioStreamPlayer.new()
 	audio.stream = preload("abacus.wav")
+	audio.volume_db = FieldAudio.SFX_DB
 	add_child(audio)
+	_ambience = FieldAudio.make_player(self, FieldAudio.AMBIENCE_BAMBOO, FieldAudio.AMBIENCE_DB, "Ambience")
+	_sfx_paper = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB, "PaperSfx")
+	_sfx_stamp = FieldAudio.make_player(self, FieldAudio.SFX_STAMP, FieldAudio.SFX_DB, "StampSfx")
+	FieldAudio.play_ambience(_ambience)
 
 
 func _fit_camera() -> void:
@@ -151,31 +132,16 @@ func _build_ledger() -> void:
 		confirmed.name = "Confirmed"
 		confirmed.visible = false
 		cards[op] = card
-	seal = Props.label(self, words.stamp, Vector3(0.75, 1.07, 0.57), 30, FONT, true, Color("9d4f39"))
+	_seal_frame = Node3D.new()
+	_seal_frame.position = Vector3(0.75, 1.06, 0.57)
+	add_child(_seal_frame)
+	var vermilion := Props.material("9d3b2b", 0.0)
+	for side in [-1.0, 1.0]:
+		Props.box(_seal_frame, Vector3(side * 0.36, 0.0, 0.0), Vector3(0.02, 0.005, 0.26), vermilion)
+		Props.box(_seal_frame, Vector3(0.0, 0.0, side * 0.13), Vector3(0.74, 0.005, 0.02), vermilion)
+	_seal_frame.visible = false
+	seal = Props.label(self, words.stamp, Vector3(0.75, 1.07, 0.57), 30, FONT, true, Color("9d3b2b"))
 	seal.visible = false
-
-
-func _meter_strip_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.082, 0.165, 0.145, 0.88)
-	style.border_color = Color(0.79, 0.69, 0.48, 0.55)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 5
-	style.content_margin_bottom = 5
-	return style
-
-
-func _meter_label(text: String, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_override("font", FONT)
-	label.add_theme_font_size_override("font_size", 13)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
 
 
 func _build_interface() -> void:
@@ -184,45 +150,37 @@ func _build_interface() -> void:
 	add_child(layer)
 	var frame := Control.new()
 	frame.name = "Overlay"
+	frame.theme = TaskTheme
 	layer.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Top-left shared LocationTag + dark-jade MeterStrip (unified with Tasks 02 & 03)
+	# Top-left shared LocationTag + FieldMeterStrip (unified v2.1 stack)
 	var location = LocationTag.instantiate()
 	frame.add_child(location)
 	location.set_location(words.chapter, words.title)
 
-	var strip := PanelContainer.new()
-	strip.name = "MeterStrip"
-	strip.position = Vector2(34.0, 106.0)
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_theme_stylebox_override("panel", _meter_strip_style())
-	frame.add_child(strip)
-
-	var meter_row := HBoxContainer.new()
-	meter_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meter_row.add_theme_constant_override("separation", 10)
-	strip.add_child(meter_row)
-
-	counter = _meter_label("", Color(0.97, 0.94, 0.85, 1.0))
-	meter_row.add_child(counter)
-	meter_row.add_child(_meter_label("/", Color(0.74, 0.70, 0.58, 0.65)))
-	readings = _meter_label("", Color(0.89, 0.90, 0.82, 1.0))
-	meter_row.add_child(readings)
-
-	# Top-right shared A1 icon bar (map return icon; journal drawer not needed for desk task)
-	top_actions = TopRightActions.instantiate() as FieldTopRightActions
-	top_actions.name = "TopRightActions"
-	top_actions.show_journal = false
-	frame.add_child(top_actions)
-	top_actions.map_requested.connect(_leave)
+	meter_strip = MeterStripScene.instantiate() as FieldMeterStrip
+	meter_strip.name = "MeterStrip"
+	frame.add_child(meter_strip)
 
 	# Bottom shared Chinese ink-wash FieldDialogueOverlay (non-blocking for desk drags & Enter keys)
 	dialogue = DialogueOverlay.instantiate() as FieldDialogueOverlay
 	dialogue.name = "DialogueOverlay"
 	frame.add_child(dialogue)
 	dialogue.choice_selected.connect(_on_dialogue_choice)
+
+	# Top-right shared A1 icon bar + FieldJournalDrawer
+	top_actions = TopRightActions.instantiate() as FieldTopRightActions
+	top_actions.name = "TopRightActions"
+	top_actions.show_journal = true
+	frame.add_child(top_actions)
+	top_actions.map_requested.connect(_leave)
+
+	journal_drawer = JournalDrawerScene.instantiate() as FieldJournalDrawer
+	journal_drawer.name = "JournalDrawer"
+	frame.add_child(journal_drawer)
+	journal_drawer.bind_top_actions(top_actions)
 
 
 func _on_dialogue_choice(choice_id: String) -> void:
@@ -263,9 +221,14 @@ func _restore() -> void:
 		count += int(placed)
 	_is_done = bool(entry.record.done)
 	seal.visible = _is_done
+	if _seal_frame:
+		_seal_frame.visible = _is_done
+	if _desk_lamp:
+		_desk_lamp.light_energy = 0.92 if _is_done else 0.38
 	var rig: FieldNpcRig = actor.get("rig") as FieldNpcRig
 	if _is_done:
 		_current_line = String(words.revisit if completed_on_arrival else words.complete)
+		_current_hint = "两笔账已核平归档，按 F 或点击「%s」返回村图。" % String(words.back)
 		if rig:
 			rig.set_pose(&"seated_relieved", not _pose_initialized)
 		knife.position = Vector3(-1.45, 1.0, 0.85)
@@ -276,8 +239,14 @@ func _restore() -> void:
 			rig.set_pose(&"seated_attentive" if count > 0 else &"seated_worried", not _pose_initialized)
 	_pose_initialized = true
 	top_actions.set_map_back_text(String(words.back if _is_done else words.back_partial))
-	counter.text = words.status % [count, words.filed if _is_done else words.pending]
-	readings.text = words.readings % [entry.progress.clarity, words.unrecorded if entry.progress.warmth < 0 else str(entry.progress.warmth), entry.progress.tokens]
+	var status_chip: String = "账帖 %d/2" % count
+	meter_strip.set_standard_readings(entry.progress, status_chip, {"show_vetoes": false})
+	journal_drawer.set_header(String(words.title), "%d / 2" % count)
+	journal_drawer.set_steps([
+		{"done": bool(entry.record.compensation), "text": "核平林地栏：流转保底补偿"},
+		{"done": bool(entry.record.work_note), "text": "核平用工栏：人工除草务工帖"},
+	])
+	journal_drawer.set_footer_note(String(words.subtitle) if not _is_done else "保底与工钱两笔分清，此核算底页将作为礼堂立公账的三证之一。")
 	_show_dialogue()
 	_highlight()
 
@@ -287,6 +256,7 @@ func select_note(op: String) -> bool:
 		_set_hint(String(words.saved))
 		return false
 	selected = op
+	FieldAudio.play_sfx(_sfx_paper)
 	_set_hint(String(words.selected) % String(words[op + "_title"]))
 	cards[op].position.y = 1.13
 	_highlight()
@@ -298,6 +268,7 @@ func place_note(slot: String) -> bool:
 		_set_hint(String(words.empty))
 		return false
 	if slot != selected:
+		FieldAudio.play_sfx(_sfx_paper)
 		_set_hint(String(words.wrong))
 		cards[selected].position = homes[selected] + Vector3(0, 0.10, 0)
 		return false
@@ -306,6 +277,7 @@ func place_note(slot: String) -> bool:
 		return false
 	selected = ""
 	_current_hint = String(words.instructions)
+	FieldAudio.play_sfx(_sfx_paper)
 	_restore()
 	if TaskLink.entry(TASK).record.done:
 		_celebrate()
@@ -327,11 +299,21 @@ func _highlight() -> void:
 
 func _celebrate() -> void:
 	completion_plays += 1
-	audio.play()
+	FieldAudio.play_sfx(audio)
+	FieldAudio.play_sfx(_sfx_stamp)
 	if EntryPreferences.reduced_motion:
 		return
 	knife.position = Vector3(-2.5, 1.0, -0.65)
+	seal.scale = Vector3.ONE * 1.45
+	if _seal_frame:
+		_seal_frame.scale = Vector3.ONE * 1.45
 	motion = create_tween().set_parallel(true)
+	motion.tween_property(seal, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _seal_frame:
+		motion.tween_property(_seal_frame, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _desk_lamp:
+		_desk_lamp.light_energy = 0.38
+		motion.tween_property(_desk_lamp, "light_energy", 0.92, 0.65).set_trans(Tween.TRANS_SINE)
 	motion.tween_property(knife, "position", Vector3(-1.45, 1.0, 0.85), 0.9).set_trans(Tween.TRANS_SINE)
 	for i in abacus.beads.size():
 		var bead: MeshInstance3D = abacus.beads[i]

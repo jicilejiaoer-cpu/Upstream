@@ -104,13 +104,15 @@ func _apply_shared_hall_materials() -> void:
 		"HallStone": FieldPropKit.qingshan_pbr("stone", Color(0.86, 0.85, 0.82), 0.92, Vector3(0.48, 0.48, 0.48), true),
 		"HallTimber": FieldPropKit.qingshan_pbr("timber", Color(0.76, 0.64, 0.52), 0.86, Vector3(0.55, 0.55, 0.55), true),
 		"HallDeskWood": FieldPropKit.qingshan_pbr("timber", Color(0.82, 0.68, 0.52), 0.80, Vector3(0.75, 0.75, 0.75), true),
-		"CourtyardApron": FieldPropKit.qingshan_pbr("footpath", Color(0.92, 0.89, 0.82), 0.95, Vector3(0.36, 0.36, 0.36), true),
+		"CourtyardApron": FieldPropKit.qingshan_pbr("paving", Color(0.92, 0.88, 0.82), 0.94, Vector3(0.42, 0.42, 0.42), true),
 		"HillsideGround": FieldPropKit.qingshan_pbr("forest", Color(0.82, 0.88, 0.74), 0.96, Vector3(0.22, 0.22, 0.22), true),
 	}
 	for mesh_name: String in bindings:
 		var mi := stage_hall.find_child(mesh_name, true, false) as MeshInstance3D
 		if mi:
 			mi.material_override = bindings[mesh_name]
+			if mesh_name == "CourtyardApron":
+				mi.position.y += 0.025
 
 
 func _normalize_seal_scale() -> void:
@@ -287,9 +289,9 @@ func _setup_hud_and_roam() -> void:
 
 	roam.register_hotspot("desk", Vector3(0.0, 1.38, -1.68), Vector2(0.0, -0.58), "礼堂公账桌", {
 		"primary": true,
-		"focus_eye": Vector3(0.08, 2.58, -0.60),
-		"focus_look": Vector3(0.08, 1.14, -1.66),
-		"focus_fov": 46.0,
+		"focus_eye": Vector3(0.02, 2.48, -1.16),
+		"focus_look": Vector3(0.02, 0.96, -1.62),
+		"focus_fov": 42.0,
 	})
 	roam.register_hotspot("noticeboard", Vector3(4.15, 2.28, 2.02), Vector2(4.15, 3.35), "村务宣传栏", {
 		"primary": true,
@@ -297,8 +299,16 @@ func _setup_hud_and_roam() -> void:
 		"focus_look": Vector3(4.15, 1.50, 2.02),
 		"focus_fov": 40.0,
 	})
-	roam.register_hotspot("villager", Vector3(-1.85, 1.94, 2.08), Vector2(-0.85, 2.85), "门外竹农")
-	roam.register_hotspot("trust_rep", Vector3(1.62, 2.18, -1.86), Vector2(1.42, -0.62), "万向信托见证代表")
+	roam.register_hotspot("villager", Vector3(-1.85, 1.94, 2.08), Vector2(-0.85, 2.85), "门外竹农", {
+		"focus_eye": Vector3(-0.35, 1.62, 3.35),
+		"focus_look": Vector3(-1.75, 1.48, 2.08),
+		"focus_fov": 42.0,
+	})
+	roam.register_hotspot("trust_rep", Vector3(1.62, 2.18, -1.86), Vector2(1.42, -0.62), "万向信托见证代表", {
+		"focus_eye": Vector3(0.88, 1.88, -0.42),
+		"focus_look": Vector3(1.58, 1.72, -1.82),
+		"focus_fov": 42.0,
+	})
 
 	interaction_hud.bind_scene(
 		player,
@@ -602,8 +612,8 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 		dialogue.show_beat(
 			String(dlg.ready_seal_speaker) if custom_speaker.is_empty() else custom_speaker,
 			String(dlg.ready_seal_text) if custom_text.is_empty() else custom_text,
-			choices,
-			{"capture_confirm_keys": false, "choices_bottom": 308.0}
+			[{"id": "exit_focus", "label": "退回礼堂"}],
+			{"capture_confirm_keys": false, "choices_bottom": 158.0}
 		)
 	else:
 		seal_dock.visible = false
@@ -677,6 +687,7 @@ func _on_choice(choice_id: String) -> void:
 		return
 	if choice_id == "close_dlg":
 		dialogue.hide_dialogue()
+		roam.exit_focus()
 		return
 	if choice_id == "goto_desk":
 		dialogue.hide_dialogue()
@@ -829,10 +840,12 @@ func _process(delta: float) -> void:
 		_wrong_flash_timer = maxf(0.0, _wrong_flash_timer - delta)
 		var mi: MeshInstance3D = _doc_meshes[_wrong_doc]
 		var base_pos: Vector3 = TRAY_POSITIONS[_wrong_doc]
-		if _wrong_flash_timer > 0.0:
+		if _wrong_flash_timer > 0.0 and not EntryPreferences.reduced_motion:
 			mi.position = base_pos + Vector3(sin(_wrong_flash_timer * 42.0) * 0.025, 0.012, 0.0)
 		else:
 			mi.position = base_pos
+			if EntryPreferences.reduced_motion:
+				_wrong_flash_timer = 0.0
 
 
 func _leave_task() -> void:

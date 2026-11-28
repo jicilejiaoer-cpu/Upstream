@@ -282,7 +282,7 @@ func _run() -> void:
 		_check(skeletons.size() == 1 and skeletons[0].get_bone_count() >= 48, node_name + " has a weighted humanoid skeleton")
 		var animation := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		_check(animation != null and animation.has_animation("walk") and animation.has_animation("jog" if node_name == "PlayerWalker" else "refuse_close"), node_name + " has walk and performance clips")
-	_check(not scene.get_node("%ClueStripMargin").is_visible_in_tree(), "Exploration begins with the notebook closed")
+	_check(not scene.journal_drawer.is_visible_in_tree(), "Exploration begins with the notebook closed")
 	_check_walking(scene)
 	# With animations enabled a tap must route out through the gate and across the bridge.
 	prefs.reduced_motion = false
@@ -352,7 +352,7 @@ func _run() -> void:
 
 	# The tuition slip faces the cabinet. Use the in-game location tab to return to the courtyard entrance.
 	await _mouse_click(scene.top_actions.journal_button.get_global_rect().get_center())
-	await _mouse_click(scene.get_node("%TabWang").get_global_rect().get_center())
+	await _mouse_click(scene.journal_drawer.shortcut_button("stage_wang").get_global_rect().get_center())
 	await _wait_frames(2)
 	_check(scene.screen_point("wang_npc") != Vector2(-1,-1), "Wang is in sight from the courtyard entrance")
 	await _mouse_click(scene.screen_point("wang_npc"))
@@ -454,7 +454,7 @@ func _run() -> void:
 	_check(after_seal.clarity == 20 and after_seal.warmth == 41, "Empathy route grants +6 extra warmth (35 -> 41) without altering clarity")
 	_check(after_seal.revision == rev_before + 1, "Sealing creates exactly one saved revision")
 	_check(scene.get_node("%WangJournal").visible and scene._seal_mark.visible, "Sealed charter shows vermilion seal and Wang's field journal")
-	_check("王家带头签约，竹林纳入护水管理" in scene.get_node("%JournalBadge").text, "Journal badge displays exact required Wang record")
+	_check("王家带头签约，竹林纳入护水管理" in scene.journal_drawer.note_label.text, "Journal drawer displays exact required Wang record")
 	await _capture("fund_charter_charter_and_journal")
 
 	# Repeated seal must be no-op.
@@ -473,8 +473,8 @@ func _run() -> void:
 	store.begin_chapter_map()
 	scene = await _open_task(link, HUB)
 	_check(scene.stage == scene.Stage.CAMPHOR and scene.get_node("%WangJournal").visible and scene._seal_mark.visible, "Revisit after reload immediately displays sealed charter and Wang journal")
-	_check("王家带头签约，竹林纳入护水管理" in scene.get_node("%JournalBadge").text, "Revisit retains Wang journal text")
-	_check(not scene.get_node("%SealHoldButton").visible and not link.submit("seal"), "Revisit offers no duplicate seal action")
+	_check("王家带头签约，竹林纳入护水管理" in scene.journal_drawer.note_label.text, "Revisit retains Wang journal text")
+	_check(not scene.seal_dock.visible and not link.submit("seal"), "Revisit offers no duplicate seal action")
 
 	# 9. Optional reservoir_sample afterwards preserves charter, warmth and zero tokens.
 	_check(store.submit_map_task("reservoir_sample", "sample") and store.submit_map_task("reservoir_sample", "file_record"), "Reservoir sample can be completed after Wang charter")
@@ -491,7 +491,7 @@ func _run() -> void:
 	_check(scene.screen_point("camphor_invite_wang") == Vector2(-1, -1), "Cautious route does not unlock empathetic Wang speech option")
 	await _mouse_click(scene.screen_point("camphor_worker_read"))
 	Engine.time_scale = 4.0
-	await _mouse_hold(scene.get_node("%SealHoldButton").get_global_rect().get_center(), 0.44)
+	await _mouse_hold(scene.seal_dock.hold_button.get_global_rect().get_center(), 0.44)
 	Engine.time_scale = 1.0
 	await _wait_frames(3)
 	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 8 and link.snapshot().warmth == 35, "Cautious route seals with baseline warmth 35 and preserves balance 8")
@@ -509,7 +509,7 @@ func _run() -> void:
 	Engine.time_scale = 1.0
 	await _wait_frames(3)
 	_check(link.snapshot().tasks.fund_charter.done and link.snapshot().tokens == 33 and link.snapshot().warmth == 41, "Touch long-press seals charter with empathy warmth bonus while preserving 33 balance")
-	_check("33 万" in scene.get_node("%FundLabel").text, "HUD balance reflects existing 33 balance without overwrite")
+	_check("筹码 33" in scene.meter_strip.summary_text(), "HUD FieldMeterStrip reflects existing 33 tokens without overwrite")
 
 	# 12. Verify all manifest fixtures load cleanly.
 	for fixture_name in ["refused", "partial", "ready", "empathy_ready", "funded_ready", "done", "done_funded"]:

@@ -87,10 +87,10 @@ mouse_filter = 2
 
 [node name="MeterStrip" parent="HudLayer/HUD" instance=ExtResource("12_meter")]
 
-[node name="TopRightActions" parent="HudLayer/HUD" instance=ExtResource("13_top")]
-
-[node name="JournalDrawer" parent="HudLayer/HUD" instance=ExtResource("14_journal")]
+[node name="DialogueOverlay" parent="HudLayer/HUD" instance=ExtResource("16_dlg")]
 
 [node name="HoldSealDock" parent="HudLayer/HUD" instance=ExtResource("15_dock")]
 
-[node name="DialogueOverlay" parent="HudLayer/HUD" instance=ExtResource("16_dlg")]
+[node name="TopRightActions" parent="HudLayer/HUD" instance=ExtResource("13_top")]
+
+[node name="JournalDrawer" parent="HudLayer/HUD" instance=ExtResource("14_journal")]

@@ -22,5 +22,7 @@ static func apply(tx: Settlement, op: String) -> void:
 		return
 	var current_spot := String(tx.state["tasks"]["reservoir_sample"].get("spot", ""))
 	if current_spot.is_empty():
-		tx.note("spot", DEFAULT_SPOT)
+		current_spot = DEFAULT_SPOT
+		tx.note("spot", current_spot)
 	tx.mark("done")
+	tx.cue("sample_filed", {"spot": current_spot})
