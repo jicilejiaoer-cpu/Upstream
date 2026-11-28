@@ -32,31 +32,6 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("2_fog")
 
-[node name="ChoiceAnchor" type="MarginContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -384.0
-offset_top = -360.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/margin_right = 56
-theme_override_constants/margin_bottom = 162
-
-[node name="ChoiceList" type="VBoxContainer" parent="ChoiceAnchor"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 8
-mouse_filter = 2
-theme_override_constants/separation = 9
-alignment = 2
-
 [node name="SubtitleRegion" type="MarginContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -168,3 +143,28 @@ theme_override_constants/shadow_offset_y = 1
 theme_override_constants/shadow_outline_size = 3
 theme_override_font_sizes/font_size = 12
 text = "按 F 或点击继续"
+
+[node name="ChoiceAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -620.0
+offset_top = -420.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 162
+
+[node name="ChoiceList" type="VBoxContainer" parent="ChoiceAnchor"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 9
+alignment = 2

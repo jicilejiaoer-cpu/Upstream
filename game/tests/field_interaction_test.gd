@@ -83,7 +83,7 @@ func _wang() -> void:
 	_check(world.visit.get_global_rect() == root.get_visible_rect(), "Exported HUD fills the viewport")
 	_check(prompt.is_visible_in_tree() and root.get_visible_rect().encloses(prompt.get_global_rect()), "Wang prompt fits at 960 by 600")
 	await _key(KEY_E)
-	_check(world.focus_mode == world.FocusMode.WANG_TALK and world.get_node("%Dialogue").is_visible_in_tree(), "Wang proximity opens the task's own conversation")
+	_check(world.focus_mode == world.FocusMode.WANG_TALK and world.dialogue.is_open(), "Wang proximity opens the shared dialogue overlay")
 	await _key(KEY_ESCAPE)
 	_check(world.focus_mode == world.FocusMode.ROAM, "Return to walking in the courtyard")
 	root.content_scale_size = Vector2i(1280, 800)
@@ -98,9 +98,9 @@ func _old_village() -> void:
 	_check(world.visit.current != null, "Old Dongwu hall is in reach")
 	await _capture("old_village")
 	await _key(KEY_E)
-	_check(world.rig.modal_open and world.get_node("%Description").text == str(world.rig.sites[0].description), "E reads the old hall description")
+	_check(world.rig.modal_open and world.dialogue.is_open() and world.dialogue.dialogue_text() == str(world.rig.sites[0].description), "E reads the old hall description in shared dialogue overlay")
 	await _key(KEY_ESCAPE)
-	_check(not world.rig.modal_open and world.rig.walking and not world.get_node("%Notes").visible, "Close old hall card and resume on foot")
+	_check(not world.rig.modal_open and world.rig.walking and not world.dialogue.is_open(), "Close old hall card and resume on foot")
 
 func _campaign() -> void:
 	link.end()

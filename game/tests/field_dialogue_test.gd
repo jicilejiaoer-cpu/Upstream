@@ -90,6 +90,13 @@ func _run() -> void:
 	overlay.set_minimal_mode(false)
 	_check(overlay.speaker_plate.visible, "Restoring 燕云式 brings back speaker nameplate")
 
+	# 4. Passive subtitle mode (no choices, show_continue=false) must NOT swallow Enter/Space
+	overlay.show_beat("老陈", "两笔账分清了再落印。", [], {"show_continue": false, "instant": true})
+	await process_frame
+	_check(not overlay.continue_cue.visible and overlay.is_open(), "Passive subtitle hides continue cue")
+	await _key(KEY_ENTER)
+	_check(advanced[0] == 1, "Passive subtitle ignores Enter instead of emitting advance_requested")
+
 	overlay.hide_dialogue()
 	_check(not overlay.is_open(), "hide_dialogue closes overlay cleanly")
 

@@ -32,6 +32,7 @@ const CHAR_INTERVAL := 0.030
 @onready var sound: FieldDialogueSound = %DialogueSound
 
 var minimal_mode := false
+var capture_confirm_keys := true
 var _serif_font: Font
 var _full_text := ""
 var _shown_chars := 0
@@ -86,6 +87,7 @@ func show_beat(speaker: String, text: String, choices: Array = [], options: Dict
 	visible = true
 	if options.has("minimal"):
 		minimal_mode = bool(options.get("minimal", false))
+	capture_confirm_keys = bool(options.get("capture_confirm_keys", true))
 	if options.has("choices_bottom"):
 		set_choices_bottom_margin(float(options.get("choices_bottom", 162.0)))
 
@@ -336,11 +338,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif has_enabled and keycode in [KEY_DOWN, KEY_S]:
 		get_viewport().set_input_as_handled()
 		_step_enabled_choice(1)
-	elif keycode in [KEY_F, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	elif capture_confirm_keys and keycode in [KEY_F, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		var can_trigger_choice := _active_index >= 0 and _active_index < _choices.size() and not _choices[_active_index].disabled
+		if not _typing and not can_trigger_choice and not _show_continue:
+			return
 		get_viewport().set_input_as_handled()
 		if _typing:
 			finish_typing()
-		elif _active_index >= 0 and _active_index < _choices.size() and not _choices[_active_index].disabled:
+		elif can_trigger_choice:
 			trigger_choice(_choices[_active_index].choice_id)
 		elif _show_continue:
 			if sound:

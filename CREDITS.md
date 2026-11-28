@@ -106,3 +106,8 @@
 竹坡、王家三开间敞厅、院门、石桥和樟树坪按游戏动线建模。堂屋的 2015 年 3 月挂历、竹枝画和春联由项目绘制，字形沿用项目的 Village Print。王家衣着参照任务设定中的春季竹林劳动，服装颜色、走访包、室内陈设和三条对话由项目创作。王康云曾任村长、带项目人员逐户核对竹林情况，有当事人受访记录。报道记载首批村民在 2015 年 11 月加入善水基金，游戏将走访和签约编入同一段行程。人物造型和屋址均为美术推演。[澎湃新闻采访](https://m.thepaper.cn/newsDetail_forward_2042947) · [大自然保护协会项目记录](https://www.tnc.org.cn/content/details33_933.html)
 
 四个人物在 MakeHuman Community 的 hm08 人体、官方基础服装、鞋、发型和肤色素材上制作，使用 MPFB 的基础体型目标和标准蒙皮权重。上述人物素材由原作者按 CC0 发布。项目完成了角色体型适配、布料着色与磨损、骨骼、动作和游戏导出。地图头像从同一角色的近景渲染制成纸本小像。[MakeHuman 许可](https://www.makehumancommunity.org/about/license.html) · [官方 CC0 素材包](https://download.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) · [hm08 网格](https://github.com/makehumancommunity/makehuman) · [MPFB 体型与权重](https://github.com/makehumancommunity/mpfb2)
+
+## 塔边菜场老陈与龙坞库岸竹林
+
+- **老陈 3D 骨骼模型与地图小像**（`game/tasks/chen_accounts/assets/chen_elder.glb`、`chen_avatar.webp`）：基于项目既有的 MakeHuman hm08 48 骨村民基础模型（CC0），由 `tools/qingshan/chen_accounts/build_chen_elder.py` 重新着色为蓝灰粗布衣裤与花白短发，烘焙案头坐姿表演动画（`seated_worried` / `seated_attentive` / `seated_relieved`），并同机位渲染为宣纸水墨小像。
+- **龙坞北岸地形与毛竹林**（`game/tasks/reservoir_sample/assets/bamboo_grove.glb`）：由 `tools/qingshan/reservoir_sample/build_bamboo_bank.py` 按 `fund_charter/landscape.py` 同源的分节竹竿、竹节环与折面披针形竹叶规范离线烘焙，用于替换旧版方块竹叶与直立草坡。

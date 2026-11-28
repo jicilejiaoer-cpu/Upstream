@@ -146,7 +146,7 @@ func _browse_without_moving_bookmark() -> bool:
 
 
 func _back_to_cover() -> bool:
-	await _click(current_scene.get_node("%Back").get_global_rect().get_center())
+	await _click(current_scene.top_actions.map_button.get_global_rect().get_center())
 	if not await _wait_for(_on_map, "the map after a village visit"):
 		return false
 	await _close_map()

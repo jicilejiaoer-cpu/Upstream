@@ -103,28 +103,33 @@ var early_release_count := 0
 
 # 3rd-person player & camera state
 @onready var player: Fieldworker = %PlayerWalker
+@onready var visit: FieldInteractionHUD = %VisitHUD
+@onready var dialogue: FieldDialogueOverlay = %DialogueOverlay
+@onready var top_actions: FieldTopRightActions = %TopRightActions
 var cam_yaw := 0.0
 var cam_pitch := 0.18
 var cam_distance := 5.5
 var _pending_hotspot := ""
-@onready var visit: FieldInteractionHUD = %VisitHUD
 var _orbit_dragging := false
 var _pointer_down_pos := Vector2.ZERO
 var _pointer_pressed := false
 var _walk_ring: MeshInstance3D
 
-# NPC procedural joint rigs
-var wang_house_rig: CharacterRig
-var wang_camphor_rig: CharacterRig
-var villager_rig: CharacterRig
-var witness_rig: CharacterRig
+# NPC skeletal performance rigs (shared FieldNpcRig)
+var wang_house_rig: FieldNpcRig
+var wang_camphor_rig: FieldNpcRig
+var villager_rig: FieldNpcRig
+var witness_rig: FieldNpcRig
 
 # World hotspots registry
 var _hotspots: Dictionary = {}
 var _pin_buttons: Dictionary = {}
 var _clue_rings: Dictionary = {}
 var _clue_chips: Dictionary = {}
-var _choice_buttons: Dictionary = {}
+var _active_clue_id := ""
+var _last_speaker := ""
+var _last_line := ""
+var _last_hint := ""
 
 var _hold_source := &""
 var _touch_id := -1
@@ -396,31 +401,24 @@ func _setup_hotspots() -> void:
 
 
 func _connect_ui() -> void:
-	%NotebookToggle.toggled.connect(func(_open: bool) -> void: _refresh_ui())
 	visit.bind_scene(player, $Targets, copy.actions, copy.chapter, copy.stages.wang)
 	visit.interaction_requested.connect(_click_hotspot)
+
+	var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
+	top_actions.set_map_back_text(back_label)
+	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
+	top_actions.journal_toggled.connect(func(_open: bool) -> void: _refresh_ui())
+	top_actions.map_requested.connect(TaskLink.leave)
+
+	dialogue.choice_selected.connect(choose_dialogue)
+	dialogue.advance_requested.connect(_on_dialogue_advance)
+
 	%TabWang.text = copy.stages.wang
 	%TabCamphor.text = copy.stages.camphor
-	%Back.text = copy.back_default if String(entry.get("back", "")).is_empty() else String(entry.back)
-	%FinishReturn.text = %Back.text
-	%BackWang.text = copy.buttons.back_wang
-	%GoCamphor.text = copy.buttons.go_camphor
-	%StepBackWang.text = copy.buttons.step_back_roam
-	%StepBackCamphor.text = copy.buttons.step_back_roam
-	%Back.pressed.connect(TaskLink.leave)
-	%FinishReturn.pressed.connect(TaskLink.leave)
 	%TabWang.pressed.connect(show_stage.bind(Stage.WANG))
 	%TabCamphor.pressed.connect(show_stage.bind(Stage.CAMPHOR))
-	%GoCamphor.pressed.connect(show_stage.bind(Stage.CAMPHOR))
-	%BackWang.pressed.connect(show_stage.bind(Stage.WANG))
-	%StepBackWang.pressed.connect(_exit_focus_to_roam)
-	%StepBackCamphor.pressed.connect(_exit_focus_to_roam)
-	%CheckIncome.pressed.connect(inspect_income)
-	%CheckTerms.pressed.connect(inspect_terms)
-	%PledgeButton.pressed.connect(submit_pledge)
 	%SealHoldButton.button_down.connect(_start_hold.bind(&"button"))
 	%SealHoldButton.button_up.connect(_end_hold.bind(&"button"))
-	%CluePopupClose.pressed.connect(_exit_focus_to_roam)
 
 	for id: String in CLUE_IDS:
 		var chip := Button.new()
@@ -430,6 +428,11 @@ func _connect_ui() -> void:
 		chip.pressed.connect(_click_hotspot.bind("clue_" + id, true))
 		%ClueChips.add_child(chip)
 		_clue_chips[id] = chip
+
+
+func _on_dialogue_advance() -> void:
+	if focus_mode == FocusMode.CLUE:
+		_exit_focus_to_roam()
 
 
 func _restore_from_entry() -> void:
@@ -505,10 +508,10 @@ func _teleport_player(xz: Vector2, yaw: float) -> void:
 
 
 func show_stage(target: Stage, instant := false) -> void:
-	%NotebookToggle.button_pressed = false
+	top_actions.set_journal_open(false)
 	if holding:
 		_cancel_hold(false)
-	%CluePopup.hide()
+	_active_clue_id = ""
 	entry = TaskLink.entry(TASK)
 	var done := bool(entry.get("record", {}).get("done", false))
 	var pledged := bool(entry.get("record", {}).get("pledged", false))
@@ -537,7 +540,7 @@ func show_stage(target: Stage, instant := false) -> void:
 func _exit_focus_to_roam() -> void:
 	if holding:
 		_cancel_hold(false)
-	%CluePopup.hide()
+	_active_clue_id = ""
 	focus_mode = FocusMode.ROAM
 	stage = Stage.CAMPHOR if player.global_position.z >= 5.0 else Stage.WANG
 	var done := bool(entry.get("record", {}).get("done", false))
@@ -658,7 +661,7 @@ func _is_hotspot_available(id: String) -> bool:
 func _click_hotspot(id: String, from_notebook := false) -> void:
 	if not _hotspots.has(id) or not _is_hotspot_available(id):
 		return
-	%NotebookToggle.button_pressed = false
+	top_actions.set_journal_open(false)
 	var info: Dictionary = _hotspots[id]
 	var stand: Vector2 = info.stand
 	var cur := Vector2(player.global_position.x, player.global_position.z)
@@ -673,7 +676,7 @@ func _click_hotspot(id: String, from_notebook := false) -> void:
 		_activate_hotspot(id)
 		return
 	focus_mode = FocusMode.ROAM
-	%CluePopup.hide()
+	_active_clue_id = ""
 	_plan_walk(stand, id)
 	_refresh_ui()
 
@@ -698,19 +701,19 @@ func _activate_hotspot(id: String) -> void:
 	match id:
 		"chen_board":
 			focus_mode = FocusMode.CLUE
+			_active_clue_id = "chen_board"
 			_focus_eye = info.cam_eye
 			_focus_look = info.cam_look
 			_focus_fov = 42.0
 			var chen_done := bool(entry.get("done", {}).get("chen_accounts", false))
 			var b: Dictionary = copy.clues.chen_board
-			%CluePopupTitle.text = String(b.title)
-			%CluePopupDetail.text = String(b.detail_done if chen_done else b.detail_wait)
-			%CluePopupInsight.text = String(b.insight)
-			%CluePopup.show()
+			_last_speaker = String(b.title)
+			_last_line = String(b.detail_done if chen_done else b.detail_wait)
+			_last_hint = String(b.insight)
 			_play_sfx(%SfxPaper)
 			_refresh_ui()
 		"wang_npc":
-			%CluePopup.hide()
+			_active_clue_id = ""
 			if wang_phase == WangPhase.DESK_CHECK:
 				_open_wang_desk()
 			else:
@@ -724,7 +727,7 @@ func _activate_hotspot(id: String) -> void:
 		"wang_desk":
 			_open_wang_desk()
 		"camphor_crowd":
-			%CluePopup.hide()
+			_active_clue_id = ""
 			entry = TaskLink.entry(TASK)
 			var pledged := bool(entry.get("record", {}).get("pledged", false))
 			var can_seal: bool = "seal" in entry.get("available", [])
@@ -751,7 +754,7 @@ func _activate_hotspot(id: String) -> void:
 
 
 func _open_wang_desk() -> void:
-	%CluePopup.hide()
+	_active_clue_id = ""
 	focus_mode = FocusMode.WANG_DESK
 	_focus_eye = WANG_DESK_EYE
 	_focus_look = WANG_DESK_LOOK
@@ -765,7 +768,7 @@ func _open_wang_desk() -> void:
 
 
 func _open_camphor_table() -> void:
-	%CluePopup.hide()
+	_active_clue_id = ""
 	entry = TaskLink.entry(TASK)
 	var done := bool(entry.get("record", {}).get("done", false))
 	var pledged := bool(entry.get("record", {}).get("pledged", false))
@@ -841,21 +844,39 @@ func inspect_clue(id: String) -> void:
 		return
 	var clue: Dictionary = copy.clues[id]
 	discovered_clues[id] = true
+	_active_clue_id = id
 	if _clue_rings.has(id):
 		_clue_rings[id].visible = false
-	%CluePopupTitle.text = String(clue.title)
-	%CluePopupDetail.text = String(clue.detail)
-	%CluePopupInsight.text = String(clue.insight)
-	%CluePopup.show()
+	_last_speaker = String(clue.title)
+	_last_line = String(clue.detail)
+	_last_hint = String(clue.insight)
 	_play_sfx(%SfxPaper)
 	_refresh_ui()
 
 
 func choose_dialogue(choice_id: String) -> void:
 	_play_sfx(%SfxPaper)
-	%CluePopup.hide()
+	_active_clue_id = ""
 	if choice_id == "step_roam":
 		_exit_focus_to_roam()
+		return
+	if choice_id == "check_income":
+		inspect_income()
+		return
+	if choice_id == "check_terms":
+		inspect_terms()
+		return
+	if choice_id == "submit_pledge":
+		submit_pledge()
+		return
+	if choice_id == "go_camphor":
+		show_stage(Stage.CAMPHOR)
+		return
+	if choice_id == "back_wang":
+		show_stage(Stage.WANG)
+		return
+	if choice_id == "finish_return":
+		TaskLink.leave()
 		return
 	if focus_mode == FocusMode.WANG_TALK:
 		match choice_id:
@@ -1283,57 +1304,77 @@ func _complete_seal() -> void:
 	_refresh_ui()
 
 
-func _rebuild_choices() -> void:
-	for child in %ChoiceBox.get_children():
-		child.queue_free()
-	_choice_buttons.clear()
-	var options: Array[Dictionary] = []
+func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
+	var options: Array = []
+	if focus_mode == FocusMode.CLUE:
+		options.append({"id": "step_roam", "label": "继续漫步"})
+		return options
 	if focus_mode == FocusMode.WANG_TALK:
 		match wang_phase:
 			WangPhase.R1_OPEN:
 				if discovered_clues.has("water_notice") or discovered_clues.has("herbicide"):
-					options.append({"id": "r1_empathy", "empathy": true, "text": "【洞察】我看院角水缸压着告示、竹棚药桶写了少打半遍——您本心早就护着这口水"})
-				options.append({"id": "r1_ledger", "empathy": false, "text": "先摊开竹林近三年收支账，我们把细账算清再谈"})
-				options.append({"id": "r1_push", "empathy": false, "text": "水库都Ⅳ类了，这是全村环保大事，您带头签字配合一下吧"})
-				options.append({"id": "step_roam", "empathy": false, "text": copy.buttons.roam_first})
+					options.append({"id": "r1_empathy", "accent": true, "label": "【洞察】水缸告示与竹棚药桶——您本心早就护着这口水"})
+				options.append({"id": "r1_ledger", "label": "先摊开竹林近三年收支账，我们把细账算清再谈"})
+				options.append({"id": "r1_push", "label": "水库都Ⅳ类了，这是全村环保大事，您带头签字配合吧"})
+				options.append({"id": "step_roam", "label": String(copy.buttons.roam_first)})
 			WangPhase.R2_CONCERN, WangPhase.R2_TENSE:
 				if discovered_clues.has("tuition"):
-					options.append({"id": "r2_tuition", "empathy": true, "text": "【洞察】东窗木柜压着孙女 1600 元开学学费单，契约按年发保底补偿先兜住现钱"})
+					options.append({"id": "r2_tuition", "accent": true, "label": "【洞察】孙女 1600 元开学学费，按年发保底补偿先兜住现钱"})
 				if discovered_clues.has("billhook"):
-					options.append({"id": "r2_billhook", "empathy": true, "text": "【洞察】西廊那把旧砍刀说明您视竹山如命——只托经营权，林权证仍在王家"})
-				options.append({"id": "r2_terms", "empathy": false, "text": "条款写明了林地承包经营权委托，按年给不低于原收益的生态补偿"})
-				options.append({"id": "r2_push", "empathy": false, "text": "别总盯着眼下这点小钱，大局为重，先把意向单签了"})
-				options.append({"id": "step_roam", "empathy": false, "text": copy.buttons.roam_first})
+					options.append({"id": "r2_billhook", "accent": true, "label": "【洞察】只托竹林经营权，祖传林权证仍在王家手里"})
+				options.append({"id": "r2_terms", "label": "条款写明了经营权委托，按年给不低于原收益的生态补偿"})
+				options.append({"id": "r2_push", "label": "别总盯着眼下这点小钱，大局为重，先把意向单签了"})
+				options.append({"id": "step_roam", "label": String(copy.buttons.roam_first)})
 			WangPhase.R3_DECISION:
 				if discovered_clues.has("herbicide") or discovered_clues.has("water_notice"):
-					options.append({"id": "r3_empathy", "empathy": true, "text": "【洞察】除草工钱由村里公告落实，咱走下石桥到老樟树下当着乡亲和信托一起立契"})
-				options.append({"id": "r3_cautious", "empathy": false, "text": "那我们去八仙桌前把账本和条款核清，您先留一份试点意向单"})
+					options.append({"id": "r3_empathy", "accent": true, "label": "【洞察】除草工钱归村里落实，下石桥到老樟树公开立契"})
+				options.append({"id": "r3_cautious", "label": "去八仙桌核清账本和条款，您先留一份试点意向单"})
 			WangPhase.R3_BRINK:
-				options.append({"id": "r3_apologize", "empathy": true, "text": "对不住，是我太急了。您先消消气，咱们把难处和账本再细看一遍"})
-				options.append({"id": "r3_insist", "empathy": false, "text": "别的村都这么推，您就别再拖着了，今天把意向签了吧"})
+				options.append({"id": "r3_apologize", "accent": true, "label": "对不住，是我太急了。咱们把难处和账本再细看一遍"})
+				options.append({"id": "r3_insist", "label": "别的村都这么推，您就别再拖着了，今天把意向签了吧"})
 			WangPhase.REFUSED:
-				options.append({"id": "refuse_retry", "empathy": true, "text": copy.buttons.retry_after_refusal})
-				options.append({"id": "refuse_leave", "empathy": false, "text": copy.buttons.leave_after_refusal})
+				options.append({"id": "refuse_retry", "accent": true, "label": String(copy.buttons.retry_after_refusal)})
+				options.append({"id": "refuse_leave", "label": String(copy.buttons.leave_after_refusal)})
+	elif focus_mode == FocusMode.WANG_DESK:
+		options.append({
+			"id": "check_income",
+			"label": String(copy.buttons.check_income_done if checked_income else copy.buttons.check_income),
+			"disabled": pledged,
+		})
+		options.append({
+			"id": "check_terms",
+			"label": String(copy.buttons.check_terms_done if checked_terms else copy.buttons.check_terms),
+			"disabled": pledged,
+		})
+		if not pledged:
+			options.append({
+				"id": "submit_pledge",
+				"label": String(copy.buttons.pledge),
+				"disabled": not (checked_income and checked_terms and "pledge" in avail),
+				"accent": true,
+			})
+		else:
+			options.append({
+				"id": "go_camphor",
+				"label": String(copy.buttons.go_camphor),
+				"accent": true,
+			})
+		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 	elif focus_mode == FocusMode.CAMPHOR_TALK and camphor_phase == CamphorPhase.CROWD_INQUIRY:
 		if empathy_score >= 2:
-			options.append({"id": "camphor_invite_wang", "empathy": true, "text": "【推心置腹】请王康云叔自己跟乡亲们说说，为何愿意带头签下第一印"})
-		options.append({"id": "camphor_worker_read", "empathy": false, "text": "由驻村人员宣读委托经营权与保底补偿条款，随后到石桌落印"})
-		options.append({"id": "step_roam", "empathy": false, "text": copy.buttons.step_back_roam})
+			options.append({"id": "camphor_invite_wang", "accent": true, "label": "【推心置腹】请王康云叔亲自向乡亲说说，为何愿意带头签第一印"})
+		options.append({"id": "camphor_worker_read", "label": "由驻村人员宣读经营权委托与保底补偿条款，随后石桌落印"})
+		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 	elif focus_mode == FocusMode.CAMPHOR_TALK and camphor_phase == CamphorPhase.LOCKED:
-		options.append({"id": "step_roam", "empathy": false, "text": copy.buttons.step_back_roam})
-
-	%ChoiceBox.visible = not options.is_empty()
-	for opt: Dictionary in options:
-		var btn := Button.new()
-		btn.name = "Choice_" + String(opt.id)
-		btn.text = String(opt.text)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.add_theme_font_size_override("font_size", 13)
-		btn.theme_type_variation = &"SealButton" if bool(opt.empathy) else &"PaperTab"
-		btn.pressed.connect(choose_dialogue.bind(String(opt.id)))
-		%ChoiceBox.add_child(btn)
-		_choice_buttons[String(opt.id)] = btn
+		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
+	elif focus_mode == FocusMode.CAMPHOR_SEAL:
+		if done:
+			var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
+			options.append({"id": "back_wang", "label": String(copy.buttons.back_wang)})
+			options.append({"id": "finish_return", "label": back_label, "accent": true})
+		else:
+			options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
+	return options
 
 
 func _refresh_ui() -> void:
@@ -1343,16 +1384,12 @@ func _refresh_ui() -> void:
 	var avail: Array = entry.get("available", [])
 	var done_map: Dictionary = entry.get("done", {})
 
-	var notebook_open: bool = %NotebookToggle.button_pressed
-	%NotebookToggle.text = copy.close_notebook if notebook_open else copy.notebook
+	var notebook_open: bool = top_actions.is_journal_open()
+	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
 	%ClueStripMargin.visible = notebook_open
-	%TabWang.get_parent().visible = notebook_open
-	%WaterLabel.get_parent().visible = notebook_open and get_viewport().get_visible_rect().size.x > 820
-	%Dialogue.get_parent().get_parent().get_parent().visible = focus_mode != FocusMode.ROAM and focus_mode != FocusMode.CLUE
 	visit.set_location(copy.chapter, copy.stages.wang if stage == Stage.WANG else copy.stages.camphor)
-	visit.visible = not notebook_open
+	visit.visible = true
 	visit.set_active(focus_mode == FocusMode.ROAM and not notebook_open)
-	$HUD/Overlay/TopMargin.offset_left = 0 if notebook_open else 258
 	for key: String in _hotspots:
 		_hotspots[key].point.enabled = _is_hotspot_available(key)
 	var clarity := int(prog.get("clarity", 20))
@@ -1365,8 +1402,7 @@ func _refresh_ui() -> void:
 	%FundLabel.text = copy.meters.fund % tokens
 	%VetoesLabel.text = copy.meters.vetoes % vetoes
 
-
-	%ClueCount.text = "院落实情 %d/4：" % discovered_clues.size()
+	%ClueCount.text = "院落实情 %d/4" % discovered_clues.size()
 	for id: String in CLUE_IDS:
 		var chip: Button = _clue_chips[id]
 		var found := discovered_clues.has(id)
@@ -1380,32 +1416,15 @@ func _refresh_ui() -> void:
 	var pledged := bool(rec.get("pledged", false))
 	var done := bool(rec.get("done", false))
 	_sync_npc_locations(pledged, done)
-	%JournalBadge.visible = done
+	%JournalBadgePanel.visible = done
 	if done:
 		%JournalBadge.text = copy.journal_banner
 
-	_rebuild_choices()
-
-	%WangActions.visible = (focus_mode == FocusMode.WANG_DESK)
-	%CamphorActions.visible = (focus_mode == FocusMode.CAMPHOR_SEAL)
-	%ActionCol.visible = (%ChoiceBox.visible or %WangActions.visible or %CamphorActions.visible)
-
-	%CheckIncome.text = copy.buttons.check_income_done if checked_income else copy.buttons.check_income
-	%CheckTerms.text = copy.buttons.check_terms_done if checked_terms else copy.buttons.check_terms
-	%CheckIncome.disabled = pledged
-	%CheckTerms.disabled = pledged
-
-	%PledgeButton.visible = not pledged
-	%PledgeButton.text = copy.buttons.pledge
-	%PledgeButton.disabled = not (checked_income and checked_terms and "pledge" in avail)
-	%GoCamphor.visible = pledged
-	%GoCamphor.text = copy.buttons.go_camphor
-
-	%SealHoldButton.visible = not done
-	%StepBackCamphor.visible = not done
-	%HoldBar.visible = not done
-	%PostSealRow.visible = done
-	if not done:
+	var show_seal_dock := (focus_mode == FocusMode.CAMPHOR_SEAL and not done)
+	%SealDock.visible = show_seal_dock
+	%SealHoldButton.visible = show_seal_dock
+	%HoldBar.visible = show_seal_dock
+	if show_seal_dock:
 		var can_seal: bool = "seal" in avail and camphor_phase == CamphorPhase.SEAL_READY
 		%SealHoldButton.disabled = not can_seal
 		if holding:
@@ -1418,40 +1437,48 @@ func _refresh_ui() -> void:
 			%SealHoldButton.text = copy.buttons.seal_waiting
 		%HoldBar.value = hold_progress
 
-	if focus_mode == FocusMode.ROAM and not done:
-		%Hint.text = copy.roam_help
-	elif done and focus_mode == FocusMode.CAMPHOR_SEAL:
+	var hint_out := _last_hint
+	if done and focus_mode == FocusMode.CAMPHOR_SEAL:
 		var opt_note: String = copy.reservoir_done_note if bool(done_map.get("reservoir_sample", false)) else copy.reservoir_optional_note
 		var bonus_note: String = ("\n" + String(copy.empathy_bonus_note)) if int(rec.get("empathy", 0)) >= 2 else ""
-		%Hint.text = (copy.charter_material_note % tokens) + bonus_note + "\n" + opt_note
+		hint_out = (copy.charter_material_note % tokens) + bonus_note + "\n" + opt_note
+
+	if focus_mode == FocusMode.ROAM:
+		var refused_entry := (String(rec.get("stance", "")) == "refused" and not pledged and not done and not _last_line.is_empty() and "上回" in _last_line)
+		if refused_entry and not notebook_open:
+			dialogue.show_beat(_last_speaker, _last_line, [], {
+				"hint": String(copy.roam_help),
+				"show_continue": false,
+				"instant": true,
+				"capture_confirm_keys": false,
+			})
+		else:
+			dialogue.hide_dialogue()
+		return
+
+	var choices := _build_dialogue_choices(pledged, done, avail)
+	var choices_bottom := 156.0 if focus_mode in [FocusMode.WANG_DESK, FocusMode.CAMPHOR_SEAL] else 174.0
+	var hold_keys_owned := (focus_mode == FocusMode.CAMPHOR_SEAL)
+	dialogue.show_beat(_last_speaker, _last_line, choices, {
+		"hint": hint_out,
+		"choices_bottom": choices_bottom,
+		"capture_confirm_keys": not hold_keys_owned,
+	})
 
 
 func _set_beat(key: String) -> void:
 	var beat: Dictionary = copy.beats.get(key, {})
 	if beat.is_empty():
 		return
-	%Speaker.text = String(beat.get("speaker", ""))
+	_last_speaker = String(beat.get("speaker", ""))
 	var line := String(beat.get("line", ""))
 	if "%d" in line:
 		line = line % int(entry.get("progress", {}).get("tokens", 0))
-	%Dialogue.text = line
-	%Hint.text = String(beat.get("hint", ""))
+	_last_line = line
+	_last_hint = String(beat.get("hint", ""))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-			if %NotebookToggle.button_pressed:
-				%NotebookToggle.button_pressed = false
-			elif holding:
-				_cancel_hold(true)
-			elif focus_mode != FocusMode.ROAM:
-				_exit_focus_to_roam()
-			else:
-				TaskLink.leave()
-			return
-
+func _input(event: InputEvent) -> void:
 	if event is InputEventKey and focus_mode == FocusMode.CAMPHOR_SEAL and camphor_phase == CamphorPhase.SEAL_READY:
 		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 			if event.pressed and not event.echo:
@@ -1460,6 +1487,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif not event.pressed:
 				get_viewport().set_input_as_handled()
 				_end_hold(&"keyboard")
+			return
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			if top_actions.is_journal_open():
+				top_actions.set_journal_open(false)
+			elif holding:
+				_cancel_hold(true)
+			elif focus_mode != FocusMode.ROAM:
+				_exit_focus_to_roam()
+			else:
+				TaskLink.leave()
 			return
 
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
@@ -1602,8 +1644,9 @@ func _hit_3d_tabletop(point: Vector2) -> StringName:
 
 ## Helper for automated tests to click world pins, clue chips, choices, and 3D tabletop props.
 func screen_point(target: String) -> Vector2:
-	if _choice_buttons.has(target) and is_instance_valid(_choice_buttons[target]):
-		return (_choice_buttons[target] as Button).get_global_rect().get_center()
+	var dlg_choice := dialogue.choice_item(target) if dialogue else null
+	if dlg_choice != null and dlg_choice.is_visible_in_tree():
+		return dlg_choice.get_global_rect().get_center()
 	if target.begins_with("clue_"):
 		var cid := target.trim_prefix("clue_")
 		if _pin_buttons.has(target) and (_pin_buttons[target] as Button).is_visible_in_tree():

@@ -11,6 +11,8 @@
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="Theme"]
 
 [ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="visit"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="dialogue"]
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="top_actions"]
 
 [sub_resource type="ShaderMaterial" id="SkyPhoto"]
 shader = ExtResource("7_shader")
@@ -90,64 +92,36 @@ theme = ExtResource("Theme")
 [node name="VisitHUD" parent="Overlay/Page" instance=ExtResource("visit")]
 unique_name_in_owner = true
 
+[node name="DialogueOverlay" parent="Overlay/Page" instance=ExtResource("dialogue")]
+unique_name_in_owner = true
+
+[node name="TopRightActions" parent="Overlay/Page" instance=ExtResource("top_actions")]
+unique_name_in_owner = true
+show_journal = false
+
 [node name="Actions" type="HBoxContainer" parent="Overlay/Page"]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -34.0
-offset_right = -34.0
-offset_top = 29.0
+offset_left = -460.0
+offset_right = -114.0
+offset_top = 34.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
+alignment = 2
 
 [node name="Previous" type="Button" parent="Overlay/Page/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
+theme_type_variation = &"MapAction"
 
 [node name="Next" type="Button" parent="Overlay/Page/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
+theme_type_variation = &"MapAction"
 
 [node name="Mode" type="Button" parent="Overlay/Page/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
-theme_type_variation = &"MapAction"
-
-[node name="Back" type="Button" parent="Overlay/Page/Actions" groups=["village_hub_return"]]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_type_variation = &"MapAction"
-
-[node name="Notes" type="PanelContainer" parent="Overlay/Page"]
-unique_name_in_owner = true
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 28.0
-offset_right = -28.0
-offset_bottom = -22.0
-grow_vertical = 0
-
-[node name="Row" type="HBoxContainer" parent="Overlay/Page/Notes"]
-theme_override_constants/separation = 15
-
-[node name="Text" type="VBoxContainer" parent="Overlay/Page/Notes/Row"]
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 3
-
-[node name="Description" type="Label" parent="Overlay/Page/Notes/Row/Text"]
-unique_name_in_owner = true
-autowrap_mode = 3
-
-[node name="Help" type="Label" parent="Overlay/Page/Notes/Row/Text"]
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.34, 0.37, 0.31, 1)
-
-[node name="CloseNotes" type="Button" parent="Overlay/Page/Notes/Row"]
-unique_name_in_owner = true
-visible = false
-size_flags_vertical = 4
 theme_type_variation = &"MapAction"
