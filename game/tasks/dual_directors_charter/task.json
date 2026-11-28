@@ -15,15 +15,15 @@
     "avatar": "assets/portraits/firefly_guide_avatar.webp",
     "title": "双总监与萤火虫校车",
     "subtitle": "二期八百亩 · 石扶梯夏夜",
-    "who": "陈家大户、环境与美学顾问、小林女儿、阿杰",
+    "who": "老陈、环境与美学双顾问、小林大女儿、阿杰",
     "place": "青山学堂联席案、自然学校与石扶梯溪谷",
-    "summary": "陈家带来后山林农的名单，愿把八百亩山林接进善水二期。去学堂核对扩面图，请自然学校和融设计图书馆共签章程。等校车驶到石扶梯，跟着小林女儿把灯熄掉，听一会儿溪水。",
+    "summary": "当年最抵触停药的老陈，如今领着后山十几户林农送来二期八百亩山林名单。请双顾问联署长效章程，再搭上夏夜校车走进无灯溪谷，静候久违山谷的微光。",
     "objectives": [
-      {"requires": "viral_weekend", "text": "处置石扶梯露营危机，启用预约步道"},
-      {"requires": "longwuli_home", "text": "在青山学堂排好双向夜校，聘请职业经理人"},
-      {"key": "phase_two_expanded", "text": "核对二期八百亩扩面图，拨付五枚管护筹码"},
-      {"key": "directors_signed", "text": "让环境顾问与美学顾问分别在章程上落印"},
-      {"key": "done", "text": "乘校车到石扶梯，熄灯静候五秒，记下穹宇萤回归"}
+      {"requires": "viral_weekend", "text": "在爆红周末守住石扶梯溪谷生态红线"},
+      {"requires": "longwuli_home", "text": "办妥龙坞里共居公约、双向夜校与职业经理聘任"},
+      {"key": "phase_two_expanded", "text": "与老陈核对善水二期八百亩扩面图，拨付启动管护金"},
+      {"key": "directors_signed", "text": "请环境顾问与美学顾问分别在治理章程上落印"},
+      {"key": "done", "text": "乘共乘校车赴石扶梯无灯溪谷，熄灯记录夏夜萤群"}
     ],
     "enter_label": "出席联席议事",
     "resume_label": "继续行程",
@@ -32,9 +32,9 @@
   "keepsake": {
     "id": "joint_directors_charter",
     "title": "双顾问联署章程",
-    "subtitle": "青山自然学校 · 融设计图书馆",
+    "subtitle": "2024–2025 · 青山自然学校与融设计图书馆",
     "unlock_key": "directors_signed",
-    "summary": "自然学校在章程上承担水源与暗夜生境评估，保留生态否决权。融设计图书馆把关竹木、夯土与青瓦的在地风貌，也替无灯溪谷守住夜色。两枚印都落在了村规民约里。"
+    "summary": "自然学校执环境顾问印，守住水源负荷与暗夜生境一票否决权；融设计图书馆执美学顾问印，守住竹木夯土青瓦与无眩光山谷夜色。人走制度在，青山有了长久规矩。"
   },
   "fixtures": {
     "ready": {

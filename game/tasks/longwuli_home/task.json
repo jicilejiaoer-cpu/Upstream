@@ -15,15 +15,15 @@
     "reveal_after": ["good_neighbor_pact"],
     "avatar": "assets/portraits/kangbo_avatar.webp",
     "title": "龙坞里的晚饭",
-    "subtitle": "长桌百家饭 · 木伞下的双向夜校",
+    "subtitle": "百名新村民 · 青山学堂",
     "who": "康伯、老蒋、丽萍、新村民创客、林经理",
     "place": "龙坞里青年社与青山学堂",
-    "summary": "老泉水厂的共享厨房开了火，长桌两头却各坐各的。听听夜里睡不好的人、看不懂海报的人和排不开村务的人。等饭菜摆齐，请康伯讲讲礼堂和水库，也给新老村民一起学手艺的夜校排个课表。",
+    "summary": "老泉水厂改成的青年社亮起了灯，一百多位新村民搬进山谷，长桌两头却各自隔着一堵无形的墙。听清三桩日常摩擦，张罗一顿百家晚饭，把异乡客留成一家人。",
     "objectives": [
-      {"requires": "good_neighbor_pact", "text": "在访客中心挂出自然好邻居公约"},
-      {"key": "frictions_resolved", "text": "走访三处，记下邻里的作息、海报和村务难题"},
-      {"key": "dinner_shared", "text": "张罗四道百家菜，听康伯讲村史，一起签下共居公约"},
-      {"key": "done", "text": "排好双向共学课表，在青山学堂向林经理颁发聘书"}
+      {"requires": "good_neighbor_pact", "text": "在访客中心挂妥自然好邻居公约"},
+      {"key": "frictions_resolved", "text": "走访三处，听清夜间作息、英文海报与村务排期难题"},
+      {"key": "dinner_shared", "text": "拼齐四道百家菜，听康伯讲村史并共签共居公约"},
+      {"key": "done", "text": "在青山学堂排好双向夜校，向林经理颁发聘书"}
     ],
     "enter_label": "走进龙坞里",
     "resume_label": "继续张罗",
@@ -32,9 +32,9 @@
   "keepsake": {
     "id": "longwuli_shared_covenant",
     "title": "龙坞里共居公约",
-    "subtitle": "长桌百家晚饭 · 新老村民共签",
+    "subtitle": "2024 年秋 · 长桌百家晚饭",
     "unlock_key": "dinner_shared",
-    "summary": "晚十点后露台安静下来，公共活动给本村长辈永久留出免预约席。谁替邻里出一份力，就把志愿服务记入善美青山积分。新老村民在长桌上签下了这三条约定。"
+    "summary": "晚十点露台收声，公共活动永久给本村长辈留免预约席，邻里互助记入善美青山积分。春笋咸肉配窑炉面包，新老村民在同一张长桌上签下了这三条约定。"
   },
   "fixtures": {
     "ready": {
