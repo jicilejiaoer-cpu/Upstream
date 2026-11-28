@@ -133,6 +133,7 @@ def witness():
         anchor="mm",
         fill=SUB,
     )
+    im.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
     im.save(OUT / "sixty_households.webp", quality=91)
 
 
