@@ -1,0 +1,84 @@
+{
+  "site_title": "村委旁旧文化礼堂 · 门边公账桌",
+  "journal_title": "礼堂里的第一笔公账",
+  "subtitle_waiting": "三证未齐 · 暂不可立账",
+  "subtitle_ready": "步骤 1 / 2 · 拼合三次走访实证",
+  "subtitle_ledger": "步骤 2 / 2 · 核账并加盖收讫印",
+  "subtitle_done": "已入账 +33 万元 · 公示留档",
+  "meter_done_tag": "公账已落印",
+  "meter_waiting_tag": "尚缺前置凭据",
+  "meter_partial_tag": "三证已归位",
+  "prereqs": [
+    {"id": "chen_accounts", "label": "塔边菜场 · 老陈核算账页", "short": "老陈核算账页"},
+    {"id": "reservoir_sample", "label": "龙坞水库 · LW-N1 水样基线监测单", "short": "LW-N1 水样单"},
+    {"id": "fund_charter", "label": "竹坡王家 · 竹林经营权委托契", "short": "王家竹林委托契"}
+  ],
+  "docs": {
+    "wang": {
+      "id": "wang",
+      "req": "fund_charter",
+      "slot": "bamboo",
+      "title": "王家竹林委托契",
+      "slot_label": "上游北坡竹林区",
+      "note": "老村长王康云在老樟树下留了第一户手印：愿带头停用除草剂，同时为全村守住两次生态底线一票否决权。"
+    },
+    "sample": {
+      "id": "sample",
+      "req": "reservoir_sample",
+      "slot": "creek",
+      "title": "LW-N1 水样监测单",
+      "slot_label": "北溪入库口（LW-N1）",
+      "note": "北溪入库口基线水质 20 分（Ⅳ 类），水色微浊带涩气；点位已在库岸标定，开春停药后同口复测对照。"
+    },
+    "chen": {
+      "id": "chen",
+      "req": "chen_accounts",
+      "slot": "wages",
+      "title": "老陈生计核算账页",
+      "slot_label": "护林生计与除草工价卷",
+      "note": "林地流转保底补偿与人工除草务工工钱两栏分账，清清楚楚直发农户，停药不让种竹人吃亏。"
+    }
+  },
+  "ledger_checks": [
+    {"id": "donor", "short": "① 核对来款方", "detail": "来款方：万向信托 · 中国自然保护公益信托（首期资助伙伴：阿里巴巴公益基金会）。"},
+    {"id": "account", "short": "② 核对收款专户", "detail": "收款方：青山村善水基金专户，独立建账、门边公开，乡亲随时可核。"},
+    {"id": "amount", "short": "③ 核对入账金额", "detail": "入账金额：人民币叁拾叁万元整（折 33 枚善水筹码），由本笔公账一次性记入余额。"},
+    {"id": "purpose", "short": "④ 核对资金用途", "detail": "资金用途：专项用于龙坞水源保护、参与林农生态补偿与人工除草抚育，受一票否决机制监督。"}
+  ],
+  "dialogue": {
+    "opening_speaker": "门外竹农",
+    "opening_text": "王老哥按了手印，老陈也贴了工钱标准，可这竹山要慢慢养，头一年的保底钱和割草工钱到底从哪儿来？",
+    "opening_hint": "WASD 或点击地面走上石阶进礼堂，也可打开右上角手记直达公账桌。",
+    "missing_speaker": "村委记账员",
+    "missing_prefix": "这本线装公账要三证齐备才能开页入账。你手头还缺：",
+    "missing_suffix": "。礼堂里外和门外宣传栏你先随便看看，等把缺的凭据补齐，咱们再当众记账。",
+    "notice_before_speaker": "门外宣传栏",
+    "notice_before_text": "《善水基金首笔公账核验通知》：请携老陈核算账页、龙坞北溪 LW-N1 水样监测单、王家竹林委托契，到礼堂门边长桌当众核对首期叁拾叁万元启动捐赠。",
+    "notice_after_speaker": "善水基金收支公示榜（第 1 期）",
+    "notice_after_text": "红印已落：万向信托·中国自然保护公益信托首笔启动捐赠叁拾叁万元（+33 枚筹码）正式入账善水基金专户。账页常驻礼堂门边，乡亲随时可查。",
+    "villager_before_speaker": "门外竹农",
+    "villager_before_text": "桌子就摆在礼堂门边，我们站在石阶外头也能瞧清楚。只要账实相符、白纸黑字落了印，大家伙儿心里就有底了。",
+    "villager_after_speaker": "门外竹农",
+    "villager_after_text": "三十三万真金白银写进公账、贴上宣传栏了！听说小卖部周嫂刚捎来口信——惊蛰雷雨快到了，北坡还有几十户紧挨着水沟，小林家这两晚动静反常，开春前怕是还得再跑一趟。",
+    "trust_before_speaker": "万向信托见证代表",
+    "trust_before_text": "大自然保护协会与万向信托把这笔中国自然保护公益信托落到龙坞上游，看中的就是青山村把水样、工价、林权三笔实据摊在太阳底下算账。",
+    "trust_after_speaker": "万向信托见证代表",
+    "trust_after_text": "收讫印已盖，33 万元首期启动资金正式记入善水基金专户。每一笔生态补偿与抚育支出都会按履约节点公开核拨。",
+    "desk_evidence_speaker": "村委记账员",
+    "desk_evidence_text": "三份走访材料我都替你摊在桌沿了。先选一份材料，再点汇水草图上对应的虚线槽位把证据链拼起来——放错了也能拿起重放。",
+    "wrong_slot_speaker": "村委记账员",
+    "wrong_slot_text": "这份凭据和草图上的位置还对不上号，我先替你拿回桌沿，再对照标注摆一次吧。",
+    "evidence_linked_speaker": "村委记账员",
+    "evidence_linked_text": "你看，指尖顺着草图从北坡王家竹林滑到北溪 LW-N1 水口，再连到老陈的人工除草工价——上游护林、中游测水、下游生计，三证严丝合缝！接下来翻开右侧红皮《善水基金公账》核对四项条目。",
+    "desk_ledger_speaker": "村委记账员",
+    "desk_ledger_text": "公账第一页已经摊开。请逐项核对来款方、收款专户、叁拾叁万元金额与资金用途，四项打钩无误后，长按木柄公章加盖「收讫入账」印。",
+    "ready_seal_speaker": "万向信托见证代表",
+    "ready_seal_text": "四项条目核验无误。按住右下角「长按加盖收讫印」（或长按空格键），让善水基金第一笔公账在旧礼堂落印生效。",
+    "seal_cancelled_speaker": "村委记账员",
+    "seal_cancelled_text": "朱砂印要按稳压透，中途松手印文会虚——再按住一次落稳吧。",
+    "sealed_speaker": "村委记账员",
+    "sealed_text": "落印成账！叁拾叁万元启动捐赠已登记入册，门外宣传栏也换上了第 1 期公示榜。三枚靛青筹码与三枚赭黄筹码待你回到村图便会入栏。对了，周嫂托人捎话：惊蛰雷雨将至，北坡还有四十三户紧挨水沟，过两日得去夜巡看看。",
+    "revisit_speaker": "村委记账员",
+    "revisit_text": "善水基金公账第壹页常摊在门边长桌上：来款方万向信托·中国自然保护公益信托，首期启动捐赠叁拾叁万元（+33 筹码）已收讫公示，三份走访实证也一并留档供随时翻阅。"
+  }
+}

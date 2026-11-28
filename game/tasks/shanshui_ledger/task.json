@@ -1,0 +1,128 @@
+{
+  "id": "shanshui_ledger",
+  "order": 4,
+  "scene": "shanshui_ledger.tscn",
+  "rules": "rules.gd",
+  "sites": ["hall"],
+  "preload": [
+    "content.json",
+    "assets/hall_signboard.webp",
+    "assets/notice_before.webp",
+    "assets/notice_after.webp",
+    "assets/watershed_sketch.webp",
+    "assets/doc_chen_accounts.webp",
+    "assets/doc_sample_sheet.webp",
+    "assets/doc_wang_charter.webp",
+    "assets/ledger_open_blank.webp",
+    "assets/ledger_open_sealed.webp"
+  ],
+  "requires": {
+    "place_evidence": ["chen_accounts", "reservoir_sample", "fund_charter"],
+    "seal_ledger": ["chen_accounts", "reservoir_sample", "fund_charter"]
+  },
+  "map_pin": {
+    "point": [1540, 1490],
+    "reveal_after": ["chen_accounts", "reservoir_sample", "fund_charter"],
+    "avatar": "assets/accountant_avatar.webp",
+    "title": "礼堂里的第一笔公账",
+    "subtitle": "善水基金 · 三证归档 · 33万入账",
+    "who": "村委记账员 · 万向信托见证代表",
+    "place": "村委旁旧文化礼堂",
+    "summary": "老陈的账页算清了护林工钱，库岸瓶签标出了来水口，王家契书落下了第一户手印。走进旧文化礼堂把三份走访凭据对位归档，当众核对万向信托 33 万元首期启动捐赠并加盖收讫印。",
+    "objectives": [
+      {"requires": "chen_accounts", "text": "办妥塔边菜场老陈账桌，取得护林生计核算页"},
+      {"requires": "reservoir_sample", "text": "办妥龙坞库岸取样，取得 LW-N1 水样基线监测单"},
+      {"requires": "fund_charter", "text": "办妥王家竹坡走访，取得第一份林权委托契"},
+      {"key": "evidence_placed", "text": "在礼堂长桌将三份走访凭据对位归入汇水草图卷宗"},
+      {"key": "done", "text": "核对万向信托 33 万元来款条目并加盖公账收讫印"}
+    ],
+    "enter_label": "走进礼堂",
+    "resume_label": "继续核账",
+    "revisit_label": "重翻公账"
+  },
+  "keepsake": {
+    "id": "shanshui_first_ledger",
+    "title": "善水基金第一笔公账",
+    "subtitle": "2015 年秋 · 三证合一 · 33 万信托启动款",
+    "unlock_key": "done",
+    "summary": "老陈核算账页、LW-N1 水样单与王家首印齐备，万向信托·中国自然保护公益信托首笔 33 万元启动资金正式入账青山村善水基金专户。"
+  },
+  "fixtures": {
+    "missing_chen": {
+      "clarity": 20,
+      "warmth": -1,
+      "tasks": {
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "stance": "cautious"}
+      }
+    },
+    "missing_sample": {
+      "clarity": 20,
+      "warmth": 41,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"}
+      }
+    },
+    "missing_charter": {
+      "clarity": 20,
+      "warmth": 35,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true}
+      }
+    },
+    "ready": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 0,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"}
+      }
+    },
+    "ready_funded": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 6,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"}
+      }
+    },
+    "partial": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 0,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3}
+      }
+    },
+    "done": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 33,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3, "done": true}
+      }
+    }
+  }
+}
