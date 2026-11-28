@@ -76,11 +76,11 @@ func focus_look(id: String) -> Vector3:
 
 
 func comparison_eye() -> Vector3:
-	return Vector3(10.04,2.57,4.08)
+	return Vector3(10.30,3.20,5.60)
 
 
 func comparison_look() -> Vector3:
-	return Vector3(11.56,0.19,-0.60)
+	return Vector3(11.31,0.25,-0.50)
 
 
 func ground_height(_x: float, _z: float) -> float:

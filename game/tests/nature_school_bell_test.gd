@@ -83,6 +83,7 @@ func _point_at(point: Vector3, pressed: bool) -> void:
 	scene.roam.update_camera(1.0)
 	var event := InputEventMouseButton.new()
 	event.position = scene.roam.camera.unproject_position(point)
+	_check(root.get_visible_rect().has_point(event.position), "Interactive object projects inside the viewport")
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = pressed
 	root.push_input(event, true)
@@ -262,6 +263,12 @@ func _test_main_route() -> void:
 	_click_world(scene.world.gate_center())
 	_check(link.entry().record.sluice_open, "Lifting the physical gate opens the diversion")
 	_choice("roots")
+	for i in 3:
+		var point: Vector2 = scene.roam.camera.unproject_position(scene.world.unit_center(i))
+		_check(root.get_visible_rect().has_point(point), "Every filter cell remains in view for assembly")
+		for option: Control in scene.dialogue.choice_box.get_children():
+			if option.is_visible_in_tree():
+				_check(not option.get_global_rect().has_point(point), "Filter cell is reachable beside dialogue choices")
 	_choice("cell_1")
 	_check(link.entry().record.wetland_cells == 0, "Reeds cannot replace the inlet gravel")
 	_choice("put_down")
