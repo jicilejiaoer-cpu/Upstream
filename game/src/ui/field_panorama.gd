@@ -207,6 +207,12 @@ func set_sample_active(on: bool) -> void:
 
 func show_field_echo(kind: String, brief: String) -> void:
 	var mark: String = {"level": "bamboo", "warmth": "hearth", "clarity": "water", "tokens": "fund"}.get(kind, kind)
+	if mark == "hall_fund":
+		var badge := brief if not brief.is_empty() else ("+%d 枚" % maxi(33, _token_change))
+		$Footer.highlight_record("fund", badge)
+		%FieldEcho.accessibility_description = String(_copy.echo.get("hall_fund", badge))
+		%FieldEcho.present("hall_fund", String(_copy.echo.get("hall_fund", badge)))
+		return
 	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
 	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
 	%FieldEcho.accessibility_description = brief

@@ -201,7 +201,7 @@ func _run() -> void:
 		"Additive settlement turns 6 tokens into 39 without touching clarity/warmth")
 	link.end()
 
-	# 5. Revisit done fixture + clean exit to village_hub via TopRightActions.
+	# 5. Revisit done fixture + clean exit to village_hub + verify shanshui_funded echo & updated 330k ledger copy.
 	_seed_fixture(store, "done")
 	stage = await _enter_scene(link, HUB)
 	_check(link.entry().available.is_empty() and link.entry().record.done, "Revisit done fixture restores finished ledger")
@@ -210,6 +210,14 @@ func _run() -> void:
 	await scene_changed
 	await process_frame
 	_check(current_scene != null and current_scene.scene_file_path == HUB, "Top-right map icon returns cleanly to village_hub")
+	if current_scene != null and current_scene.scene_file_path == HUB:
+		var reacted: bool = current_scene._react({"group": "cue", "key": "shanshui_funded", "id": TASK, "after": {"tokens": 33}})
+		_check(reacted, "village_hub._react handles shanshui_funded cue echo")
+		var echo_node := current_scene.get_node("Panorama").find_child("FieldEcho", true, false)
+		_check(echo_node != null and echo_node.visible, "village_hub shows hall_fund FieldEcho on shanshui_funded")
+		var rec_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_records.json"))
+		_check("叁拾叁万" in String(rec_json.fund.detailPending) and "33" in String(rec_json.fund.detailPending),
+			"field_records.json reflects 330k Shanshui Fund ledger copy")
 
 	unload_current_scene()
 	for _i in 6:

@@ -88,7 +88,6 @@ func _ready() -> void:
 	# Opening doorway greet when freshly entering courtyard.
 	var dlg: Dictionary = content.dialogue
 	if not bool(entry.get("record", {}).get("done", false)):
-		interaction_hud.set_active(false)
 		dialogue.show_beat(
 			String(dlg.opening_speaker),
 			String(dlg.opening_text),
@@ -282,7 +281,7 @@ func _setup_hud_and_roam() -> void:
 	seal_dock.hold_cancelled.connect(_on_seal_cancelled)
 	seal_dock.hold_completed.connect(_on_seal_completed)
 
-	roam.setup(player, cam, world_pins, targets_node, _ground_y, _is_walkable, Rect2i(-16, -14, 32, 32), 0.5, interaction_hud)
+	roam.setup(player, cam, world_pins, targets_node, _ground_y, _is_walkable, Rect2i(-16, -14, 32, 32), 0.5, interaction_hud, dialogue)
 	roam.hotspot_arrived.connect(_on_hotspot_arrived)
 	roam.focus_changed.connect(_on_focus_changed)
 
@@ -498,7 +497,6 @@ func _on_hotspot_arrived(hotspot_id: String) -> void:
 		"villager":
 			if _villager_rig:
 				_villager_rig.set_pose(&"talk")
-			interaction_hud.set_active(false)
 			var sp := String(dlg.villager_after_speaker if done else dlg.villager_before_speaker)
 			var txt := String(dlg.villager_after_text if done else dlg.villager_before_text)
 			dialogue.show_beat(sp, txt, [
@@ -508,7 +506,6 @@ func _on_hotspot_arrived(hotspot_id: String) -> void:
 		"trust_rep":
 			if _trust_rig:
 				_trust_rig.set_pose(&"talk")
-			interaction_hud.set_active(false)
 			var sp := String(dlg.trust_after_speaker if done else dlg.trust_before_speaker)
 			var txt := String(dlg.trust_after_text if done else dlg.trust_before_text)
 			dialogue.show_beat(sp, txt, [
@@ -680,8 +677,6 @@ func _on_choice(choice_id: String) -> void:
 		return
 	if choice_id == "close_dlg":
 		dialogue.hide_dialogue()
-		if roam.roaming:
-			interaction_hud.set_active(true)
 		return
 	if choice_id == "goto_desk":
 		dialogue.hide_dialogue()
@@ -724,7 +719,6 @@ func _on_choice(choice_id: String) -> void:
 func _on_dialogue_advance() -> void:
 	if roam.roaming:
 		dialogue.hide_dialogue()
-		interaction_hud.set_active(true)
 
 
 func _on_seal_progress(p: float) -> void:
