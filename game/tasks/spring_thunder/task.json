@@ -1,0 +1,80 @@
+{
+  "id": "spring_thunder",
+  "order": 5,
+  "scene": "spring_thunder.tscn",
+  "rules": "rules.gd",
+  "sites": ["lake"],
+  "requires": {
+    "patrol_xiaolin": ["shanshui_ledger"],
+    "settle_chen_loan": ["shanshui_ledger"],
+    "hire_liping": ["shanshui_ledger"],
+    "retest_water": ["shanshui_ledger"]
+  },
+  "map_pin": {
+    "point": [3180, 950],
+    "reveal_after": ["shanshui_ledger"],
+    "avatar": "assets/xiaolin_avatar.webp",
+    "title": "春雷夜巡",
+    "subtitle": "四十三户的最后一关",
+    "who": "小林、康伯、陈家大户、丽萍、老茶农",
+    "place": "北坡竹林与龙坞库岸",
+    "summary": "惊蛰夜里，小林拿着女儿的学费单守在竹坡。带上善水公账，去听听山上几户人家的难处。等到冬天，再回北溪水口看看这片竹林流下来的水。",
+    "objectives": [
+      {"requires": "shanshui_ledger", "text": "在旧礼堂为善水基金的首笔公账落印"},
+      {"key": "chen_settled", "text": "夜访小林后，到山道口与陈家商量四十亩竹山的去留"},
+      {"key": "liping_hired", "text": "到山脚竹棚，把巡山簿交给丽萍"},
+      {"key": "done", "text": "在 LW-N1 水口对照两瓶水样，加盖复测印"}
+    ],
+    "enter_label": "提灯上山",
+    "resume_label": "继续走访",
+    "revisit_label": "回看水样"
+  },
+  "keepsake": {
+    "id": "spring_thunder_retest",
+    "title": "北溪水口复测单",
+    "subtitle": "2017 年冬 · 龙坞水库 LW-N1",
+    "unlock_key": "done",
+    "summary": "同一处水口留下两份记录。一瓶是 2015 年的旧样，一瓶是四十三户竹农停药护水后取来的冬水。"
+  },
+  "fixtures": {
+    "ready": {
+      "clarity": 20, "warmth": 41, "tokens": 33, "vetoes": 2, "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3, "done": true}
+      }
+    },
+    "partial": {
+      "clarity": 20, "warmth": 46, "tokens": 31, "vetoes": 2, "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3, "done": true},
+        "spring_thunder": {"xiaolin_choice": "advance"}
+      }
+    },
+    "winter": {
+      "clarity": 20, "warmth": 49, "tokens": 27, "vetoes": 2, "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3, "done": true},
+        "spring_thunder": {"xiaolin_choice": "advance", "chen_settled": true, "chen_choice": "charter_fleet", "liping_hired": true}
+      }
+    },
+    "done": {
+      "clarity": 52, "warmth": 49, "tokens": 27, "vetoes": 2, "spring": true,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true, "empathy": 3, "stance": "empathetic"},
+        "shanshui_ledger": {"evidence_placed": true, "items_checked": 3, "done": true},
+        "spring_thunder": {"xiaolin_choice": "advance", "chen_settled": true, "chen_choice": "charter_fleet", "liping_hired": true, "done": true}
+      }
+    }
+  }
+}

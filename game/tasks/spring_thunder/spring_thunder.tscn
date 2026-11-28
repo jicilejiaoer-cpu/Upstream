@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tasks/spring_thunder/spring_thunder.gd" id="main"]
+[ext_resource type="Script" path="res://tasks/spring_thunder/world.gd" id="world"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="player"]
+[ext_resource type="Script" path="res://components/field_visit/roam_controller.gd" id="roam"]
+[ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="interaction"]
+[ext_resource type="PackedScene" path="res://components/field_visit/meter_strip.tscn" id="meter"]
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="actions"]
+[ext_resource type="PackedScene" path="res://components/field_visit/journal_drawer.tscn" id="journal"]
+[ext_resource type="PackedScene" path="res://components/field_visit/hold_seal_dock.tscn" id="seal"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="dialogue"]
+
+[node name="SpringThunder" type="Node3D"]
+script = ExtResource("main")
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("world")
+
+[node name="Targets" type="Node3D" parent="."]
+
+[node name="Fieldworker" parent="." instance=ExtResource("player")]
+automatic_input = false
+
+[node name="Torch" type="SpotLight3D" parent="Fieldworker"]
+position = Vector3(0.26, 1.14, -0.18)
+rotation = Vector3(-0.27, 0, 0)
+light_color = Color(1, 0.88, 0.66, 1)
+light_energy = 2.5
+spot_range = 9.0
+spot_angle = 26.0
+shadow_enabled = false
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+near = 0.07
+far = 210.0
+
+[node name="Roam" type="Node" parent="."]
+script = ExtResource("roam")
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="HUD" type="Control" parent="HudLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="WorldPins" type="Control" parent="HudLayer/HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="InteractionHUD" parent="HudLayer/HUD" instance=ExtResource("interaction")]
+
+[node name="MeterStrip" parent="HudLayer/HUD" instance=ExtResource("meter")]
+
+[node name="DialogueOverlay" parent="HudLayer/HUD" instance=ExtResource("dialogue")]
+
+[node name="HoldSealDock" parent="HudLayer/HUD" instance=ExtResource("seal")]
+
+[node name="TopRightActions" parent="HudLayer/HUD" instance=ExtResource("actions")]
+
+[node name="JournalDrawer" parent="HudLayer/HUD" instance=ExtResource("journal")]
