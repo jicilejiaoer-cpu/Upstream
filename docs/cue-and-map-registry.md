@@ -82,7 +82,7 @@
 
 ## 四、手记信物与文档留档规范（面向 `field_records`）
 
-后续任务若产出需要在「村志 / 走访手记」留档的信物或文字记录，统一在 `task.json` 的可选字段 `keepsake` 中声明元数据（由核心侧后续统一接入 `field_records.gd`，任务侧不得直接修改 `field_records.gd`）：
+后续任务若产出需要在「村志 / 走访手记」留档的信物或文字记录，统一在 `task.json` 的可选字段 `keepsake` 中声明元数据。村图的「青山村志 → 走访信物」按任务记录里的 `unlock_key` 收录，回访时仍可翻阅。
 
 ```json
 "keepsake": {

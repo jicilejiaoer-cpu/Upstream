@@ -20,6 +20,7 @@ var clarity := 20
 var capital := 0
 var water_mix := 0.0
 var building_mix := 0.0
+var restored_sites: Dictionary = {}
 var motion: Walkers
 var _valley: TextureRect
 var _pigment: ShaderMaterial
@@ -148,9 +149,13 @@ func narrow() -> bool:
 	return get_parent().size.x < get_parent().size.y * .91
 
 
+func site_restoration(id: String) -> float:
+	return float(restored_sites.get(id, building_mix))
+
+
 func site_label(id: String) -> String:
 	var site: Dictionary = atlas.sites[id]
-	return site.new_name if building_mix >= .55 else site.old_name
+	return site.new_name if site_restoration(id) >= .55 else site.old_name
 
 
 func pin_center(id: String) -> Vector2:

@@ -32,6 +32,14 @@ func _ready() -> void:
 	%Caption.text = _copy.mapCaption
 	_setup_entry(%Gallery, _copy.gallery, _copy.galleryNote, GALLERY)
 	_setup_entry(%Theater, _copy.theater, _copy.theaterNote, THEATER)
+	%Keepsakes.text = _copy.keepsakes + "   ›"
+	%Keepsakes.pressed.connect(_open_keepsakes)
+	%KeepsakeList.item_selected.connect(_select_keepsake)
+	%BackContents.text = _copy.backContents
+	%BackContents.pressed.connect(func() -> void:
+		open_journal()
+		%Keepsakes.grab_focus()
+	)
 	%VolumeTitle.text = _copy.volume
 	%Volume.accessibility_name = _copy.volume
 	%SubtitleTitle.text = _copy.subtitles
@@ -107,7 +115,42 @@ func open_journal() -> void:
 	%Journal.show()
 	%Settings.hide()
 	%Guide.hide()
-	_focus_controls([%Gallery, %Theater, %Close])
+	%KeepsakePage.hide()
+	%KeepsakeList.clear()
+	var manifests := TaskLink.tasks()
+	var tasks := manifests.keys()
+	tasks.sort_custom(func(a: String, b: String) -> bool:
+		return int(manifests[a].get("order", 100)) < int(manifests[b].get("order", 100))
+	)
+	var records: Dictionary = TaskLink.snapshot().tasks
+	for id: String in tasks:
+		var item: Dictionary = manifests[id].get("keepsake", {})
+		if item.is_empty() or not records.get(id, {}).get(item.get("unlock_key", "done"), false):
+			continue
+		%KeepsakeList.add_item(item.title)
+		%KeepsakeList.set_item_metadata(%KeepsakeList.item_count - 1, item)
+	%Keepsakes.visible = %KeepsakeList.item_count > 0
+	var controls := [%Gallery, %Theater]
+	if %Keepsakes.visible:
+		controls.append(%Keepsakes)
+	controls.append(%Close)
+	_focus_controls(controls)
+
+
+func _open_keepsakes() -> void:
+	%Heading.text = _copy.keepsakes
+	%Journal.hide()
+	%KeepsakePage.show()
+	var last: int = %KeepsakeList.item_count - 1
+	%KeepsakeList.select(last)
+	_select_keepsake(last)
+	_focus_controls([%KeepsakeList, %BackContents, %Close])
+
+
+func _select_keepsake(index: int) -> void:
+	var item: Dictionary = %KeepsakeList.get_item_metadata(index)
+	%KeepsakeDate.text = item.get("subtitle", "")
+	%KeepsakeText.text = item.get("summary", "")
 
 
 func open_settings() -> void:
@@ -116,6 +159,7 @@ func open_settings() -> void:
 	%Heading.text = _copy.preferences
 	%Close.text = _copy.closeSettings
 	%Journal.hide()
+	%KeepsakePage.hide()
 	%Settings.show()
 	%Guide.hide()
 	_refresh_settings()

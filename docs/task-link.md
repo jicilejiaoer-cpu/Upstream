@@ -81,6 +81,7 @@ game/tasks/creek_survey/
 | `rules` | 有结算时 | 规则脚本路径，通常是 `rules.gd`。 |
 | `requires` | 否 | `{"动作": ["别的任务 ID"]}`。列出的任务都办妥后，这个动作才可提交。 |
 | `map_pin` | 否 | 挂在村图上的任务发布头像标：`point`（村图地理坐标，须遵循[坐标注册表](cue-and-map-registry.md)避免碰撞）、`avatar`（相对本目录的 320×320 `.webp` 头像）、`reveal_after`（前置任务 ID 数组，全部 `done` 后图钉才显示）、`reveal_on_spring`（布尔，为真时仅开春后显示）、`title`、`subtitle`、`who`、`place`、`summary`、`objectives` 与进场按钮文案。村图按 `TaskLink.map_pins()` 通用绘制，不写死任何任务 ID。 |
+| `restored_site` | 否 | 该任务办妥后，村图将此地点固定为改建后的图像与名称。填写村图中已注册的地点 ID。 |
 | `keepsake` | 否 | 可选，声明任务完成后在手记留档的信物元数据（`id`/`title`/`subtitle`/`unlock_key`/`summary`），详见[注册表第四节](cue-and-map-registry.md)。 |
 | `fixtures` | 否 | 演练用的存档片段，键是预设名，值是本章状态里要改写的部分。 |
 

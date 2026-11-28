@@ -1,0 +1,95 @@
+{
+  "id": "east_hall_beam",
+  "order": 6,
+  "scene": "east_hall_beam.tscn",
+  "rules": "rules.gd",
+  "sites": ["library"],
+  "restored_site": "library",
+  "requires": {
+    "inspect_beam": ["spring_thunder"],
+    "negotiate_craft": ["spring_thunder"],
+    "raise_beam": ["spring_thunder"]
+  },
+  "map_pin": {
+    "point": [1880, 1570],
+    "reveal_after": ["spring_thunder"],
+    "avatar": "assets/jiang_avatar.webp",
+    "title": "破礼堂的新大梁",
+    "subtitle": "东坞旧礼堂 · 融设计图书馆",
+    "who": "老木匠老蒋、张设计师、康伯",
+    "place": "东坞旧礼堂",
+    "summary": "老蒋还记得这根杉木梁是怎么上山的。屋面破了，设计师也带来了图纸。去礼堂看一看，哪些木头该补，哪些该留下。",
+    "objectives": [
+      {"requires": "spring_thunder", "text": "回龙坞水口完成冬季复测"},
+      {"key": "beam_inspected", "text": "在图纸桌查清三处批注，抬头看梁"},
+      {"key": "craft_agreed", "text": "听听老蒋的意见，定下修屋的做法"},
+      {"key": "beam_repaired", "text": "用木杖校准三处接头，补好老杉木梁"},
+      {"key": "done", "text": "把竹、土、瓦放上材料架，盖印开馆"}
+    ],
+    "enter_label": "走进旧礼堂",
+    "resume_label": "继续修屋",
+    "revisit_label": "回图书馆看看"
+  },
+  "keepsake": {"id": "lu_ban_rubbing", "title": "鲁班木杖拓尺", "subtitle": "2018 年 6 月 · 东坞礼堂", "unlock_key": "done", "summary": "老蒋把木杖上的墨线拓在纸上。翻开尺页，还能对出旧礼堂三处接头的尺寸。"},
+  "fixtures": {
+    "ready": {
+      "clarity": 52,
+      "warmth": 49,
+      "tokens": 27,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"done": true},
+        "reservoir_sample": {"done": true},
+        "fund_charter": {"done": true},
+        "shanshui_ledger": {"done": true},
+        "spring_thunder": {"done": true}
+      }
+    },
+    "partial": {
+      "clarity": 52,
+      "warmth": 57,
+      "tokens": 27,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"done": true},
+        "reservoir_sample": {"done": true},
+        "fund_charter": {"done": true},
+        "shanshui_ledger": {"done": true},
+        "spring_thunder": {"done": true},
+        "east_hall_beam": {"beam_inspected": true, "craft_agreed": true, "approach": "respect_craft", "joints_aligned": 1}
+      }
+    },
+    "ready_seal": {
+      "clarity": 52,
+      "warmth": 57,
+      "tokens": 27,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"done": true},
+        "reservoir_sample": {"done": true},
+        "fund_charter": {"done": true},
+        "shanshui_ledger": {"done": true},
+        "spring_thunder": {"done": true},
+        "east_hall_beam": {"beam_inspected": true, "craft_agreed": true, "approach": "respect_craft", "joints_aligned": 3, "beam_repaired": true, "bamboo_shelved": true, "clay_shelved": true, "tile_shelved": true}
+      }
+    },
+    "done": {
+      "clarity": 52,
+      "warmth": 61,
+      "tokens": 23,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {"done": true},
+        "reservoir_sample": {"done": true},
+        "fund_charter": {"done": true},
+        "shanshui_ledger": {"done": true},
+        "spring_thunder": {"done": true},
+        "east_hall_beam": {"beam_inspected": true, "craft_agreed": true, "approach": "respect_craft", "joints_aligned": 3, "beam_repaired": true, "bamboo_shelved": true, "clay_shelved": true, "tile_shelved": true, "done": true}
+      }
+    }
+  }
+}

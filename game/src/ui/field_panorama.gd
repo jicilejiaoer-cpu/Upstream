@@ -138,12 +138,19 @@ func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> 
 			possible_levels += Rules.Growth.LEVELS[id].size()
 	var invested: int = snapshot.tokens + built_levels * Rules.Growth.COST
 	var completed := float(built_levels) / possible_levels if possible_levels > 0 else 0.0
+	_illustration.restored_sites.clear()
+	if not developer_preview and not _previewing:
+		var manifests := TaskLink.tasks()
+		for task_id: String in manifests:
+			var site: String = manifests[task_id].get("restored_site", "")
+			if _sites.has(site) and snapshot.tasks.get(task_id, {}).get("done", false):
+				_illustration.restored_sites[site] = 1.0
 	_illustration.set_readings(snapshot.tokens, snapshot.warmth, snapshot.clarity, invested, completed)
 	$Footer.present(snapshot, developer_preview)
 	$Sheet/StageCaption.text = _illustration.stage_text
 	for id: String in _tickets:
 		var ink := _tickets[id].material_override as ShaderMaterial
-		ink.set_shader_parameter("restoration", _illustration.building_mix)
+		ink.set_shader_parameter("restoration", _illustration.site_restoration(id))
 		var known := _illustration.site_label(id)
 		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if OldVisit.is_visited(id) else "")
 	_sync_task_pins(snapshot, developer_preview)
