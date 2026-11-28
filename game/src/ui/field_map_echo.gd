@@ -6,7 +6,7 @@ const ATLAS_ON_SHEET := Rect2(75.0 / 2230.0, 249.0 / 1620.0, 2080.0 / 2230.0, 11
 # field_desk/printwork.py to engrave the market and the reservoir on this sheet.
 const MARKET_ON_PLATE := Vector2(.2649467, .7804205)
 const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
-const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"), "hall_fund": Color("8b382b")}
+const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"), "hall_fund": Color("8b382b"), "school_bell": Color("88682e")}
 
 var _anchors: Dictionary[String, Vector2] = {}
 var _kind := ""
@@ -38,11 +38,12 @@ func _ready() -> void:
 		var plate := MARKET_ON_PLATE + (chapter[id] - chapter.hearth) * scale_on_plate
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
-	if field_atlas.has("sites") and field_atlas.sites.has("hall"):
-		var hp: Array = field_atlas.sites.hall.point
-		var ext: Array = field_atlas.extent
-		var hall_plate := Vector2(float(hp[0]) / float(ext[0]), float(hp[1]) / float(ext[1]))
-		_anchors["hall_fund"] = ATLAS_ON_SHEET.position + hall_plate * ATLAS_ON_SHEET.size
+	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature"}
+	for mark: String in landmarks:
+		var point: Array = field_atlas.sites[landmarks[mark]].point
+		var plate := Vector2(point[0], point[1]) / extent
+		_anchors[mark] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 
 
 func fit(sheet: Rect2, ticket_bounds: Array[Rect2]) -> void:
@@ -88,6 +89,8 @@ func _draw() -> void:
 			_hearth(ink)
 		"hall_fund":
 			_hall_fund(ink)
+		"school_bell":
+			_school_bell(ink)
 	draw_set_transform(Vector2.ZERO)
 	if _brief.is_empty():
 		return
@@ -190,3 +193,18 @@ func _hall_fund(ink: Color) -> void:
 		var x := -.34 + float(i) * .34
 		draw_circle(Vector2(x, -.74), .11, indigo)
 		draw_circle(Vector2(x, .74), .10, ochre)
+
+
+func _school_bell(ink: Color) -> void:
+	# The brass bell hangs from the eave, with two short sound waves at its rim.
+	draw_line(Vector2(0, -.85), Vector2(0, -.51), ink, .07, true)
+	var body := PackedVector2Array([Vector2(-.48,.31), Vector2(-.34,.12), Vector2(-.29,-.25),
+		Vector2(-.22,-.42), Vector2(0,-.52), Vector2(.22,-.42), Vector2(.29,-.25),
+		Vector2(.34,.12), Vector2(.48,.31)])
+	draw_colored_polygon(body, Color(ink, ink.a * .19))
+	body.append(body[0])
+	draw_polyline(body, ink, .055, true)
+	draw_circle(Vector2(0,.40), .09, ink)
+	for side in [-1.0, 1.0]:
+		var start := PI - .42 if side < 0.0 else -.42
+		draw_arc(Vector2.ZERO, .79, start, start + .84, 12, ink, .046, true)
