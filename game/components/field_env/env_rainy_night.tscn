@@ -1,0 +1,51 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="1_sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/qingshan/sky.webp" id="2_sky_tex"]
+
+[sub_resource type="ShaderMaterial" id="SkyMatNight"]
+shader = ExtResource("1_sky_shader")
+shader_parameter/panorama = ExtResource("2_sky_tex")
+shader_parameter/mist = 0.62
+
+[sub_resource type="Sky" id="QingshanNightSky"]
+radiance_size = 2
+sky_material = SubResource("SkyMatNight")
+
+[sub_resource type="Environment" id="EnvRainyNight"]
+background_mode = 2
+sky = SubResource("QingshanNightSky")
+background_energy_multiplier = 0.24
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.42, 0.48, 1)
+ambient_light_sky_contribution = 0.20
+ambient_light_energy = 0.42
+reflected_light_source = 1
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.18, 0.25, 0.28, 1)
+fog_light_energy = 0.65
+fog_density = 0.011
+fog_sky_affect = 0.35
+
+[node name="EnvRainyNight" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvRainyNight")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -24, 0)
+light_color = Color(0.68, 0.80, 0.92, 1)
+light_energy = 0.36
+shadow_enabled = true
+shadow_opacity = 0.76
+shadow_bias = 0.06
+directional_shadow_mode = 2
+directional_shadow_max_distance = 40.0
+directional_shadow_blend_splits = true
+
+[node name="LanternFill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-25, 145, 0)
+light_color = Color(0.86, 0.72, 0.48, 1)
+light_energy = 0.14
+shadow_enabled = false
