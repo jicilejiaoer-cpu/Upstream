@@ -9,7 +9,7 @@ const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
 const TINT := {
 	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
 	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
-	"fund_return": Color("95692c"),
+	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"),
 }
 
 var _fund_road := Curve2D.new()
@@ -44,7 +44,7 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake"}
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake"}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
@@ -137,6 +137,8 @@ func _draw() -> void:
 			_school_bell(ink)
 		"market_lantern":
 			_market_lantern(ink)
+		"veto_seal":
+			_veto_seal(ink)
 		"fund_return":
 			draw_arc(Vector2(0, -.13), .55, .08, PI - .08, 24, ink, .09, true)
 			draw_line(Vector2(-.37, .47), Vector2(.37, .47), ink, .08, true)
@@ -290,3 +292,16 @@ func _draw_returning_tokens(radius: float, ink: Color) -> void:
 		draw_circle(p, coin_radius, Color(Color("f0cb72"), ink.a), true, -1, true)
 		draw_arc(p, coin_radius, 0, TAU, 16, ink, maxf(1.0, coin_radius * .22), true)
 		draw_rect(Rect2(p - Vector2.ONE * coin_radius * .24, Vector2.ONE * coin_radius * .48), ink)
+
+
+func _veto_seal(ink: Color) -> void:
+	var border := Rect2(-.68, -.68, 1.36, 1.36)
+	draw_rect(border, Color(ink, .15 * ink.a))
+	draw_rect(border, ink, false, .09)
+	draw_rect(border.grow(-.12), ink, false, .035)
+	# Hand-cut strokes of 否 on the village seal.
+	draw_line(Vector2(-.36, -.35), Vector2(.36, -.35), ink, .07, true)
+	draw_line(Vector2(.12, -.32), Vector2(-.32, -.02), ink, .07, true)
+	draw_line(Vector2(.01, -.24), Vector2(.01, .03), ink, .067, true)
+	draw_line(Vector2(.15, -.19), Vector2(.32, -.04), ink, .062, true)
+	draw_rect(Rect2(-.24, .11, .48, .25), ink, false, .068)

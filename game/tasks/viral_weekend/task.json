@@ -1,0 +1,83 @@
+{
+  "id": "viral_weekend",
+  "order": 10,
+  "scene": "viral_weekend.tscn",
+  "rules": "rules.gd",
+  "sites": ["lake"],
+  "requires": {
+    "inspect_crisis": ["good_neighbor_pact"],
+    "guide_ajie": ["good_neighbor_pact"],
+    "veto_camp": ["good_neighbor_pact"]
+  },
+  "map_pin": {
+    "point": [3940, 1450],
+    "reveal_after": ["good_neighbor_pact"],
+    "avatar": "assets/portraits/ajie_avatar.webp",
+    "title": "爆红周末的刹车",
+    "subtitle": "石扶梯溪谷 · 一票否决印",
+    "who": "阿杰、周嫂、自然学校环境顾问、开发商",
+    "place": "龙坞库岸与石扶梯溪谷",
+    "summary": "周末的车排到了库岸，露营车辙压进了穹宇萤的泥岸。周嫂在石阶口拦着游客，阿杰的直播间还在发定位。开发商把营地合同摊在桌上，等村里拿主意。",
+    "objectives": [
+      {"requires": "good_neighbor_pact", "text": "在访客中心挂好自然好邻居公约"},
+      {"key": "crisis_inspected", "text": "查看库岸垃圾、LW-N1 采样桩和溪谷幼虫泥岸"},
+      {"key": "ajie_guided", "text": "和阿杰谈妥直播定位与游客去向"},
+      {"key": "done", "text": "处置瀑布咖啡馆营地合同，给石扶梯立起保护桩"}
+    ],
+    "enter_label": "赶赴库岸",
+    "resume_label": "继续处置",
+    "revisit_label": "巡看保护桩"
+  },
+  "keepsake": {
+    "id": "vetoed_camp_contract",
+    "title": "生态否决契据",
+    "subtitle": "石扶梯 · 善水基金朱砂印",
+    "unlock_key": "veto_stamped",
+    "summary": "《瀑布咖啡馆暨百顶水岸烧烤营地合同》的封面盖着「生态红线 · 一票否决」。库岸没有添建营位，周嫂守着实名预约闸，把游人留在穹宇萤泥岸的保护桩外。"
+  },
+  "fixtures": {
+    "ready": {
+      "tokens": 37, "warmth": 83, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tasks": {"good_neighbor_pact": {"done": true}}
+    },
+    "partial": {
+      "tokens": 37, "warmth": 83, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tasks": {"good_neighbor_pact": {"done": true}, "viral_weekend": {"evidence_mask": 2}}
+    },
+    "contract": {
+      "tokens": 37, "warmth": 88, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tasks": {
+        "good_neighbor_pact": {"done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide"}
+      }
+    },
+    "no_veto": {
+      "tokens": 37, "warmth": 79, "clarity": 78, "nextRebate": 8, "vetoes": 0, "spring": true,
+      "tasks": {
+        "good_neighbor_pact": {"done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming"}
+      }
+    },
+    "storm": {
+      "tokens": 37, "warmth": 88, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tasks": {
+        "good_neighbor_pact": {"done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "compromise_accepted": true}
+      }
+    },
+    "done": {
+      "tokens": 37, "warmth": 88, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tasks": {
+        "good_neighbor_pact": {"done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true}
+      }
+    },
+    "rectified": {
+      "tokens": 25, "warmth": 79, "clarity": 82, "nextRebate": 8, "vetoes": 0, "spring": true,
+      "tasks": {
+        "good_neighbor_pact": {"done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "compromise_accepted": true, "resolution": "compromise_rectify", "done": true}
+      }
+    }
+  }
+}
