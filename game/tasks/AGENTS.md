@@ -1,14 +1,25 @@
-# 任务包 · 代理工作规则
+# 任务包 · 代理工作规则（多 AI 并行统一基座版）
 
-本目录的每个子目录是一个任务包。地图和任务由不同的人并行开发，为了让各自的分支能按任意顺序合并，两边不引用对方的文件，只通过自动加载 `TaskLink` 往来。判断自己的改动对不对：是否只动了自己的任务目录，以及自己的任务是否不依赖别的任务目录里的任何文件。字段和事件的完整定义见 `docs/task-link.md`，按步骤的示例见 `docs/task-link-usage.md`。动手前先读清单 `task.json` 和同目录的 `rules.gd`。`docs/map-task-api.md`、`map-integration.md`、`map-development.md` 是旧版接口，不要照着做，尤其不要在 `game/scenes/map_tasks/` 建场景或继承 `map_task_shell.gd`。
+本目录的每个子目录是一个独立任务包。地图和各任务由多名 AI / 开发者并行开发，为了让所有分支可以按任意顺序合并且视觉、交互、3D 品质完全一致，**严禁私自重造公共 UI、对话、镜头或人偶基座**。
 
-## 可以改和不可以改
+动手前必读三份文档：
+1. 本规则 + [任务启动样板 `docs/task-starter-kit.md`](../../docs/task-starter-kit.md)（可直接复制最小场景/脚本/规则/测试模板）
+2. [村图坐标分配与 `cue` 词汇表 `docs/cue-and-map-registry.md`](../../docs/cue-and-map-registry.md)（查清自己的 `map_pin.point`、`reveal_after` 与标准 `tx.cue()` 名）
+3. [通信开发手册 `docs/task-link.md`](../../docs/task-link.md)（`TaskLink` v2 完整契约）
 
-- 可以改：自己任务的 `game/tasks/<id>/`，清单 `scene` 指向的场景及其脚本和素材，`game/tests/<id>_test.gd`，`game/screenshots/<id>*.png`。
-- 不可以改：`game/src/link/`、`game/src/sim/`、`game/src/store/`、`game/src/ui/village_hub.gd`、`game/src/ui/field_*.gd`、`game/project.godot`、`game/export_presets.cfg`、别的任务目录。
-- 完成任务必须改上面这些文件时，停下来向用户说明需要什么接口，不要自行修改。
+> `docs/map-task-api.md`、`map-integration.md`、`map-development.md` 是旧版 v1 接口，不要照着做，尤其不要在 `game/scenes/map_tasks/` 建场景或继承 `map_task_shell.gd`。
 
-## 硬性规则
+---
+
+## 一、可以改和不可以改
+
+- **可以改**：自己任务的 `game/tasks/<id>/`，清单 `scene` 指向的场景及其脚本和素材，`game/tests/<id>_test.gd`，`game/screenshots/<id>*.png`。
+- **不可以改**：`game/src/link/`、`game/src/sim/`、`game/src/store/`、`game/src/ui/village_hub.gd`、`game/src/ui/field_*.gd`、`game/components/`（除非受命升级公共组件）、`game/project.godot`、`game/export_presets.cfg`、别的任务目录。
+- 完成任务必须改上面这些共享文件时，停下来向用户说明需要什么接口，不要自行修改。
+
+---
+
+## 二、硬性契约规则
 
 1. 现场脚本与外界的往来只有 `TaskLink.entry()`、`TaskLink.submit()`、`TaskLink.remember()`、`TaskLink.leave()`。可以读 `GameStore.content` 的内容表和 `EntryPreferences`。
 2. 现场脚本里不出现 `OldVisit`、`GameStore` 名字带 `map` 的方法、`village_hub`、`field_*`、`chapter_map` 界面的路径。
@@ -18,126 +29,166 @@
 6. 目录名等于清单的 `id`。`INITIAL_RECORD` 含 `done = false`，字段只用布尔、整数、文本。
 7. 已发布的记录字段和动作名不改名、不删除，旧存档靠它们读回。新增字段给出初值即可。
 8. 界面文案放在清单或自己的内容表里，由脚本读取。
-9. GDScript 用制表符缩进。新文件带上 Godot 生成的 `.uid` 和 `.import`。
+9. GDScript 用**制表符缩进**。新脚本和素材必须带上 Godot `--import` 生成的 `.uid` 和 `.import`。
 
-## 三维任务人物
+---
 
-需要可操控的驻村员时，实例化公共的 `res://characters/fieldworker/fieldworker.tscn`。该场景自带人物、脚底原点、碰撞和步态。任务可保留自己的镜头，也可以使用公共肩后镜头。地点条、交互点和操作提示见[走访组件](../../docs/field-interaction.md)，角色接口见[接入示例与坐标约定](../../docs/fieldworker.md)。
+## 三、强制复用的公共组件栈（禁止重复造轮子）
 
-## 清单
+所有新任务（04–13 及后续）必须统一组装以下公共组件，严禁在各自任务里重画对话框、右上角返回按钮、读数条、手记抽屉、长按盖印条或重写 WASD/AStar 漫游器：
+
+| 层级 | 必须使用的公共组件 | 路径 / 类名 | 严禁的私造做法 |
+| --- | --- | --- | --- |
+| **主题样式** | 青山古籍主题 | `res://components/field_visit/task_theme.tres`（含 `MeterStrip`/`SealDock`/`SealButton`/`PaperTab`） | 严禁每任务手写 150 行 `StyleBoxFlat` |
+| **水墨对话** | `FieldDialogueOverlay` | `res://components/field_dialogue/dialogue_overlay.tscn` | 严禁再造底部圆角面板或自定义选项按钮 |
+| **右上角按钮** | `FieldTopRightActions`（A1 书本手记 + 折页村图） | `res://components/field_visit/top_right_actions.tscn` | 严禁单独放 `%Back` 按钮或换位置/样式 |
+| **左上角读数** | `FieldMeterStrip`（紧贴地标条 `(34, 106)`） | `res://components/field_visit/meter_strip.tscn` | 严禁自造不同色值的读数条或改档位文案 |
+| **右上角手记** | `FieldJournalDrawer`（自动绑定 `FieldTopRightActions`） | `res://components/field_visit/journal_drawer.tscn` | 严禁自建不统一的悬浮清单框 |
+| **长按盖印** | `FieldHoldSealDock`（鼠/触/空格，失焦安全取消） | `res://components/field_visit/hold_seal_dock.tscn` | 严禁重造长按按钮或与对话选项区重叠 |
+| **地点与互动提示** | `FieldInteractionHUD` + `FieldInteractionPoint` | `res://components/field_visit/interaction_hud.tscn` | 详见[走访组件](../../docs/field-interaction.md) |
+| **可操控驻村员** | `Fieldworker` | `res://characters/fieldworker/fieldworker.tscn` | 详见[驻村员文档](../../docs/fieldworker.md) |
+| **3D 漫游/特写控制** | `FieldRoamController`（WASD+触屏+AStar+绕轨+窄窗拉远+世界标签） | `res://components/field_visit/roam_controller.gd` | 严禁在任务脚本里复制 400 行相机与寻路代码 |
+| **NPC 骨骼驱动** | `FieldNpcRig`（NLA 平滑淡入 + `reduced_motion` 静止帧） | `res://components/field_visit/npc_rig.gd` | 严禁直接对骨骼硬编码摆动或忽略 `reduced_motion` |
+| **音效标准** | `FieldAudio`（环境音 `-16 dB` / 音效 `-5 dB` / 无头静默） | `res://components/field_visit/field_audio.gd` | 严禁重复拷贝 `winter_bamboo.wav` / `turn_sheet.wav` / `registry_stamp.wav` |
+| **材质与进度环** | `FieldPropKit`（青山共享 PBR + 哑光宣纸 + 3D 环） | `res://components/field_visit/field_prop_kit.gd` | 严禁把 `sky.webp`/`plaster.webp`/`roof.webp`/`timber.webp`/`stoneBlock.webp` 复制进任务目录 |
+| **光影环境预设** | 3 套 `gl_compatibility` 安全环境（`tonemap_mode = 0`） | `res://components/field_env/env_{daylight_spring,rainy_night,summer_dusk}.tscn` | 严禁开启 ACES/Filmic 导致 WebGL2 泛白过曝 |
+
+> **按键冲突铁律**：当 `FieldHoldSealDock` 处于可见且允许长按状态时，调用 `dialogue.show_beat(..., {"capture_confirm_keys": false})`，防止 `Space`/`Enter` 长按盖印时误触发对话确认。
+
+---
+
+## 四、清单 `task.json` 与村图 `map_pin`
 
 ```json
 {
-  "id": "creek_survey",
-  "scene": "creek_survey.tscn",
-  "sites": ["lake"],
+  "id": "shanshui_ledger",
+  "order": 4,
+  "scene": "shanshui_ledger.tscn",
+  "sites": ["hall"],
   "rules": "rules.gd",
-  "requires": {"file": ["chen_accounts"]},
+  "requires": {
+    "approve": ["chen_accounts", "reservoir_sample", "fund_charter"]
+  },
+  "map_pin": {
+    "point": [1540, 1490],
+    "reveal_after": ["chen_accounts", "reservoir_sample", "fund_charter"],
+    "avatar": "assets/zhuren_avatar.webp",
+    "title": "善水第一笔公账",
+    "subtitle": "筹码 · 文化礼堂 · 信托启动",
+    "who": "村委主任",
+    "place": "村委旁旧文化礼堂",
+    "summary": "三项前置凭据齐备，走进旧礼堂核对首笔 33 万慈善信托公账。",
+    "objectives": [
+      {"key": "checked", "text": "核验核算账页、水样报告与王家首印"},
+      {"key": "done", "text": "长按加盖公账启封印，到账善水启动筹码"}
+    ],
+    "enter_label": "前往礼堂",
+    "resume_label": "继续查账",
+    "revisit_label": "回看公账"
+  },
   "fixtures": {
-    "sampled": {"tasks": {"creek_survey": {"sampled": true}}}
+    "ready": {
+      "warmth": 35,
+      "tasks": {
+        "chen_accounts": {"compensation": true, "work_note": true, "done": true},
+        "reservoir_sample": {"sampled": true, "spot": "LW-N1", "done": true},
+        "fund_charter": {"pledged": true, "done": true}
+      }
+    }
   }
 }
 ```
 
-- `scene`、`rules`、`preload` 的路径以 `res://` 开头，或相对本目录。
-- `sites` 取值：`market`、`school`、`hall`、`library`、`visitor`、`nature`、`lake`。
-- `order` 缺省 100，数值小的是点击该地点的默认入口。走访任务 `old_walk` 为 0，不要抢它的位置。
-- `preload` 列出场景运行时才按表加载的资源，需要同时有 `scene`。
-- `requires` 的键是本任务的动作名，值是必须先办妥的任务 ID。
-- `fixtures` 是本章状态的片段，键只能是已有的存档字段。预设名 `fresh` 保留给新开局。
-- `sites` 由任务自己声明，表示它属于哪个地点。村图上点击地点目前只进入 `order` 最小的任务，同一地点其余任务的入口样式由地图负责人决定，这之前用演练命令进入。任务所在的地方不在七个地点里时不写 `sites`，不要借用别的地点。
-- 三个旧任务的清单里还有 `pin`、`place`、`name`、`brief`、`result`、`track`、`art`、`advice`。它们只被二维图集的走访手记读取，保留原样即可。新任务不需要这些字段，前置条件也不要写进 `advice`。
-- 本任务的图片、模型、声音放在自己的任务目录里。`game/assets/chapter_map/` 是二维图集的公用素材目录，任务清单文档里提到而仓库里还没有的图，做好后同样放进自己的任务目录。
+- `point` 和 `reveal_after` **必须直接取自** [村图坐标分配表](../../docs/cue-and-map-registry.md)，严禁拍脑袋填坐标（`task_link_test.gd` 会自动校验图钉与地标/其他图钉是否重叠）。
+- **第二、三、终幕任务必须填写 `reveal_after`**（必要时叠加 `"reveal_on_spring": true`），避免开局村图出现后期人物图钉。
+- `map_pin.avatar` 须为 320×320 圆形宣纸墨框 `.webp`（由 `tools/qingshan/common/portrait_badge.py` 生成，尺寸上限 512×512）。
+- 仅三个旧任务保留二维图集兼容字段（`pin`/`place`/`name`/`brief`/`result`/`track`/`art`/`advice`），新任务不需要这些旧字段；若需在手记留档信物，请按 [cue-and-map-registry.md](../../docs/cue-and-map-registry.md) 第四节填写 `keepsake`。
 
-## 规则
+---
+
+## 五、规则 `rules.gd` 与数值红线
 
 ```gdscript
 extends RefCounted
 
 const Settlement = preload("res://src/sim/map_settlement.gd")
-const INITIAL_RECORD := {"sampled": false, "spot": "", "done": false}
+const INITIAL_RECORD := {"checked": false, "done": false}
 
 
 static func available(state: Dictionary) -> Array:
-	var task: Dictionary = state["tasks"]["creek_survey"]
+	var task: Dictionary = state["tasks"]["shanshui_ledger"]
 	if task["done"]:
 		return []
-	return ["file"] if task["sampled"] else ["sample"]
+	return ["approve"] if task["checked"] else ["check"]
 
 
 static func apply(tx: Settlement, op: String) -> void:
-	if op == "sample":
-		tx.mark("sampled")
-		tx.note("spot", String(tx.args.get("spot", "")))
+	if op == "check":
+		tx.mark("checked")
 		return
 	tx.mark("done")
-	tx.add_progress("clarity", 5)
-	tx.cue("sample_filed")
+	tx.add_progress("tokens", 33)
+	if int(tx.state.get("warmth", -1)) >= 0:
+		tx.add_progress("warmth", 4)
+	tx.cue("shanshui_funded", {"tokens": 33})
 ```
 
-| `tx` | 用途 |
+| `tx` | 用途与红线 |
 | --- | --- |
 | `tx.args` | `submit` 传来的参数字典。 |
 | `tx.mark(key)` | 本任务的布尔字段置真。 |
 | `tx.note(key, value)` | 写本任务的整数或文本字段，类型须与初值一致。 |
-| `tx.add_progress(key, delta)`、`tx.set_progress(key, value)` | `clarity`、`warmth` 限 0–100，`tokens`、`nextRebate` 不为负，`vetoes` 限 0–2。越界则整笔作废。 |
-| `tx.open_spring()`、`tx.set_node_level(level)` | 开春、春季节点升级。`spring` 只能用 `open_spring()` 打开，写 `set_progress("spring", …)` 会让整笔作废。 |
-| `tx.cue(name, data := {})` | 报告一次性事件，不改存档。名字用过去式短语。 |
-| `tx.state` | 结算中的状态，只用来读。直接写它会让整笔作废。 |
+| `tx.add_progress(key, delta)` / `tx.set_progress(key, value)` | `clarity`、`warmth` 限 `0–100`；`tokens`、`nextRebate` 不为负；`vetoes` 限 `0–2`。越界则整笔作废。**⚠️ `warmth == -1` 陷阱**：尚未建立烟火时（`warmth == -1`）调用 `add_progress("warmth", +N)` 会整笔作废！所有增量改烟火的任务须先在 `requires` 中前置 `chen_accounts` 或判 `int(tx.state.get("warmth", -1)) >= 0`。 |
+| `tx.open_spring()` / `tx.set_node_level(level)` | 开春、春季节点升级。`spring` 只能用 `open_spring()` 打开。 |
+| `tx.cue(name, data := {})` | 上报一次性地图演出，不改存档。**必须使用** [标准 `cue` 词汇表](../../docs/cue-and-map-registry.md) 的英文过去式蛇形短语。 |
+| `tx.state` | 结算中的只读状态；直接写入会让整笔作废。 |
 
-`apply()` 里调用的先后就是地图演出的先后。一个动作的全部变化要么一起存档，要么都不生效。
+---
 
-## 现场
+## 六、3D 美术、Blender 公共管线与 Web 体积/字体预算
 
-```gdscript
-extends Node3D
+1. **人形 NPC 严禁手拼几何体**：一律通过 `tools/qingshan/common/npc_builder.py` 从 `assets/makehuman_source/` 的 48 骨骼 MakeHuman `hm08` 底模派生（支持 `male_work` / `male_elder` / `female_young`、改衣裤发色、自动烘焙站姿/坐姿 NLA 骨骼动画，并同步渲染 `320×320` 圆形水墨头像 `.webp`）。
+2. **山地与毛竹林**：使用 `tools/qingshan/common/botany.py` 的 `add_heightfield()`（内置 `g2b` 绕序保护，确保 Godot 中法线恒朝 `+Y`）与 `FoliageBatch` 写实毛竹林。
+3. **体积与 WebGL2 预算**（导出目标为 `gl_compatibility` 浏览器包）：
+   - 单个 NPC `.glb` ≤ **4 MB**；单个任务场景 `.glb` ≤ **12 MB**。
+   - 任务内贴图统一使用 `.webp`，边长 ≤ **1024 px**；头像徽章 `320×320 .webp`。
+   - 共享纹理（`plaster`/`roof`/`brick`/`stoneBlock`/`timber`/`footpath`/`sky` 等）一律通过 `FieldPropKit.qingshan_pbr()` 引用 `res://assets/textures/qingshan/`，**严禁复制进任务目录**（契约测试会直接报错）。
+   - 不使用 `OmniLight3D` 阴影（仅主方向光开软阴影）和后处理 Glow/SSAO/SSR。
+4. **Web 字体子集检查**：`game/assets/fonts/village_print.otf` 为浏览器端 CJK 兜底字体。写完任务文案后**务必运行**：
+   ```sh
+   python3 tools/qingshan/common/check_web_font.py
+   ```
+   确认新增对白、选项、手记、按钮中没有缺字（如出现缺字，先协调重打子集或调整生僻用字）。
 
-const TASK := "creek_survey"
-var entry: Dictionary
+---
 
+## 七、提交前必跑的 10 项验证门禁
 
-func _ready() -> void:
-	entry = TaskLink.entry(TASK)
-	%Take.disabled = "sample" not in entry.available
-	%Take.pressed.connect(_take)
-	%Back.pressed.connect(TaskLink.leave)
-
-
-func _take() -> void:
-	if TaskLink.submit("sample", {"spot": "east_steps"}):
-		%Take.disabled = true
-```
-
-| `entry` 的键 | 内容 |
-| --- | --- |
-| `task`、`site` | 任务 ID；地图选中的地点，可能为空。 |
-| `resume` | 上次传给 `remember` 的姿态。玩家明确选了地点时为空。 |
-| `back` | 地图给返回按钮的文案，可能为空。 |
-| `progress` | `clarity`、`warmth`（−1 表示尚未记录）、`tokens`、`vetoes`、`nextRebate`、`spring`、`nodes`、`revision`。 |
-| `record` | 本任务记录的当前值。 |
-| `done` | `{任务 ID: 是否办妥}`。 |
-| `available` | 现在可提交的动作名。 |
-
-- `submit()` 存档成功才返回 true。返回 false 时不要播放成功演出。
-- 中途离开和办妥离开都调 `TaskLink.leave()`。
-- 再次进场必须能按 `entry.record` 恢复画面，包括已办妥的回访。
-- 根节点类型不限。场景要能直接 F6 运行，所以始终给 `entry()` 传自己的任务 ID。
-
-## 验证
-
-本机没有 `godot` 命令时，使用 `$HOME/Library/Caches/Upstream/godot-4.7.2/Godot.app/Contents/MacOS/Godot` 或 `/Applications/Godot.app/Contents/MacOS/Godot`。从仓库根目录运行。
+本机无 `godot` 命令时，使用 `$HOME/Library/Caches/Upstream/godot-4.7.2/Godot.app/Contents/MacOS/Godot`。从仓库根目录运行：
 
 ```sh
 godot --headless --path game --editor --import
 godot --headless --path game --script res://tests/task_link_test.gd
-godot --path game --script res://tests/task_preview.gd -- <id> [预设名] [地点]
+godot --headless --path game --script res://tests/task_kit_test.gd
+godot --headless --path game --script res://tests/<id>_test.gd
+godot --headless --path game --script res://tests/village_hub_test.gd
+python3 tools/qingshan/common/check_web_font.py
 ```
 
-- 新增或改名文件后先执行导入，再跑测试。
-- `task_link_test.gd` 必须输出 `PASS`。它检查清单、规则、预设和越界引用，报错行会写明文件和原因。
-- 演练命令会打开窗口。需要无窗口验证时，为任务写 `game/tests/<id>_test.gd`：继承 `SceneTree`，把 `GameStore.map_save_path`、`GameStore.save_path`、`GameStore.meta_path` 和 `OldVisit.save_path` 指到 `DirAccess.create_temp()` 的目录，然后调 `TaskLink.begin()`、切到现场场景、触发操作并断言 `TaskLink.snapshot()`。写法参照 `game/tests/task_link_test.gd`。
-- 有画面改动时，把截图放到 `game/screenshots/`。
+每个新任务必须自带 `game/tests/<id>_test.gd`（模板见 [task-starter-kit.md](../../docs/task-starter-kit.md)），覆盖以下 10 项检查：
+1. `fresh` 进场零报错，默认机位与 `FieldMeterStrip` / `FieldTopRightActions` 正常显示；
+2. 完整流程推进并逐一 `submit()`，验证 `TaskLink.snapshot()` 数值与 `done == true` 落盘；
+3. 前置未满足时（如有 `requires`）关键动作被阻拦，且界面文案清晰提示缺哪件事；
+4. 所有 `fixtures` 预设（含 `partial`、`done` 回访态）重新进场画面恢复准确；
+5. 点击右上角手记图标可展开/收起 `FieldJournalDrawer`；
+6. 若有长按动作，验证中途松手取消、窗口失焦取消、完整长按成功；
+7. 窗口切至 `960×600` 窄屏与 `1280×800` 标准屏均无 HUD 遮挡或出界；
+8. `EntryPreferences.reduced_motion = true` 下对白秒显、NPC 静止帧稳定、无卡死动画；
+9. 点击右上角村图图标通过 `TaskLink.leave()` 干净返回村图且不留残留存档；
+10. 有 3D 或 UI 画面改动时，在 `game/screenshots/` 留存真实渲染截图并目视验收。
 
-## 改地图一侧时
+---
 
-村图脚本是 `game/src/ui/village_hub.gd` 和 `field_*.gd`。它们只通过 `TaskLink` 的 `tasks_at`、`resources`、`begin`、`end`、`take_return`、`snapshot`、`display_snapshot`、`next_feedback`、`acknowledge` 和两个信号与任务往来，不写任何任务场景的路径和任务 ID，也不出现 `res://tasks/`。变化到画面的对应关系只写在 `village_hub.gd` 的 `_react(event)` 里。持久外观从 `display_snapshot()` 推出，一次性演出才消费事件队列。改动后加跑 `field_arrival_test.gd` 和 `village_hub_test.gd`。
+## 八、改地图一侧时
+
+村图脚本是 `game/src/ui/village_hub.gd` 和 `field_*.gd`。它们只通过 `TaskLink` 的 `tasks_at`、`map_pins`、`resources`、`begin`、`end`、`take_return`、`snapshot`、`display_snapshot`、`next_feedback`、`acknowledge` 和两个信号与任务往来，不写任何任务场景的路径和任务 ID，也不出现 `res://tasks/`。变化到画面的对应关系只写在 `village_hub.gd` 的 `_react(event)` 里。改动后加跑 `field_arrival_test.gd` 和 `village_hub_test.gd`。

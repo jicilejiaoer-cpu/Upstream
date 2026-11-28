@@ -67,6 +67,18 @@ func map_pins(source_state: Dictionary = {}) -> Array[Dictionary]:
 		var point: Variant = pin.get("point", [])
 		if not (point is Array) or point.size() < 2:
 			continue
+		var reveal_after: Variant = pin.get("reveal_after", [])
+		if reveal_after is Array and not reveal_after.is_empty():
+			var revealed := true
+			for dep_raw: Variant in reveal_after:
+				var dep := String(dep_raw)
+				if not bool(snap.get("tasks", {}).get(dep, {}).get("done", false)):
+					revealed = false
+					break
+			if not revealed:
+				continue
+		if bool(pin.get("reveal_on_spring", false)) and not bool(snap.get("spring", false)):
+			continue
 		var record: Dictionary = snap.get("tasks", {}).get(id, {}).duplicate(true)
 		var done := bool(record.get("done", false))
 		var avail: Array = Rules.available(snap, id) if Rules.RULES.has(id) else []

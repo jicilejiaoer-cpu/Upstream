@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/field_visit/journal_drawer.gd" id="1_script"]
+[ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="2_theme"]
+
+[node name="JournalDrawer" type="MarginContainer"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -436.0
+offset_top = 104.0
+offset_bottom = 380.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/margin_right = 34
+script = ExtResource("1_script")
+
+[node name="DrawerCard" type="PanelContainer" parent="."]
+layout_mode = 2
+mouse_filter = 0
+
+[node name="DrawerCol" type="VBoxContainer" parent="DrawerCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderRow" type="HBoxContainer" parent="DrawerCard/DrawerCol"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DrawerTitle" type="Label" parent="DrawerCard/DrawerCol/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.54, 0.20, 0.14, 1)
+theme_override_font_sizes/font_size = 15
+text = "走访手记"
+
+[node name="DrawerSubtitle" type="Label" parent="DrawerCard/DrawerCol/HeaderRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.20, 0.36, 0.24, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="StepsList" type="VBoxContainer" parent="DrawerCard/DrawerCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="DrawerNote" type="Label" parent="DrawerCard/DrawerCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.34, 0.28, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="ShortcutGrid" type="GridContainer" parent="DrawerCard/DrawerCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6

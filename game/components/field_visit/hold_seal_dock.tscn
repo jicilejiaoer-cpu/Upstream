@@ -1,0 +1,61 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://components/field_visit/hold_seal_dock.gd" id="1_script"]
+[ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="HoldBg"]
+bg_color = Color(0.24, 0.27, 0.24, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.67, 0.46, 0.62)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="HoldFill"]
+bg_color = Color(0.74, 0.24, 0.17, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[node name="HoldSealDock" type="PanelContainer"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -356.0
+offset_top = -296.0
+offset_right = -36.0
+offset_bottom = -218.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 0
+theme = ExtResource("2_theme")
+theme_type_variation = &"SealDock"
+script = ExtResource("1_script")
+
+[node name="SealCol" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HoldButton" type="Button" parent="SealCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SealButton"
+text = "长按落印"
+
+[node name="HoldBar" type="ProgressBar" parent="SealCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("HoldBg")
+theme_override_styles/fill = SubResource("HoldFill")
+max_value = 1.0
+show_percentage = false

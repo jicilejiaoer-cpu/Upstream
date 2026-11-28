@@ -1,6 +1,6 @@
 # 地图与任务现场 · 通信开发手册
 
-**接口版本 v2，2026-11-24 定稿。** 地图和任务现场只通过自动加载 `TaskLink` 说话。地图不写任何任务场景的路径，任务现场不加载地图脚本，也不直接读写存档。各人改各自的目录，合并时不碰同一个文件。照着做一遍的步骤见[使用说明](task-link-usage.md)。[TaskLink 源码](../game/src/link/task_link.gd) · [契约测试](../game/tests/task_link_test.gd)
+**接口版本 v2，2026-11-28 更新。** 地图和任务现场只通过自动加载 `TaskLink` 说话。地图不写任何任务场景的路径，任务现场不加载地图脚本，也不直接读写存档。各人改各自的目录，合并时不碰同一个文件。照着做一遍的步骤见[使用说明](task-link-usage.md)，新任务开箱模板见[任务启动样板](task-starter-kit.md)，村图坐标与标准 `cue` 词表见[坐标与事件注册表](cue-and-map-registry.md)。[TaskLink 源码](../game/src/link/task_link.gd) · [契约测试](../game/tests/task_link_test.gd)
 
 ## 为什么这样分
 
@@ -80,7 +80,8 @@ game/tasks/creek_survey/
 | `preload` | 否 | 场景运行时才按表加载的资源。地图在转场时一并预载。 |
 | `rules` | 有结算时 | 规则脚本路径，通常是 `rules.gd`。 |
 | `requires` | 否 | `{"动作": ["别的任务 ID"]}`。列出的任务都办妥后，这个动作才可提交。 |
-| `map_pin` | 否 | 挂在村图上的任务发布头像标：`point`（村图地理坐标）、`avatar`（相对本目录的 2D 头像资源）、`title`、`subtitle`、`who`、`place`、`summary`、`objectives` 与进场按钮文案。村图按 `TaskLink.map_pins()` 通用绘制，不写死任何任务 ID。 |
+| `map_pin` | 否 | 挂在村图上的任务发布头像标：`point`（村图地理坐标，须遵循[坐标注册表](cue-and-map-registry.md)避免碰撞）、`avatar`（相对本目录的 320×320 `.webp` 头像）、`reveal_after`（前置任务 ID 数组，全部 `done` 后图钉才显示）、`reveal_on_spring`（布尔，为真时仅开春后显示）、`title`、`subtitle`、`who`、`place`、`summary`、`objectives` 与进场按钮文案。村图按 `TaskLink.map_pins()` 通用绘制，不写死任何任务 ID。 |
+| `keepsake` | 否 | 可选，声明任务完成后在手记留档的信物元数据（`id`/`title`/`subtitle`/`unlock_key`/`summary`），详见[注册表第四节](cue-and-map-registry.md)。 |
 | `fixtures` | 否 | 演练用的存档片段，键是预设名，值是本章状态里要改写的部分。 |
 
 挂在二维图集上的三个旧任务另有 `pin`、`place`、`name`、`brief`、`result`、`track`、`art`、`advice` 字段，供图集的走访手记显示。[带前置和预设的清单](../game/tasks/fund_charter/task.json) · [纯走访的清单](../game/tasks/old_walk/task.json)

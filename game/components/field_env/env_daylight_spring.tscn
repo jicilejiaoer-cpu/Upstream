@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://src/world/qingshan/sky.gdshader" id="1_sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/qingshan/sky.webp" id="2_sky_tex"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("1_sky_shader")
+shader_parameter/panorama = ExtResource("2_sky_tex")
+shader_parameter/mist = 0.22
+
+[sub_resource type="Sky" id="QingshanSky"]
+radiance_size = 2
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="EnvSpringDay"]
+background_mode = 2
+sky = SubResource("QingshanSky")
+ambient_light_source = 2
+ambient_light_color = Color(0.83, 0.87, 0.90, 1)
+ambient_light_sky_contribution = 0.28
+ambient_light_energy = 0.46
+reflected_light_source = 1
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.72, 0.78, 0.77, 1)
+fog_light_energy = 0.85
+fog_density = 0.0044
+fog_sky_affect = 0.14
+
+[node name="EnvDaylightSpring" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvSpringDay")
+
+[node name="Sunlight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-47, -36, 0)
+light_color = Color(1, 0.92, 0.80, 1)
+light_energy = 0.64
+shadow_enabled = true
+shadow_opacity = 0.80
+shadow_bias = 0.055
+directional_shadow_mode = 2
+directional_shadow_max_distance = 45.0
+directional_shadow_blend_splits = true
+
+[node name="SkyFill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-28, 145, 0)
+light_color = Color(0.78, 0.85, 0.88, 1)
+light_energy = 0.18
+shadow_enabled = false

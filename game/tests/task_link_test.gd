@@ -69,12 +69,26 @@ func _check_packages(link: Node) -> void:
 				var pt: Variant = pin.get("point", [])
 				_check(pt is Array and pt.size() >= 2 and float(pt[0]) >= 0.0 and float(pt[0]) <= float(atlas.extent[0]) and float(pt[1]) >= 0.0 and float(pt[1]) <= float(atlas.extent[1]), "%s: map_pin.point must lie inside the village atlas extent" % id)
 				var avatar_rel := String(pin.get("avatar", ""))
-				_check(not avatar_rel.is_empty() and ResourceLoader.exists(Registry.resolve(id, avatar_rel)), "%s: map_pin.avatar missing (%s)" % [id, avatar_rel])
+				var avatar_path := Registry.resolve(id, avatar_rel)
+				_check(not avatar_rel.is_empty() and ResourceLoader.exists(avatar_path), "%s: map_pin.avatar missing (%s)" % [id, avatar_rel])
+				if ResourceLoader.exists(avatar_path):
+					var tex := load(avatar_path) as Texture2D
+					_check(tex != null and tex.get_width() <= 512 and tex.get_height() <= 512, "%s: map_pin.avatar must be a Texture2D <= 512x512 (%s)" % [id, avatar_rel])
 				_check(not String(pin.get("title", "")).is_empty(), "%s: map_pin.title must not be empty" % id)
+				if pin.has("reveal_after"):
+					var rev: Variant = pin.get("reveal_after")
+					_check(rev is Array, "%s: map_pin.reveal_after must be an array of task IDs" % id)
+					if rev is Array:
+						for dep_raw: Variant in rev:
+							var dep := String(dep_raw)
+							_check(dep != id and Rules.RULES.has(dep), "%s: map_pin.reveal_after references invalid task %s" % [id, dep])
+				if pin.has("reveal_on_spring"):
+					_check(pin.get("reveal_on_spring") is bool, "%s: map_pin.reveal_on_spring must be a bool" % id)
 				for obj: Variant in pin.get("objectives", []):
 					_check(obj is Dictionary and not String(obj.get("text", "")).is_empty(), "%s: each map_pin objective needs text" % id)
 					if obj is Dictionary and obj.has("requires"):
 						_check(Rules.RULES.has(String(obj.requires)), "%s: map_pin objective requires unknown task %s" % [id, obj.requires])
+		_check_no_duplicate_shared_textures(id)
 		for op: String in task.get("requires", {}):
 			_check(not task.has("rules") or ("\"%s\"" % op) in FileAccess.get_file_as_string(Registry.resolve(id, task.rules)), "%s: requires holds back \"%s\", an action its rules never offer" % [id, op])
 			for other in task.requires[op]:
@@ -101,6 +115,65 @@ func _check_packages(link: Node) -> void:
 					var type_ok := typeof(actual) == expected_type or (expected_type == TYPE_INT and actual is float and is_equal_approx(actual, floor(actual)))
 					_check(known.has(key) and type_ok, "%s fixture %s: %s.%s is not a saved field" % [id, name, other, key])
 			_check(Rules.restore(fixture)["tasks"].has(id), "%s fixture %s must restore" % [id, name])
+	_check_map_pin_layout(link, atlas)
+
+
+func _check_no_duplicate_shared_textures(task_id: String) -> void:
+	const FORBIDDEN_DUPES := [
+		"sky.webp", "plaster.webp", "roof.webp", "timber.webp", "stoneBlock.webp",
+		"normal-plaster.webp", "normal-roof.webp", "normal-timber.webp", "normal-stoneBlock.webp",
+	]
+	var files: Array[String] = []
+	_collect_files("res://tasks/" + task_id, files)
+	for path: String in files:
+		var base := path.get_file()
+		_check(base not in FORBIDDEN_DUPES, "%s: duplicates core shared texture %s; reuse FieldPropKit.qingshan_pbr() or res://assets/textures/qingshan/%s" % [task_id, base, base])
+
+
+func _collect_files(folder: String, into: Array[String]) -> void:
+	for file in DirAccess.get_files_at(folder):
+		into.append(folder.path_join(file))
+	for child in DirAccess.get_directories_at(folder):
+		_collect_files(folder.path_join(child), into)
+
+
+func _check_map_pin_layout(link: Node, atlas: Dictionary) -> void:
+	var plate: Array = atlas.plate
+	var extent: Array = atlas.extent
+	var to_sheet := func(pt: Array) -> Vector2:
+		return Vector2(
+			float(plate[0]) + (float(pt[0]) / float(extent[0])) * float(plate[2]),
+			float(plate[1]) + (float(pt[1]) / float(extent[1])) * float(plate[3])
+		)
+	var site_boxes: Array[Dictionary] = []
+	for sk: String in atlas.sites:
+		var s: Dictionary = atlas.sites[sk]
+		var sc: Vector2 = to_sheet.call(s.point)
+		var sw := float(s.width)
+		var ox := float(s.offset[0])
+		var oy := float(s.offset[1])
+		site_boxes.append({"name": sk + " landmark", "rect": Rect2(sc.x - sw * 0.42, sc.y - 18.0, sw * 0.84, 36.0)})
+		site_boxes.append({"name": sk + " label", "rect": Rect2(sc.x + ox - 38.0, sc.y + oy - 12.0, 76.0, 24.0)})
+
+	# Check pin collisions in both fresh state and late-game all-done+spring state.
+	var all_done_tasks := {}
+	for id: String in Rules.RULES:
+		all_done_tasks[id] = {"done": true}
+	var states := [
+		{"label": "fresh", "state": Rules.initial_state()},
+		{"label": "all_done", "state": {"spring": true, "warmth": 60, "tasks": all_done_tasks}},
+	]
+	for scenario: Dictionary in states:
+		var visible_pins: Array[Dictionary] = link.map_pins(scenario.state)
+		var rects: Array[Dictionary] = []
+		for pin: Dictionary in visible_pins:
+			var sc: Vector2 = to_sheet.call(pin.point)
+			var r := Rect2(sc.x - 44.0, sc.y - 92.0, 88.0, 96.0)
+			for sb: Dictionary in site_boxes:
+				_check(not r.intersects(sb.rect), "map_pin %s (%s) overlaps village %s; pick coordinates from docs/cue-and-map-registry.md" % [pin.id, scenario.label, sb.name])
+			for prev: Dictionary in rects:
+				_check(not r.grow(-4.0).intersects(prev.rect.grow(-4.0)), "map_pin %s overlaps map_pin %s in %s state; pick non-overlapping coordinates from docs/cue-and-map-registry.md" % [pin.id, prev.id, scenario.label])
+			rects.append({"id": pin.id, "rect": r})
 
 
 ## A task scene may talk to TaskLink only. A map may not name a task scene.
@@ -201,6 +274,22 @@ func _check_visit(link: Node, journal: Node) -> void:
 	var pins: Array[Dictionary] = link.map_pins()
 	var charter_pin: Dictionary = link.map_pin("fund_charter")
 	_check(not pins.is_empty() and charter_pin.get("id") == "fund_charter" and charter_pin.get("badge") == "!", "Manifest map_pins expose pending task pins with exclamation badges")
+	# Verify reveal_after and reveal_on_spring pin gating dynamically.
+	Registry._tasks["_probe_reveal"] = {
+		"id": "_probe_reveal",
+		"scene": "res://tasks/fund_charter/fund_charter.tscn",
+		"map_pin": {
+			"point": [500, 500],
+			"avatar": "res://tasks/fund_charter/assets/portraits/wang_kangyun_avatar.webp",
+			"title": "探针",
+			"reveal_after": ["chen_accounts"],
+			"reveal_on_spring": true,
+		},
+	}
+	_check(link.map_pin("_probe_reveal", Rules.initial_state()).is_empty(), "A gated map_pin stays hidden before reveal_after and spring")
+	_check(link.map_pin("_probe_reveal", {"spring": false, "tasks": {"chen_accounts": {"done": true}}}).is_empty(), "reveal_on_spring keeps a pin hidden until spring opens")
+	_check(link.map_pin("_probe_reveal", {"spring": true, "tasks": {"chen_accounts": {"done": true}}}).get("id") == "_probe_reveal", "A gated map_pin appears once reveal_after tasks are done and spring is open")
+	Registry._tasks.erase("_probe_reveal")
 	_check(not first.has("state") and not first.progress.has("tasks") and first.done.size() == Rules.RULES.size() and first.done.get("chen_accounts") == false, "Other tasks are visible only as done or not")
 	_check(link.submit("pledge") and link.entry().available.is_empty() and link.entry().record.pledged, "The seal is held back by the manifest")
 	link.begin("chen_accounts", {"home": ""})

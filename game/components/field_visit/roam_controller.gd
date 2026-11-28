@@ -1,0 +1,466 @@
+class_name FieldRoamController
+extends Node
+## Reusable 3rd-person roam <-> close-up focus controller for all walkable 3D tasks.
+## Unifies WASD + touch-stick movement, click-to-walk AStarGrid2D pathfinding,
+## right/drag orbit + wheel zoom, narrow-window camera framing, ground walk beacon,
+## smooth close-up focus transitions, and screen-projected WorldPins hotspot buttons.
+
+signal hotspot_arrived(hotspot_id: String)
+signal focus_changed(focus_id: String)
+signal player_moved(feet: Vector3)
+
+@export var default_interact_reach := 2.85
+@export var roam_fov := 50.0
+@export var min_distance := 3.6
+@export var max_distance := 12.0
+@export var min_pitch := 0.16
+@export var max_pitch := 0.92
+@export var pin_show_distance := 5.5
+@export var pin_label_distance := 2.6
+
+var player: Fieldworker
+var camera: Camera3D
+var world_pins: Control
+var targets_parent: Node3D
+var visit_hud: FieldInteractionHUD
+
+var cam_yaw := 0.0
+var cam_pitch := 0.22
+var cam_distance := 5.2
+var roaming := true
+var active_focus := ""
+var input_enabled := true
+
+var _height_fn: Callable
+var _walkable_fn: Callable
+var _astar_region := Rect2i(-24, -24, 48, 48)
+var _astar_step := 0.5
+var _hotspots: Dictionary = {}
+var _pin_buttons: Dictionary = {}
+var _pending_hotspot := ""
+var _walk_ring: MeshInstance3D
+
+var _focus_eye := Vector3(0.0, 2.0, 2.0)
+var _focus_look := Vector3.ZERO
+var _focus_fov := 44.0
+
+var _pointer_pressed := false
+var _orbit_dragging := false
+var _pointer_down_pos := Vector2.ZERO
+var _touch_stick_id := -1
+var _touch_stick_origin := Vector2.ZERO
+var _touch_stick_axis := Vector2.ZERO
+var _touch_orbit_id := -1
+
+
+func setup(
+	player_node: Fieldworker,
+	camera_node: Camera3D,
+	pins_container: Control,
+	targets_node: Node3D,
+	height_fn: Callable,
+	walkable_fn: Callable,
+	astar_region := Rect2i(-24, -24, 48, 48),
+	astar_step := 0.5,
+	hud: FieldInteractionHUD = null
+) -> void:
+	player = player_node
+	camera = camera_node
+	world_pins = pins_container
+	targets_parent = targets_node
+	_height_fn = height_fn
+	_walkable_fn = walkable_fn
+	_astar_region = astar_region
+	_astar_step = astar_step
+	visit_hud = hud
+
+	player.reduced_motion = _reduced_motion()
+	player.use_heightfield(
+		func(p: Vector2) -> float: return float(_height_fn.call(p.x, p.y)),
+		func(_from: Vector2, to: Vector2) -> bool: return bool(_walkable_fn.call(to.x, to.y))
+	)
+	if not player.moved.is_connected(_on_player_moved):
+		player.moved.connect(_on_player_moved)
+	if not player.route_finished.is_connected(_on_route_finished):
+		player.route_finished.connect(_on_route_finished)
+
+	if _walk_ring == null:
+		var rmat := StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.albedo_color = Color(0.96, 0.88, 0.66, 0.78)
+		rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_walk_ring = FieldPropKit.ring_mesh(0.24, 0.31, rmat)
+		_walk_ring.name = "WalkDestinationRing"
+		_walk_ring.visible = false
+		if targets_parent:
+			targets_parent.add_child(_walk_ring)
+
+
+func register_hotspot(id: String, anchor: Vector3, stand_xz: Vector2, label_text: String, options := {}) -> FieldInteractionPoint:
+	var pt := FieldInteractionPoint.new()
+	pt.name = "Target_" + id
+	pt.action_id = StringName(id)
+	pt.position = anchor
+	var stand_y := float(_height_fn.call(stand_xz.x, stand_xz.y)) if _height_fn.is_valid() else 0.0
+	pt.approach_offset = Vector3(stand_xz.x, stand_y, stand_xz.y) - anchor
+	pt.reach = float(options.get("reach", default_interact_reach))
+	pt.enabled = bool(options.get("enabled", true))
+	if targets_parent:
+		targets_parent.add_child(pt)
+
+	var info := {
+		"anchor": anchor,
+		"stand": stand_xz,
+		"label": label_text,
+		"primary": bool(options.get("primary", false)),
+		"enabled": bool(options.get("enabled", true)),
+		"point": pt,
+	}
+	if options.has("focus_eye"):
+		info["focus_eye"] = options["focus_eye"]
+		info["focus_look"] = options.get("focus_look", anchor)
+		info["focus_fov"] = float(options.get("focus_fov", 44.0))
+	_hotspots[id] = info
+
+	if world_pins:
+		var btn := Button.new()
+		btn.name = "Pin_" + id
+		btn.theme_type_variation = &"PaperTab"
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.text = label_text
+		btn.pressed.connect(approach_hotspot.bind(id, false))
+		world_pins.add_child(btn)
+		_pin_buttons[id] = btn
+	return pt
+
+
+func set_hotspot_enabled(id: String, enabled: bool) -> void:
+	if not _hotspots.has(id):
+		return
+	_hotspots[id]["enabled"] = enabled
+	(_hotspots[id]["point"] as FieldInteractionPoint).enabled = enabled
+
+
+func set_hotspot_label(id: String, label_text: String) -> void:
+	if _hotspots.has(id):
+		_hotspots[id]["label"] = label_text
+
+
+func set_input_enabled(enabled: bool) -> void:
+	input_enabled = enabled
+	if not enabled:
+		_clear_gestures()
+		if player:
+			player.stop()
+
+
+func teleport(xz: Vector2, yaw: float) -> void:
+	_pending_hotspot = ""
+	if _walk_ring:
+		_walk_ring.hide()
+	cam_yaw = yaw
+	var y := float(_height_fn.call(xz.x, xz.y)) if _height_fn.is_valid() else 0.0
+	if player:
+		player.place(Vector3(xz.x, y, xz.y), yaw)
+
+
+func approach_hotspot(id: String, shortcut := false) -> void:
+	if not _hotspots.has(id) or not bool(_hotspots[id].get("enabled", true)):
+		return
+	var info: Dictionary = _hotspots[id]
+	var stand: Vector2 = info["stand"]
+	var anchor: Vector3 = info["anchor"]
+	var cur := Vector2(player.global_position.x, player.global_position.z)
+	if shortcut and (_reduced_motion() or not roaming):
+		teleport(stand, atan2(stand.x - anchor.x, stand.y - anchor.z))
+		_arrive_at_hotspot(id)
+		return
+	if cur.distance_to(stand) <= 0.28:
+		_arrive_at_hotspot(id)
+		return
+	if not roaming:
+		exit_focus()
+	plan_walk(stand, id)
+
+
+func open_focus_direct(id: String) -> void:
+	## Deterministic helper for tests and shortcuts: teleports to stand and snaps camera.
+	if not _hotspots.has(id):
+		return
+	var info: Dictionary = _hotspots[id]
+	var stand: Vector2 = info["stand"]
+	var anchor: Vector3 = info["anchor"]
+	teleport(stand, atan2(stand.x - anchor.x, stand.y - anchor.z))
+	_arrive_at_hotspot(id)
+	update_camera(1.0)
+
+
+func enter_focus(focus_id: String, eye: Vector3, look_at_pt: Vector3, fov := 44.0) -> void:
+	_clear_gestures()
+	_pending_hotspot = ""
+	if player:
+		player.stop()
+	if _walk_ring:
+		_walk_ring.hide()
+	roaming = false
+	active_focus = focus_id
+	_focus_eye = eye
+	_focus_look = look_at_pt
+	_focus_fov = fov
+	if player:
+		player.visible = false
+	if world_pins:
+		world_pins.visible = false
+	if visit_hud:
+		visit_hud.set_active(false)
+	focus_changed.emit(focus_id)
+
+
+func exit_focus() -> void:
+	roaming = true
+	active_focus = ""
+	if player:
+		player.visible = true
+	if visit_hud:
+		visit_hud.set_active(true)
+	focus_changed.emit("")
+
+
+func plan_walk(target: Vector2, hotspot := "") -> bool:
+	if player == null or not _walkable_fn.is_valid():
+		return false
+	var grid := AStarGrid2D.new()
+	grid.region = _astar_region
+	grid.cell_size = Vector2(_astar_step, _astar_step)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for j in range(grid.region.position.y, grid.region.end.y):
+		for i in range(grid.region.position.x, grid.region.end.x):
+			if not bool(_walkable_fn.call(float(i) * _astar_step, float(j) * _astar_step)):
+				grid.set_point_solid(Vector2i(i, j))
+	var inv := 1.0 / _astar_step
+	var from := Vector2i((Vector2(player.global_position.x, player.global_position.z) * inv).round())
+	var to := Vector2i((target * inv).round())
+	if not grid.is_in_boundsv(from) or not grid.is_in_boundsv(to):
+		return false
+	grid.set_point_solid(from, false)
+	grid.set_point_solid(to, false)
+	var waypoints := grid.get_point_path(from, to)
+	if waypoints.is_empty():
+		return false
+	waypoints.remove_at(0)
+	waypoints.append(target)
+	player.follow_path(waypoints)
+	_pending_hotspot = hotspot
+	if _walk_ring:
+		var ty := float(_height_fn.call(target.x, target.y)) if _height_fn.is_valid() else 0.0
+		_walk_ring.position = Vector3(target.x, ty + 0.03, target.y)
+		_walk_ring.show()
+	return true
+
+
+func update_camera(blend: float) -> void:
+	if camera == null or player == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var narrow_pull := 1.0 if aspect >= 1.45 else clampf(1.45 / maxf(aspect, 0.55), 1.0, 1.85)
+	var desired_eye: Vector3
+	var desired_look: Vector3
+	var desired_fov: float
+	if roaming:
+		desired_look = player.global_position + Vector3(0.0, 1.44, -0.55).rotated(Vector3.UP, cam_yaw)
+		var dist := cam_distance * narrow_pull
+		var horiz := cos(cam_pitch) * dist
+		var offset := Vector3(sin(cam_yaw) * horiz, sin(cam_pitch) * dist, cos(cam_yaw) * horiz)
+		desired_eye = desired_look + offset
+		desired_fov = roam_fov
+	else:
+		desired_look = _focus_look
+		desired_eye = _focus_look + (_focus_eye - _focus_look) * narrow_pull
+		desired_fov = _focus_fov
+
+	var target_xform := Transform3D(Basis.IDENTITY, desired_eye).looking_at(desired_look, Vector3.UP)
+	if blend >= 0.99 or _reduced_motion():
+		camera.global_transform = target_xform
+		camera.fov = desired_fov
+	else:
+		camera.global_transform = camera.global_transform.interpolate_with(target_xform, blend)
+		camera.fov = lerpf(camera.fov, desired_fov, blend)
+
+
+func update_world_pins() -> void:
+	if world_pins == null or camera == null or player == null:
+		return
+	var show_pins := roaming and input_enabled
+	world_pins.visible = show_pins
+	if not show_pins:
+		return
+	var vp_rect := get_viewport().get_visible_rect()
+	var safe_rect := Rect2(20.0, 64.0, vp_rect.size.x - 40.0, vp_rect.size.y - 126.0)
+	var player_xz := Vector2(player.global_position.x, player.global_position.z)
+	for id: String in _hotspots:
+		var btn: Button = _pin_buttons.get(id)
+		if btn == null:
+			continue
+		var info: Dictionary = _hotspots[id]
+		if not bool(info.get("enabled", true)):
+			btn.visible = false
+			continue
+		var anchor: Vector3 = info["anchor"]
+		if camera.is_position_behind(anchor) or camera.global_position.distance_to(anchor) > 26.0:
+			btn.visible = false
+			continue
+		var scr := camera.unproject_position(anchor)
+		if not safe_rect.has_point(scr):
+			btn.visible = false
+			continue
+		var dist := player_xz.distance_to(info["stand"])
+		var primary := bool(info.get("primary", false))
+		if dist > pin_show_distance and not primary:
+			btn.visible = false
+			continue
+		btn.text = String(info["label"]) if (primary or dist < pin_label_distance) else "◇"
+		btn.reset_size()
+		btn.position = scr - btn.size * 0.5
+		btn.visible = true
+
+
+func screen_point(hotspot_id: String) -> Vector2:
+	if _pin_buttons.has(hotspot_id):
+		var btn: Button = _pin_buttons[hotspot_id]
+		if btn.is_visible_in_tree():
+			return btn.get_global_rect().get_center()
+	return Vector2(-1.0, -1.0)
+
+
+func _arrive_at_hotspot(id: String) -> void:
+	_pending_hotspot = ""
+	if player:
+		player.stop()
+		player.face_point(_hotspots[id]["anchor"])
+	if _walk_ring:
+		_walk_ring.hide()
+	var info: Dictionary = _hotspots[id]
+	if info.has("focus_eye"):
+		enter_focus(id, info["focus_eye"], info["focus_look"], float(info.get("focus_fov", 44.0)))
+	hotspot_arrived.emit(id)
+
+
+func _on_route_finished(reached: bool) -> void:
+	if _walk_ring:
+		_walk_ring.hide()
+	var dest := _pending_hotspot
+	_pending_hotspot = ""
+	if reached and not dest.is_empty():
+		_arrive_at_hotspot(dest)
+
+
+func _on_player_moved(feet: Vector3) -> void:
+	player_moved.emit(feet)
+
+
+func _physics_process(delta: float) -> void:
+	if player == null:
+		return
+	if roaming and input_enabled:
+		var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
+		var axis := (keys + _touch_stick_axis).limit_length().rotated(-cam_yaw)
+		player.reduced_motion = _reduced_motion()
+		player.advance(delta, axis, Input.is_key_pressed(KEY_SHIFT))
+	else:
+		player.stop()
+	var blend := 1.0 if _reduced_motion() else clampf(1.0 - exp(-9.0 * delta), 0.0, 1.0)
+	update_camera(blend)
+	update_world_pins()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not roaming or not input_enabled or camera == null:
+		return
+	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			cam_distance = clampf(cam_distance / 1.14, min_distance, max_distance)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			cam_distance = clampf(cam_distance * 1.14, min_distance, max_distance)
+		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			if event.pressed:
+				_pointer_pressed = true
+				_orbit_dragging = false
+				_pointer_down_pos = event.position
+			elif _pointer_pressed:
+				_pointer_pressed = false
+				if not _orbit_dragging and event.button_index == MOUSE_BUTTON_LEFT:
+					_handle_roam_tap(event.position)
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if _pointer_pressed or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+			if event.position.distance_to(_pointer_down_pos) > 6.0 or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+				_orbit_dragging = true
+				cam_yaw = wrapf(cam_yaw - event.relative.x * 0.0052, -PI, PI)
+				cam_pitch = clampf(cam_pitch + event.relative.y * 0.0045, min_pitch, max_pitch)
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			if event.position.x < get_viewport().get_visible_rect().size.x * 0.38 and _touch_stick_id == -1:
+				_touch_stick_id = event.index
+				_touch_stick_origin = event.position
+			elif _touch_orbit_id == -1:
+				_touch_orbit_id = event.index
+				_pointer_down_pos = event.position
+				_orbit_dragging = false
+		else:
+			if event.index == _touch_stick_id:
+				_touch_stick_id = -1
+				_touch_stick_axis = Vector2.ZERO
+			elif event.index == _touch_orbit_id:
+				_touch_orbit_id = -1
+				if not _orbit_dragging:
+					_handle_roam_tap(event.position)
+	elif event is InputEventScreenDrag:
+		if event.index == _touch_stick_id:
+			_touch_stick_axis = ((event.position - _touch_stick_origin) / 52.0).limit_length()
+		elif event.index == _touch_orbit_id and event.position.distance_to(_pointer_down_pos) > 8.0:
+			_orbit_dragging = true
+			cam_yaw = wrapf(cam_yaw - event.relative.x * 0.0052, -PI, PI)
+			cam_pitch = clampf(cam_pitch + event.relative.y * 0.0045, min_pitch, max_pitch)
+
+
+func _handle_roam_tap(screen_pt: Vector2) -> void:
+	for id: String in _hotspots:
+		var info: Dictionary = _hotspots[id]
+		if not bool(info.get("enabled", true)):
+			continue
+		var anchor: Vector3 = info["anchor"]
+		if not camera.is_position_behind(anchor) and camera.unproject_position(anchor).distance_to(screen_pt) < 42.0:
+			approach_hotspot(id, false)
+			return
+	if not _height_fn.is_valid() or not _walkable_fn.is_valid():
+		return
+	var origin := camera.project_ray_origin(screen_pt)
+	var dir := camera.project_ray_normal(screen_pt)
+	var t := 1.0
+	while t < 48.0:
+		var p := origin + dir * t
+		if p.y <= float(_height_fn.call(p.x, p.z)) + 0.05:
+			if bool(_walkable_fn.call(p.x, p.z)):
+				plan_walk(Vector2(p.x, p.z))
+			return
+		t += 0.35
+
+
+func _clear_gestures() -> void:
+	_pointer_pressed = false
+	_orbit_dragging = false
+	_touch_stick_id = -1
+	_touch_stick_axis = Vector2.ZERO
+	_touch_orbit_id = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_clear_gestures()
+
+
+func _reduced_motion() -> bool:
+	var prefs := get_node_or_null("/root/EntryPreferences")
+	return prefs != null and bool(prefs.get("reduced_motion"))
