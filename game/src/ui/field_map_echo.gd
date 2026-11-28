@@ -9,7 +9,7 @@ const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
 const TINT := {
 	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
 	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
-	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"), "night_school": Color("9d6637"),
+	"fund_return": Color("95692c"), "veto_seal": Color("a83e31"), "night_school": Color("9d6637"), "firefly_creek": Color("657228"),
 }
 
 var _fund_road := Curve2D.new()
@@ -44,7 +44,7 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake", "night_school": "school"}
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake", "veto_seal": "lake", "night_school": "school", "firefly_creek": "lake"}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
@@ -137,6 +137,8 @@ func _draw() -> void:
 			_school_bell(ink)
 		"market_lantern":
 			_market_lantern(ink)
+		"firefly_creek":
+			_firefly_creek(ink)
 		"night_school":
 			_night_school(ink)
 		"veto_seal":
@@ -320,3 +322,16 @@ func _night_school(ink: Color) -> void:
 		draw_rect(window, ink, false, .044)
 		draw_line(Vector2(x, .02), Vector2(x, .32), ink, .035, true)
 	draw_line(Vector2(-.68, .47), Vector2(.68, .47), ink, .07, true)
+
+
+func _firefly_creek(ink: Color) -> void:
+	# Three rising lights reflect in a short double brushstroke of stream water.
+	for center: Vector2 in [Vector2(-.57, -.12), Vector2(.03, -.55), Vector2(.58, -.26)]:
+		draw_circle(center, .18, Color(ink, ink.a * .22), true, -1, true)
+		draw_circle(center, .08, ink, true, -1, true)
+	for offset in [0.0, .23]:
+		var stroke := PackedVector2Array()
+		for j in 24:
+			var x := lerpf(-.77, .77, j / 23.0)
+			stroke.append(Vector2(x, .23 + offset + sin(x * 4.3 + offset) * .09))
+		draw_polyline(stroke, ink, .052, true)
