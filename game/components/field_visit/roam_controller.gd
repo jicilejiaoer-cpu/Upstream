@@ -23,6 +23,7 @@ var camera: Camera3D
 var world_pins: Control
 var targets_parent: Node3D
 var visit_hud: FieldInteractionHUD
+var dialogue_overlay: Control
 
 var cam_yaw := 0.0
 var cam_pitch := 0.22
@@ -62,7 +63,8 @@ func setup(
 	walkable_fn: Callable,
 	astar_region := Rect2i(-24, -24, 48, 48),
 	astar_step := 0.5,
-	hud: FieldInteractionHUD = null
+	hud: FieldInteractionHUD = null,
+	dialogue: Control = null
 ) -> void:
 	player = player_node
 	camera = camera_node
@@ -73,6 +75,10 @@ func setup(
 	_astar_region = astar_region
 	_astar_step = astar_step
 	visit_hud = hud
+	if dialogue != null:
+		bind_dialogue(dialogue)
+	else:
+		_sync_visit_hud_visibility()
 
 	player.reduced_motion = _reduced_motion()
 	player.use_heightfield(
@@ -196,6 +202,23 @@ func open_focus_direct(id: String) -> void:
 	update_camera(1.0)
 
 
+func bind_dialogue(overlay: Control) -> void:
+	## Automatically suppresses FieldInteractionHUD bottom prompts whenever DialogueOverlay is open.
+	if dialogue_overlay != null and dialogue_overlay.visibility_changed.is_connected(_sync_visit_hud_visibility):
+		dialogue_overlay.visibility_changed.disconnect(_sync_visit_hud_visibility)
+	dialogue_overlay = overlay
+	if dialogue_overlay != null and not dialogue_overlay.visibility_changed.is_connected(_sync_visit_hud_visibility):
+		dialogue_overlay.visibility_changed.connect(_sync_visit_hud_visibility)
+	_sync_visit_hud_visibility()
+
+
+func _sync_visit_hud_visibility() -> void:
+	if visit_hud == null:
+		return
+	var dlg_open := dialogue_overlay != null and dialogue_overlay.visible
+	visit_hud.set_active(roaming and not dlg_open)
+
+
 func enter_focus(focus_id: String, eye: Vector3, look_at_pt: Vector3, fov := 44.0) -> void:
 	_clear_gestures()
 	_pending_hotspot = ""
@@ -212,8 +235,7 @@ func enter_focus(focus_id: String, eye: Vector3, look_at_pt: Vector3, fov := 44.
 		player.visible = false
 	if world_pins:
 		world_pins.visible = false
-	if visit_hud:
-		visit_hud.set_active(false)
+	_sync_visit_hud_visibility()
 	focus_changed.emit(focus_id)
 
 
@@ -222,8 +244,7 @@ func exit_focus() -> void:
 	active_focus = ""
 	if player:
 		player.visible = true
-	if visit_hud:
-		visit_hud.set_active(true)
+	_sync_visit_hud_visibility()
 	focus_changed.emit("")
 
 

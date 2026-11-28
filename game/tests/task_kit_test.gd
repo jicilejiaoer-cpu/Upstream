@@ -10,6 +10,8 @@ const TOP_ACTIONS_SCENE := "res://components/field_visit/top_right_actions.tscn"
 const JOURNAL_SCENE := "res://components/field_visit/journal_drawer.tscn"
 const SEAL_SCENE := "res://components/field_visit/hold_seal_dock.tscn"
 const FIELDWORKER_SCENE := "res://characters/fieldworker/fieldworker.tscn"
+const INTERACTION_HUD_SCENE := "res://components/field_visit/interaction_hud.tscn"
+const DIALOGUE_SCENE := "res://components/field_dialogue/dialogue_overlay.tscn"
 const CHEN_GLB := "res://tasks/chen_accounts/assets/chen_elder.glb"
 const ENV_SCENES := [
 	"res://components/field_env/env_daylight_spring.tscn",
@@ -179,13 +181,24 @@ func _test_roam_controller(host: Node3D, hud: Control) -> void:
 	host.add_child(cam)
 	var player := (load(FIELDWORKER_SCENE) as PackedScene).instantiate() as Fieldworker
 	host.add_child(player)
+	var ihud := (load(INTERACTION_HUD_SCENE) as PackedScene).instantiate() as FieldInteractionHUD
+	hud.add_child(ihud)
+	var dlg := (load(DIALOGUE_SCENE) as PackedScene).instantiate() as FieldDialogueOverlay
+	hud.add_child(dlg)
 	var roam := FieldRoamController.new()
 	host.add_child(roam)
 	await process_frame
 
 	var height_fn := func(_x: float, _z: float) -> float: return 0.0
 	var walkable_fn := func(x: float, z: float) -> bool: return absf(x) <= 5.0 and absf(z) <= 5.0
-	roam.setup(player, cam, pins, targets, height_fn, walkable_fn, Rect2i(-10, -10, 20, 20), 0.5)
+	roam.setup(player, cam, pins, targets, height_fn, walkable_fn, Rect2i(-10, -10, 20, 20), 0.5, ihud, dlg)
+	_check(ihud.active, "FieldInteractionHUD starts active while roaming with dialogue closed")
+	dlg.show_beat("记账员", "测试对话避让")
+	await process_frame
+	_check(not ihud.active, "FieldRoamController automatically suppresses FieldInteractionHUD when DialogueOverlay opens")
+	dlg.hide_dialogue()
+	await process_frame
+	_check(ihud.active, "FieldRoamController restores FieldInteractionHUD when DialogueOverlay closes during roam")
 	roam.teleport(Vector2(0.0, 2.0), 0.0)
 	roam.register_hotspot("desk", Vector3(0.0, 0.9, -1.0), Vector2(0.0, 0.4), "公账案", {
 		"primary": true,

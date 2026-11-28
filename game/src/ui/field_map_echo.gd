@@ -6,7 +6,7 @@ const ATLAS_ON_SHEET := Rect2(75.0 / 2230.0, 249.0 / 1620.0, 2080.0 / 2230.0, 11
 # field_desk/printwork.py to engrave the market and the reservoir on this sheet.
 const MARKET_ON_PLATE := Vector2(.2649467, .7804205)
 const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
-const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f")}
+const TINT := {"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"), "hall_fund": Color("8b382b")}
 
 var _anchors: Dictionary[String, Vector2] = {}
 var _kind := ""
@@ -37,6 +37,12 @@ func _ready() -> void:
 	for id: String in chapter:
 		var plate := MARKET_ON_PLATE + (chapter[id] - chapter.hearth) * scale_on_plate
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
+	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
+	if field_atlas.has("sites") and field_atlas.sites.has("hall"):
+		var hp: Array = field_atlas.sites.hall.point
+		var ext: Array = field_atlas.extent
+		var hall_plate := Vector2(float(hp[0]) / float(ext[0]), float(hp[1]) / float(ext[1]))
+		_anchors["hall_fund"] = ATLAS_ON_SHEET.position + hall_plate * ATLAS_ON_SHEET.size
 
 
 func fit(sheet: Rect2, ticket_bounds: Array[Rect2]) -> void:
@@ -80,6 +86,8 @@ func _draw() -> void:
 			_water(ink)
 		"hearth":
 			_hearth(ink)
+		"hall_fund":
+			_hall_fund(ink)
 	draw_set_transform(Vector2.ZERO)
 	if _brief.is_empty():
 		return
@@ -168,3 +176,17 @@ func _hearth(ink: Color) -> void:
 		draw_polyline(smoke, Color(ink, ink.a * (.8 - i * .09)), .068, true)
 	draw_polyline(PackedVector2Array([Vector2(-.72,.52),Vector2(-.10,.18),Vector2(.72,.53)]), ink, .093, true)
 	draw_line(Vector2(.29,.36), Vector2(.29,.03), ink, .11, true)
+
+
+func _hall_fund(ink: Color) -> void:
+	# Traditional vermilion square seal flanked by 3 indigo ten-tokens + 3 ochre one-tokens.
+	var seal_rect := Rect2(Vector2(-.42, -.42), Vector2(.84, .84))
+	draw_rect(seal_rect, Color(ink, ink.a * .18), true)
+	draw_rect(seal_rect, ink, false, .085)
+	draw_rect(seal_rect.grow(-.11), Color(ink, ink.a * .78), false, .04)
+	var indigo := Color(Color("31586a"), ink.a)
+	var ochre := Color(Color("b67a34"), ink.a)
+	for i in 3:
+		var x := -.34 + float(i) * .34
+		draw_circle(Vector2(x, -.74), .11, indigo)
+		draw_circle(Vector2(x, .74), .10, ochre)

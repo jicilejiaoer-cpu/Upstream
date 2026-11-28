@@ -217,6 +217,31 @@ def bake_standard_poses(rig, pose_set: str = "standing") -> None:
         track.mute = True
 
 
+def _clean_and_cap_images(max_cloth: int = 768, max_skin: int = 512, max_detail: int = 256) -> None:
+    """Cap embedded texture resolutions and purge orphaned data blocks for compact WebGL2 GLBs."""
+    import bpy
+
+    bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+    for img in list(bpy.data.images):
+        if img.users == 0:
+            bpy.data.images.remove(img)
+            continue
+        w, h = img.size
+        if w <= 0 or h <= 0:
+            continue
+        lname = img.name.lower()
+        if "jacket" in lname:
+            limit = max_cloth
+        elif any(k in lname for k in ("eye", "brow")):
+            limit = max_detail
+        else:
+            limit = max_skin
+        if max(w, h) > limit:
+            scale = limit / float(max(w, h))
+            img.scale(max(1, int(round(w * scale))), max(1, int(round(h * scale))))
+            img.pack()
+
+
 def build_npc(
     base_key: str,
     name: str,
@@ -248,7 +273,7 @@ def build_npc(
             continue
         lname = obj.name.lower()
         if "casualsuit" in lname:
-            j_img = _clone_dyed_image(img, f"{name}_jacket_tex", jacket_palette, False, 1024)
+            j_img = _clone_dyed_image(img, f"{name}_jacket_tex", jacket_palette, False, 768)
             t_img = _clone_dyed_image(img, f"{name}_trouser_tex", trouser_palette, False, 512)
             _split_suit_materials(
                 obj,
@@ -269,6 +294,7 @@ def build_npc(
         print_paper_badge(raw_png, out_avatar, grain_seed=abs(hash(name)) % 100000)
 
     bake_standard_poses(rig, pose_set)
+    _clean_and_cap_images()
     out_glb.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.scene.render.fps = 24
     bpy.ops.export_scene.gltf(
@@ -278,10 +304,11 @@ def build_npc(
         export_force_sampling=True,
         export_frame_step=1,
         export_yup=True,
-        export_image_format="AUTO",
+        export_image_format="WEBP",
+        export_image_quality=82,
         export_skins=True,
     )
-    print(f"Exported NPC GLB: {out_glb}", flush=True)
+    print(f"Exported NPC GLB: {out_glb} ({out_glb.stat().st_size / 1024:.1f} KiB)", flush=True)
 
 
 def main(argv: list[str]) -> None:

@@ -188,8 +188,8 @@ func _ready() -> void:
 		dialogue.show_beat("村委主任", "落印要按稳，莫急着松手。", [], {"capture_confirm_keys": false})
 	)
 
-	# 3. 绑定 3D 漫游控制器、NPC 骨骼与共享音效
-	roam.setup(player, cam, world_pins, targets, _ground_y, _is_walkable, Rect2i(-16, -16, 32, 32), 0.5, interaction_hud)
+	# 3. 绑定 3D 漫游控制器（传入 dialogue 自动避让底部互动提示）、NPC 骨骼与共享音效
+	roam.setup(player, cam, world_pins, targets, _ground_y, _is_walkable, Rect2i(-16, -16, 32, 32), 0.5, interaction_hud, dialogue)
 	roam.hotspot_arrived.connect(_on_hotspot_arrived)
 	roam.register_hotspot("desk", Vector3(0.0, 1.0, 0.0), Vector2(0.0, 1.8), "礼堂公账案", {
 		"primary": true,
@@ -435,3 +435,16 @@ foliage.commit(scene, parent, prefix="Bamboo_")
 ```sh
 python3 tools/qingshan/common/check_web_font.py
 ```
+
+---
+
+## 8. 实机调优速查表（v2.1 经验沉淀）
+
+- **`FieldPropKit.qingshan_pbr(kind)` 材质观感速查**：
+  - `brick`：老青山红砖墙；`plaster`：温暖白灰内墙；`roof`：黛色小青瓦；`timber`：深棕木梁/桌案；`stone`：青石台阶与墙基。
+  - `paving` / `footpath`：**均带浓绿青苔草地质感**（适合林下石径/草坪）；需要干燥院坪/黄土地面请用 `earth` 或浅染 `stone`。
+  - `forest`：山坡深绿林地；`bark` / `thatch`：树干与茅草棚顶。
+- **坐姿 NPC 与 0.78 m 桌案间距**：`npc_builder.py` 的 `seated` 姿态前臂位于 `y ≈ +0.72 m`，摆放于书桌后方时请将 NPC 距桌心后移 `≥ 0.94 m`、抬高 `y + 0.08~0.10 m`，防止前臂穿入桌板。
+- **NPC 世界标签高度**：`roam.register_hotspot(...)` 对站立 NPC 建议将锚点设在 `y = 1.92 m`（头顶上方），避免浮动纸标挡住人物面部。
+- **WebGL2 NPC 减重**：`npc_builder.py` v2.1 已默认开启 `WEBP` 内嵌贴图压缩并自动封顶贴图分辨率（衣料 ≤ 768 px、皮肤 ≤ 512 px、眉眼 ≤ 256 px），单人 GLB 体积较旧版 PNG 缩减约 60%+。
+
