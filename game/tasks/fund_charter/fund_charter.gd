@@ -1313,25 +1313,25 @@ func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
 		match wang_phase:
 			WangPhase.R1_OPEN:
 				if discovered_clues.has("water_notice") or discovered_clues.has("herbicide"):
-					options.append({"id": "r1_empathy", "accent": true, "label": "【洞察】水缸告示与竹棚药桶——您本心早就护着这口水"})
-				options.append({"id": "r1_ledger", "label": "先摊开竹林近三年收支账，我们把细账算清再谈"})
-				options.append({"id": "r1_push", "label": "水库都Ⅳ类了，这是全村环保大事，您带头签字配合吧"})
+					options.append({"id": "r1_empathy", "accent": true, "label": "水缸边压着告示，药桶上写着「少打半遍」——您早就心疼这口水"})
+				options.append({"id": "r1_ledger", "label": "咱们先摊开近三年收支账，把细账一笔笔核清再谈"})
+				options.append({"id": "r1_push", "label": "水库都Ⅳ类了，梅雨前再不停药又要浑一夏，您得先带个头"})
 				options.append({"id": "step_roam", "label": String(copy.buttons.roam_first)})
 			WangPhase.R2_CONCERN, WangPhase.R2_TENSE:
 				if discovered_clues.has("tuition"):
-					options.append({"id": "r2_tuition", "accent": true, "label": "【洞察】孙女 1600 元开学学费，按年发保底补偿先兜住现钱"})
+					options.append({"id": "r2_tuition", "accent": true, "label": "东窗柜上压着孙女的学费单——保底按年到账，开春那一千六绝不断档"})
 				if discovered_clues.has("billhook"):
-					options.append({"id": "r2_billhook", "accent": true, "label": "【洞察】只托竹林经营权，祖传林权证仍在王家手里"})
-				options.append({"id": "r2_terms", "label": "条款写明了经营权委托，按年给不低于原收益的生态补偿"})
-				options.append({"id": "r2_push", "label": "别总盯着眼下这点小钱，大局为重，先把意向单签了"})
+					options.append({"id": "r2_billhook", "accent": true, "label": "看您西廊那把缠布砍刀就懂——只托经营权，林权证永远留在王家"})
+				options.append({"id": "r2_terms", "label": "契纸写明只托经营权，按年付不低于原收益的生态补偿"})
+				options.append({"id": "r2_push", "label": "慈善信托立项卡着月底，头一户不破冰，今年这笔护水款就得退回城里"})
 				options.append({"id": "step_roam", "label": String(copy.buttons.roam_first)})
 			WangPhase.R3_DECISION:
 				if discovered_clues.has("herbicide") or discovered_clues.has("water_notice"):
-					options.append({"id": "r3_empathy", "accent": true, "label": "【洞察】除草工钱归村里落实，下石桥到老樟树公开立契"})
-				options.append({"id": "r3_cautious", "label": "去八仙桌核清账本和条款，您先留一份试点意向单"})
+					options.append({"id": "r3_empathy", "accent": true, "label": "劈草工钱由村里另行排工，立契也搬到老樟树下当着全村人公开盖印"})
+				options.append({"id": "r3_cautious", "label": "先到八仙桌核清账本与条款，把试点意向单落下来"})
 			WangPhase.R3_BRINK:
-				options.append({"id": "r3_apologize", "accent": true, "label": "对不住，是我太急了。咱们把难处和账本再细看一遍"})
-				options.append({"id": "r3_insist", "label": "别的村都这么推，您就别再拖着了，今天把意向签了吧"})
+				options.append({"id": "r3_apologize", "accent": true, "label": "对不住，是我太急着赶进度了。咱们坐下来，把难处和账本再细看一遍"})
+				options.append({"id": "r3_insist", "label": "眼看就要过季，再拖下去谁都难办，今天先把意向单签了吧"})
 			WangPhase.REFUSED:
 				options.append({"id": "refuse_retry", "accent": true, "label": String(copy.buttons.retry_after_refusal)})
 				options.append({"id": "refuse_leave", "label": String(copy.buttons.leave_after_refusal)})
@@ -1362,8 +1362,8 @@ func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
 		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 	elif focus_mode == FocusMode.CAMPHOR_TALK and camphor_phase == CamphorPhase.CROWD_INQUIRY:
 		if empathy_score >= 2:
-			options.append({"id": "camphor_invite_wang", "accent": true, "label": "【推心置腹】请王康云叔亲自向乡亲说说，为何愿意带头签第一印"})
-		options.append({"id": "camphor_worker_read", "label": "由驻村人员宣读经营权委托与保底补偿条款，随后石桌落印"})
+			options.append({"id": "camphor_invite_wang", "accent": true, "label": "请王老哥亲自站出来，跟乡亲们说说为何肯签这第一印"})
+		options.append({"id": "camphor_worker_read", "label": "由我当众宣读经营权委托与保底条款，随后石桌落印"})
 		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 	elif focus_mode == FocusMode.CAMPHOR_TALK and camphor_phase == CamphorPhase.LOCKED:
 		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})

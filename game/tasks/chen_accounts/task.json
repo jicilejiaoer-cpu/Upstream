@@ -9,17 +9,24 @@
     "point": [1020, 1770],
     "avatar": "assets/chen_avatar.webp",
     "title": "把老陈的账算平",
-    "subtitle": "烟火 · 塔边菜场 · 生计核算",
-    "who": "竹农 · 老陈",
-    "place": "塔边菜场 · 护水议事案头",
-    "summary": "停药后，竹林的保底收入怎么算，人工割草的工钱又从哪里出？在塔边菜场的案头把林地保底和用工工钱两笔账分清贴妥，老陈心里踏实了，才会把缺口柴刀托付给你。",
+    "subtitle": "塔边菜场 · 生计核算",
+    "who": "老陈",
+    "place": "塔边旧菜场 · 护水账桌",
+    "summary": "停用除草剂，头两年春笋要少收，请人上山劈草还得另掏工钱。坐到塔边菜场的老陈对面，把林地保底与除草用工分开算清。",
     "objectives": [
       {"key": "compensation", "text": "将「林地流转保底补偿」纸帖归入林地栏"},
-      {"key": "work_note", "text": "将「人工除草务工帖」归入用工栏，两笔账分开算清"}
+      {"key": "work_note", "text": "将「人工除草务工帖」归入用工栏，把两笔账算平"}
     ],
-    "enter_label": "前往案头",
+    "enter_label": "坐下算账",
     "resume_label": "继续算账",
-    "revisit_label": "回看账页"
+    "revisit_label": "回看账桌"
+  },
+  "keepsake": {
+    "id": "chipped_billhook",
+    "title": "缺口柴刀",
+    "subtitle": "2015 年春 · 塔边旧菜场",
+    "unlock_key": "done",
+    "summary": "老陈砍了半辈子竹山的柴刀，刃口崩了个小口却依旧快当。林地保底与人工劈草工钱分开记清那天，他把这把刀推过了桌沿。"
   },
   "fixtures": {
     "partial": {

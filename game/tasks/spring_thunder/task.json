@@ -16,15 +16,15 @@
     "reveal_after": ["shanshui_ledger"],
     "avatar": "assets/xiaolin_avatar.webp",
     "title": "春雷夜巡",
-    "subtitle": "四十三户的最后一关",
-    "who": "小林、康伯、陈家大户、丽萍、老茶农",
+    "subtitle": "惊蛰夜巡 · 龙坞复测",
+    "who": "小林、康伯、老陈、丽萍、老茶农",
     "place": "北坡竹林与龙坞库岸",
-    "summary": "惊蛰夜里，小林拿着女儿的学费单守在竹坡。带上善水公账，去听听山上几户人家的难处。等到冬天，再回北溪水口看看这片竹林流下来的水。",
+    "summary": "2016 年惊蛰春雷闷响，停药头一年的生计压力到了坎上。带上善水公账提灯上山，安顿北坡几户难处；待冬去春来，再回北溪水口复测库水。",
     "objectives": [
-      {"requires": "shanshui_ledger", "text": "在旧礼堂为善水基金的首笔公账落印"},
-      {"key": "chen_settled", "text": "夜访小林后，到山道口与陈家商量四十亩竹山的去留"},
-      {"key": "liping_hired", "text": "到山脚竹棚，把巡山簿交给丽萍"},
-      {"key": "done", "text": "在 LW-N1 水口对照两瓶水样，加盖复测印"}
+      {"requires": "shanshui_ledger", "text": "在旧礼堂为善水基金首笔公账落印"},
+      {"key": "chen_settled", "text": "雨夜访小林后，到山道口帮老陈解开四十亩竹山的死结"},
+      {"key": "liping_hired", "text": "到山脚竹棚，把红布带与巡山簿交给丽萍"},
+      {"key": "done", "text": "冬日重返 LW-N1 水口比色两瓶水样，加盖复测印"}
     ],
     "enter_label": "提灯上山",
     "resume_label": "继续走访",
@@ -35,7 +35,7 @@
     "title": "北溪水口复测单",
     "subtitle": "2017 年冬 · 龙坞水库 LW-N1",
     "unlock_key": "done",
-    "summary": "同一处水口留下两份记录。一瓶是 2015 年的旧样，一瓶是四十三户竹农停药护水后取来的冬水。"
+    "summary": "同一处石阶水口留下两瓶水：左手是 2015 年发灰的旧样，右手是四十三户停药护水两度冬春后舀来的透亮冬水。"
   },
   "fixtures": {
     "ready": {

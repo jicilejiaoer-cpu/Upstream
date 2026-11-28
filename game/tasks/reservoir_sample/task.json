@@ -1,5 +1,6 @@
 {
   "id": "reservoir_sample",
+  "order": 2,
   "scene": "reservoir_sample.tscn",
   "rules": "rules.gd",
   "sites": ["lake"],
@@ -20,17 +21,24 @@
     "point": [3560, 1180],
     "avatar": "assets/tea_farmer_avatar.webp",
     "title": "一盏茶的来水",
-    "subtitle": "水质 · 茶棚 · 库岸取样",
-    "who": "龙坞库岸 · 老茶农",
+    "subtitle": "龙坞茶棚 · 库岸取样",
+    "who": "老茶农",
     "place": "龙坞水库 · 旧茶棚与北溪入库口",
-    "summary": "旧茶棚里端出的山泉茶带着一丝涩气与微浊。沿着库岸找到上游来水口，亲手取一瓶水、贴上点位瓶签，再回案头对照溪沟草图与监测单归档，让下次复测仍能认出同一个水口。",
+    "summary": "茶棚里刚沏的山泉粗茶泛着一层微浊，喝进嘴里发涩。顺东边石阶寻到北溪来水口，亲手取一瓶水、立下同口复测的记号。",
     "objectives": [
-      {"key": "sampled", "text": "前往北溪入库口（LW-N1）亲手取水，并贴上点位标签"},
-      {"key": "done", "text": "回到茶棚取样桌，对照溪沟草图与监测单归档水样记录"}
+      {"key": "sampled", "text": "到北溪入库口（LW-N1）取一瓶库水，贴牢点位瓶签"},
+      {"key": "done", "text": "回茶棚案头对照溪沟草图与监测单，盖印归档"}
     ],
     "enter_label": "前往茶棚",
     "resume_label": "继续核对",
     "revisit_label": "回访库岸"
+  },
+  "keepsake": {
+    "id": "lw_n1_baseline",
+    "title": "LW-N1 基线水样单",
+    "subtitle": "2015 年春 · 龙坞水库",
+    "unlock_key": "done",
+    "summary": "北溪入库口舀来的第一瓶微浊库水，瓶签与岸边木牌同编 LW-N1。今天测水不会让水立刻变清，但日后山坡停了药，回同一个口子一比便知。"
   },
   "fixtures": {
     "partial": {

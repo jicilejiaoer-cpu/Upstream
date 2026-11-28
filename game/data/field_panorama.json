@@ -9,7 +9,7 @@
   "first_visit": "冬末初访",
   "clear_water": "库水回清",
   "new_village": "村巷新貌",
-  "echo": {"bamboo": "老陈的竹坡", "water": "龙坞库岸", "hearth": "老陈家", "hall_fund": "旧文化礼堂 · 善水公账 +33 万", "school_bell": "东坞小学 · 第一堂水源课", "market_lantern": "塔边菜市场 · 生活集开灯", "fund_return": "访客中心 · 十枚筹码回流善水池", "veto_seal": "石扶梯溪谷 · 生态红线落印", "night_school": "青山学堂 · 新老村民共点夜灯", "firefly_creek": "石扶梯溪谷 · 同步萤光重现", "river_pact": "黄湖五村 · 善水共治公约"},
+  "echo": {"bamboo": "老陈的竹坡", "water": "龙坞库岸", "hearth": "塔边菜场 · 老陈案头", "hall_fund": "旧文化礼堂 · 善水公账 +33 万", "school_bell": "东坞小学 · 第一堂水源课", "market_lantern": "塔边菜市场 · 生活集开灯", "fund_return": "访客中心 · 善水筹码回流善水池", "veto_seal": "石扶梯溪谷 · 生态红线落印", "night_school": "青山学堂 · 新老村民共点夜灯", "firefly_creek": "石扶梯溪谷 · 同步萤光重现", "river_pact": "黄湖五村 · 善水共治公约"},
   "meters": " 米",
   "zoom": {"in": "放大地图", "out": "缩小地图", "reset": "看全村"},
   "visited": "已访"

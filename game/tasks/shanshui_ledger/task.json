@@ -25,16 +25,16 @@
     "reveal_after": ["chen_accounts", "reservoir_sample", "fund_charter"],
     "avatar": "assets/accountant_avatar.webp",
     "title": "礼堂里的第一笔公账",
-    "subtitle": "善水基金 · 三证归档 · 33万入账",
-    "who": "村委记账员 · 万向信托见证代表",
+    "subtitle": "旧文化礼堂 · 三十三万公账",
+    "who": "村委记账员、万向信托见证代表",
     "place": "村委旁旧文化礼堂",
-    "summary": "老陈的账页算清了护林工钱，库岸瓶签标出了来水口，王家契书落下了第一户手印。走进旧文化礼堂把三份走访凭据对位归档，当众核对万向信托 33 万元首期启动捐赠并加盖收讫印。",
+    "summary": "老陈的账页、北溪水样单与王家委托契三证已齐。走进村委旁旧文化礼堂，在太阳底下把首笔 33 万元善水启动款当众记入公账。",
     "objectives": [
-      {"requires": "chen_accounts", "text": "办妥塔边菜场老陈账桌，取得护林生计核算页"},
-      {"requires": "reservoir_sample", "text": "办妥龙坞库岸取样，取得 LW-N1 水样基线监测单"},
-      {"requires": "fund_charter", "text": "办妥王家竹坡走访，取得第一份林权委托契"},
-      {"key": "evidence_placed", "text": "在礼堂长桌将三份走访凭据对位归入汇水草图卷宗"},
-      {"key": "done", "text": "核对万向信托 33 万元来款条目并加盖公账收讫印"}
+      {"requires": "chen_accounts", "text": "在塔边菜场核平老陈生计账页"},
+      {"requires": "reservoir_sample", "text": "在龙坞库岸归档 LW-N1 基线水样单"},
+      {"requires": "fund_charter", "text": "在老樟树下签妥王家竹林委托契"},
+      {"key": "evidence_placed", "text": "将三份走访凭据对位归入汇水草图卷宗"},
+      {"key": "done", "text": "核对 33 万元来款明细并加盖公账收讫印"}
     ],
     "enter_label": "走进礼堂",
     "resume_label": "继续核账",
@@ -43,7 +43,7 @@
   "keepsake": {
     "id": "shanshui_first_ledger",
     "title": "善水基金第一笔公账",
-    "subtitle": "2015 年秋 · 三证合一 · 33 万信托启动款",
+    "subtitle": "2015 年冬 · 三证合一 · 33 万信托启动款",
     "unlock_key": "done",
     "summary": "老陈核算账页、LW-N1 水样单与王家首印齐备，万向信托·中国自然保护公益信托首笔 33 万元启动资金正式入账青山村善水基金专户。"
   },

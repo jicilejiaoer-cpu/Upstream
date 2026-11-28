@@ -5,6 +5,7 @@
   "rules": "rules.gd",
   "sites": ["library"],
   "restored_site": "library",
+  "publishes_history": {"beam_approach": "approach"},
   "requires": {
     "inspect_beam": ["spring_thunder"],
     "negotiate_craft": ["spring_thunder"],
@@ -15,22 +16,22 @@
     "reveal_after": ["spring_thunder"],
     "avatar": "assets/jiang_avatar.webp",
     "title": "破礼堂的新大梁",
-    "subtitle": "东坞旧礼堂 · 融设计图书馆",
-    "who": "老木匠老蒋、张设计师、康伯",
+    "subtitle": "东坞礼堂 · 融设计图书馆",
+    "who": "老木匠老蒋、张设计师",
     "place": "东坞旧礼堂",
-    "summary": "老蒋还记得这根杉木梁是怎么上山的。屋面破了，设计师也带来了图纸。去礼堂看一看，哪些木头该补，哪些该留下。",
+    "summary": "库水回清引来了研究传统手工艺的设计团队。七十岁的老蒋拄着百年鲁班杖守在漏雨的东坞礼堂门口——六八年全村扛上山的老杉木梁，到底该留还是该换？",
     "objectives": [
-      {"requires": "spring_thunder", "text": "回龙坞水口完成冬季复测"},
-      {"key": "beam_inspected", "text": "在图纸桌查清三处批注，抬头看梁"},
-      {"key": "craft_agreed", "text": "听听老蒋的意见，定下修屋的做法"},
-      {"key": "beam_repaired", "text": "用木杖校准三处接头，补好老杉木梁"},
-      {"key": "done", "text": "把竹、土、瓦放上材料架，盖印开馆"}
+      {"requires": "spring_thunder", "text": "完成春雷夜巡与龙坞水口冬季复测"},
+      {"key": "beam_inspected", "text": "在图纸桌核对三处修缮批注，抬头仰测老梁"},
+      {"key": "craft_agreed", "text": "与老蒋商定修屋做法，定下谁来掌墨"},
+      {"key": "beam_repaired", "text": "执木杖校准三处榫口，用老杉木补强原梁"},
+      {"key": "done", "text": "将本土三材归入一号架，盖印点亮图书馆"}
     ],
     "enter_label": "走进旧礼堂",
     "resume_label": "继续修屋",
-    "revisit_label": "回图书馆看看"
+    "revisit_label": "重访图书馆"
   },
-  "keepsake": {"id": "lu_ban_rubbing", "title": "鲁班木杖拓尺", "subtitle": "2018 年 6 月 · 东坞礼堂", "unlock_key": "done", "summary": "老蒋把木杖上的墨线拓在纸上。翻开尺页，还能对出旧礼堂三处接头的尺寸。"},
+  "keepsake": {"id": "lu_ban_rubbing", "title": "鲁班木杖拓尺", "subtitle": "2018 年 6 月 · 东坞礼堂", "unlock_key": "done", "summary": "老蒋把百年木杖上的墨线亲手拓在宣纸上。展开尺页，还能量出东坞旧礼堂十一开间主梁的三处榫口尺寸。"},
   "fixtures": {
     "ready": {
       "clarity": 52,

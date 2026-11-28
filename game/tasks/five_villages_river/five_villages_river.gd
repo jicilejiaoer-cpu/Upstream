@@ -240,11 +240,13 @@ func _history(house: int) -> String:
 	var history: Dictionary = entry.get("history", {})
 	var key := ""
 	match house:
+		0: key = "wang_stance"
 		1: key = "xiaolin_choice"
 		2: key = "chen_choice"
 		4:
 			var share := int(history.get("maker_share", 0))
 			return copy.history.maker_share % share if share > 0 else ""
+		5: key = "beam_approach"
 		6: key = "camp_resolution"
 		7: key = "ajie_mode"
 		_: return ""

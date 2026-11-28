@@ -15,16 +15,16 @@
     "reveal_after": ["nature_school_bell", "craft_and_stay"],
     "avatar": "assets/portraits/afen_avatar.webp",
     "title": "自然好邻居",
-    "subtitle": "阿芬的杉木牌 · 六十户联名公约",
+    "subtitle": "访客中心 · 六十户反哺公约",
     "who": "阿芬、周嫂、王康云、自然学校校长",
     "place": "青山访客中心与溪畔茶宿",
-    "summary": "周嫂的红皮账本上记着小商户的三桩心事。听完她们的顾虑，一起定下绿色经营和反哺条款。阿芬带来了那块空白杉木牌，愿意做第一户。",
+    "summary": "村口竹料空地建起了竹格栅深檐的访客中心。翻开周嫂的红皮人情账听清小户三怕，定下绿色反哺公约，让下游挣到的钱第一次逆流回山上。",
     "objectives": [
-      {"requires": "nature_school_bell", "text": "等自然学校开课，校长加入商户巡检"},
-      {"requires": "craft_and_stay", "text": "等塔边生活集开市，工坊和茶宿有了首季收入"},
-      {"key": "merchants_surveyed", "text": "翻阅红皮账本，听周嫂讲清商户三怕"},
-      {"key": "pact_drafted", "text": "议定阶梯反哺、绿色经营和导览公开三条公约"},
-      {"key": "done", "text": "为杉木牌烙字加印，挂上访客中心示范墙与阿芬茶宿门楣"}
+      {"requires": "nature_school_bell", "text": "建成青山自然学校，确立每季巡检见证"},
+      {"requires": "craft_and_stay", "text": "办起塔边生活集，跑通工坊与茶宿首季收益"},
+      {"key": "merchants_surveyed", "text": "翻阅周嫂的红皮人情账，摸清小商户三怕"},
+      {"key": "pact_drafted", "text": "在议事长案议定反哺比例、绿色底线与导览明账"},
+      {"key": "done", "text": "为杉木牌烙字盖印，挂上示范墙与阿芬茶宿门楣"}
     ],
     "enter_label": "走进访客中心",
     "resume_label": "继续议约",
@@ -33,9 +33,9 @@
   "keepsake": {
     "id": "first_neighbor_plaque",
     "title": "首块自然好邻居杉木牌",
-    "subtitle": "青山善水共建户 · NO.001",
+    "subtitle": "2022 年秋 · 青山善水共建户 NO.001",
     "unlock_key": "done",
-    "summary": "阿芬从溪畔茶宿带来的空白杉木牌，烙上了第一户的编号，盖着善水绿印。六十户商户在访客中心留下手印，约定按规模自愿逐年反哺，把收入的一部分送回上游竹坡。"
+    "summary": "阿芬从溪畔茶宿带来的空白杉木牌，亲手烙上了 NO.001 编号、落了善水绿印。六十户村民与商户留下红手印，约定按规模自愿反哺 5%—10%，把下游收入送回上游竹坡。"
   },
   "fixtures": {
     "ready": {
