@@ -1,0 +1,84 @@
+{
+  "id": "good_neighbor_pact",
+  "order": 9,
+  "scene": "good_neighbor_pact.tscn",
+  "rules": "rules.gd",
+  "sites": ["visitor"],
+  "restored_site": "visitor",
+  "requires": {
+    "survey_merchants": ["nature_school_bell", "craft_and_stay"],
+    "draft_pact": ["nature_school_bell", "craft_and_stay"],
+    "hang_plaque": ["nature_school_bell", "craft_and_stay"]
+  },
+  "map_pin": {
+    "point": [2220, 1150],
+    "reveal_after": ["nature_school_bell", "craft_and_stay"],
+    "avatar": "assets/portraits/afen_avatar.webp",
+    "title": "自然好邻居",
+    "subtitle": "阿芬的杉木牌 · 六十户联名公约",
+    "who": "阿芬、周嫂、王康云、自然学校校长",
+    "place": "青山访客中心与溪畔茶宿",
+    "summary": "周嫂的红皮账本上记着小商户的三桩心事。听完她们的顾虑，一起定下绿色经营和反哺条款。阿芬带来了那块空白杉木牌，愿意做第一户。",
+    "objectives": [
+      {"requires": "nature_school_bell", "text": "等自然学校开课，校长加入商户巡检"},
+      {"requires": "craft_and_stay", "text": "等塔边生活集开市，工坊和茶宿有了首季收入"},
+      {"key": "merchants_surveyed", "text": "翻阅红皮账本，听周嫂讲清商户三怕"},
+      {"key": "pact_drafted", "text": "议定阶梯反哺、绿色经营和导览公开三条公约"},
+      {"key": "done", "text": "为杉木牌烙字加印，挂上访客中心示范墙与阿芬茶宿门楣"}
+    ],
+    "enter_label": "走进访客中心",
+    "resume_label": "继续议约",
+    "revisit_label": "查看好邻居榜"
+  },
+  "keepsake": {
+    "id": "first_neighbor_plaque",
+    "title": "首块自然好邻居杉木牌",
+    "subtitle": "青山善水共建户 · NO.001",
+    "unlock_key": "done",
+    "summary": "阿芬从溪畔茶宿带来的空白杉木牌，烙上了第一户的编号，盖着善水绿印。六十户商户在访客中心留下手印，约定按规模自愿逐年反哺，把收入的一部分送回上游竹坡。"
+  },
+  "fixtures": {
+    "ready": {
+      "tokens": 27, "warmth": 75, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true}
+      }
+    },
+    "partial": {
+      "tokens": 27, "warmth": 75, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
+        "good_neighbor_pact": {"concern_mask": 2}
+      }
+    },
+    "objection": {
+      "tokens": 27, "warmth": 75, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
+        "good_neighbor_pact": {"concern_mask": 7, "merchants_surveyed": true, "clause_count": 1, "objection_mask": 2}
+      }
+    },
+    "ready_plaque": {
+      "tokens": 27, "warmth": 75, "clarity": 68, "nextRebate": 3, "vetoes": 2, "spring": true,
+      "tasks": {
+        "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
+        "good_neighbor_pact": {"concern_mask": 7, "merchants_surveyed": true, "clause_count": 3, "pact_drafted": true}
+      }
+    },
+    "done": {
+      "tokens": 37, "warmth": 83, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tasks": {
+        "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
+        "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
+        "good_neighbor_pact": {
+          "concern_mask": 7, "merchants_surveyed": true, "clause_count": 3, "pact_drafted": true,
+          "branded": true, "sealed": true, "wall_hung": true, "door_hung": true, "done": true
+        }
+      }
+    }
+  }
+}

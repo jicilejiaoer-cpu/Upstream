@@ -220,6 +220,12 @@ func show_field_echo(kind: String, brief: String) -> void:
 		%FieldEcho.accessibility_description = String(_copy.echo.get("hall_fund", badge))
 		%FieldEcho.present("hall_fund", String(_copy.echo.get("hall_fund", badge)))
 		return
+	if mark == "fund_return":
+		$Footer.highlight_record("fund", "+10 枚")
+		var summary: String = _copy.echo[mark]
+		%FieldEcho.accessibility_description = summary
+		%FieldEcho.present(mark, summary)
+		return
 	var cost := "%+d 枚" % _token_change if mark == "fund" and _token_change != 0 else ""
 	$Footer.highlight_record(mark if mark != "bamboo" else "", cost)
 	var caption: String = _copy.echo.get(mark, brief)
