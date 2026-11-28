@@ -4,6 +4,7 @@
   "scene": "spring_thunder.tscn",
   "rules": "rules.gd",
   "sites": ["lake"],
+  "publishes_history": {"xiaolin_choice": "xiaolin_choice", "chen_choice": "chen_choice"},
   "requires": {
     "patrol_xiaolin": ["shanshui_ledger"],
     "settle_chen_loan": ["shanshui_ledger"],

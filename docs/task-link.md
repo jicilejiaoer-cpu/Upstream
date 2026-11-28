@@ -144,6 +144,8 @@ static func apply(tx: Settlement, op: String) -> void:
 
 `INITIAL_RECORD` 必须含 `done = false`。字段只能是布尔、整数或文本，类型由初值决定，读旧档时缺失或类型不符的字段回到初值。整笔结算要么全部存档，要么全部作废。
 
+完成后的任务可以用清单的 `publishes_history` 声明供回忆录取用的结果。例如 `{"camp_resolution": "resolution"}` 将本任务记录中的处置方式公开为一个故事选项。读者清单用 `reads_history` 列出需要的公开名称，在 `TaskLink.entry().history` 读取字符串、整数或布尔值。尚未完成、未公开或旧存档缺失的选项会被省略，现场应为缺项保留通用文案。玩家的决定仍保存在原任务里。
+
 ## 3. 任务侧接口
 
 | 调用 | 作用 |
@@ -160,8 +162,9 @@ static func apply(tx: Settlement, op: String) -> void:
 | `resume` | 续走用的姿态，即上次传给 `remember` 的 `pose`。玩家明确选了地点时为空。 |
 | `back` | 地图给返回按钮的文案。为空时用场景自己的文案。 |
 | `progress` | 养成数值 `clarity`、`warmth`、`tokens`、`vetoes`、`nextRebate`、`spring`、`nodes`，以及存档版本 `revision`。 |
+| `history` | 当前任务订阅的已公开故事选项，缺省为空字典。 |
 | `record` | 本任务自己的记录，即 `INITIAL_RECORD` 的当前值。 |
-| `done` | 所有任务的办妥状态，`{任务 ID: 布尔}`。别的任务只能看到这一位。 |
+| `done` | 所有任务的办妥状态，`{任务 ID: 布尔}`。未公开的任务记录只提供办妥状态。 |
 | `available` | 现在可提交的动作名。 |
 
 返回的字典都是副本，改它不会影响存档。

@@ -39,6 +39,7 @@ func _run() -> void:
 	preferences.reduced_motion = true
 
 	_check_packages(link)
+	_check_history(link)
 	_check_boundary(link)
 	_check_settlement()
 	_check_visit(link, journal)
@@ -49,6 +50,21 @@ func _run() -> void:
 	if failures.is_empty():
 		print("PASS: task packages, map and scene boundary, typed settlement, visits and ordered map feedback")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _check_history(link: Node) -> void:
+	var manifests: Dictionary = link.tasks()
+	manifests["_journal_probe"] = {"publishes_history": {"decision": "choice", "ledger": "raw"}}
+	var record := {"done": false, "choice": "protect", "raw": {"balance": 30}, "private": 24}
+	var records := {"_journal_probe": record}
+	var keys := ["decision", "ledger", "private"]
+	_check(link._published_history(records, keys).is_empty(), "An unfinished choice is private")
+	record.done = true
+	var page: Dictionary = link._published_history(records, keys)
+	_check(page == {"decision": "protect"}, "Only requested, published scalar outcomes reach the chronicle")
+	page.decision = "change"
+	_check(record.choice == "protect" and link._published_history(records, []).is_empty(), "Reading history keeps producer and consumer records isolated")
+	manifests.erase("_journal_probe")
 
 
 func _check_packages(link: Node) -> void:

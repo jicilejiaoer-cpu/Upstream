@@ -219,11 +219,30 @@ func entry(standalone_task: String = "") -> Dictionary:
 	for id: String in progress["tasks"]:
 		done[id] = progress["tasks"][id].get("done", false)
 	var record: Dictionary = progress["tasks"].get(task, {})
+	var history := _published_history(progress["tasks"], tasks().get(task, {}).get("reads_history", []))
 	progress.erase("tasks")
 	return {
 		"task": task, "site": _visit["site"], "resume": _visit["resume"], "back": _visit["back"],
-		"progress": progress, "record": record, "done": done, "available": read.get("available", []),
+		"progress": progress, "record": record, "done": done, "available": read.get("available", []), "history": history,
 	}
+
+
+## Only completed tasks can publish named scalar outcomes to a later chronicle.
+func _published_history(records: Dictionary, requested: Array) -> Dictionary:
+	var history := {}
+	if requested.is_empty():
+		return history
+	for id: String in records:
+		var record: Dictionary = records[id]
+		if not record.get("done", false):
+			continue
+		var published: Dictionary = tasks().get(id, {}).get("publishes_history", {})
+		for key: String in published:
+			if key in requested:
+				var value: Variant = record.get(published[key])
+				if value is String or value is int or value is bool:
+					history[key] = value
+	return history
 
 
 ## Settle one action through this task's rules. True only once it is saved.

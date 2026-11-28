@@ -4,6 +4,7 @@
   "scene": "viral_weekend.tscn",
   "rules": "rules.gd",
   "sites": ["lake"],
+  "publishes_history": {"ajie_mode": "ajie_mode", "camp_resolution": "resolution"},
   "requires": {
     "inspect_crisis": ["good_neighbor_pact"],
     "guide_ajie": ["good_neighbor_pact"],
