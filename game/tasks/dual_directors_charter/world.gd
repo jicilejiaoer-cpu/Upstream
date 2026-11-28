@@ -86,7 +86,7 @@ func anchor(id: String) -> Vector3:
 func focus_eye(id: String) -> Vector3:
 	match id:
 		"map": return Vector3(-4.38,2.04,3.73)
-		"charter": return Vector3(.67,2.08,4.46)
+		"charter": return Vector3(0.96,2.12,4.68)
 		"bus": return Vector3(9.54,1.73,6.35)
 		"ride": return (ARRIVAL if valley_active else BUS_AT)+Vector3(-1.68,1.53,.00)
 		"trail": return Vector3(-7.20,1.57,6.43)
@@ -98,7 +98,7 @@ func focus_eye(id: String) -> Vector3:
 func focus_look(id: String) -> Vector3:
 	match id:
 		"map": return Vector3(-4.30,1.19,1.18)
-		"charter": return Vector3(.68,1.12,1.26)
+		"charter": return Vector3(0.96,1.12,1.24)
 		"bus": return Vector3(7.55,1.20,.10)
 		"ride": return (ARRIVAL if valley_active else BUS_AT)+Vector3(1.74,1.39,-.04)
 		"trail": return Vector3(-7.61,1.15,3.19)
@@ -215,13 +215,15 @@ func _make_campus() -> void:
 		_imprints.append(mark)
 		var stamp := _group(_campus,["EnvironmentSeal","AestheticsSeal"][i],_stamp_rest(i))
 		var color: Material = _palette.green if i==0 else _palette.red
-		_box(stamp,Vector3(0,.045,0),Vector3(.24,.089,.220),_palette.darkwood)
-		_box(stamp,Vector3(0,.092,0),Vector3(.197,.028,.177),_palette.brass)
-		_rod(stamp,Vector3(0,.10,0),Vector3(0,.227,0),.071,color,.045,18)
-		_rod(stamp,Vector3(0,.226,0),Vector3(0,.274,0),.055,color,.073,18)
-		_box(stamp,Vector3(0,.014,0),Vector3(.237,.014,.218),_palette.red)
+		_box(stamp,Vector3(0,.032,0),Vector3(.25,.064,.230),_palette.darkwood)
+		_box(stamp,Vector3(0,.076,0),Vector3(.215,.030,.195),_palette.brass)
+		_rod(stamp,Vector3(0,.09,0),Vector3(0,.222,0),.066,color,.042,18)
+		_rod(stamp,Vector3(0,.220,0),Vector3(0,.272,0),.054,color,.072,18)
+		_rod(stamp,Vector3(0,.272,0),Vector3(0,.288,0),.042,_palette.brass,.022,18)
+		_box(stamp,Vector3(0,.010,0),Vector3(.242,.012,.222),_palette.red)
 		_seals.append(stamp)
-		_label(_campus,["环境顾问印","美学顾问印"][i],Vector3(STAMP_X[i],.773,1.907),.0015,Color("#f4dcaf"))
+		var tag := _label(_campus,["环境顾问印","美学顾问印"][i],Vector3(STAMP_X[i],.874,1.75),.00138,Color("#f4dcaf"))
+		tag.rotation.x = deg_to_rad(-65)
 	# Warm ribbons are confined to the academy. There are no artificial fixtures in the firefly bed.
 	for i in 9:
 		var x := -6.47+1.0*i
@@ -297,7 +299,8 @@ func _make_valley() -> void:
 	_box(torch,Vector3(0,.041,.007),Vector3(.044,.013,.031),_palette.green)
 	var display := _group(_valley,"VisitorPhone",LAMPS[1])
 	display.rotation.x = deg_to_rad(-32)
-	_box(display,Vector3(0,0,-.015),Vector3(.153,.261,.024),_palette.ink)
+	_box(display,Vector3(0,0,-.016),Vector3(.163,.271,.022),_palette.brass)
+	_box(display,Vector3(0,0,-.012),Vector3(.151,.259,.020),_palette.ink)
 	_screen = _face(display,"Screen",Vector3(0,0,.001),Vector2(.132,.230),_palette.screen)
 	_field_light.name = "PocketTorch"
 	_field_light.position = LAMPS[0]+Vector3(0,.084,0)

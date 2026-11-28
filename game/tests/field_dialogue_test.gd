@@ -97,6 +97,28 @@ func _run() -> void:
 	await _key(KEY_ENTER)
 	_check(advanced[0] == 1, "Passive subtitle ignores Enter instead of emitting advance_requested")
 
+	# 5. capture_confirm_keys=false releases Space/Enter for HoldSealDock while keeping [F] working for choices
+	picked.clear()
+	overlay.show_beat(
+		"镇长",
+		"长按空格落印，或按 F 返回看图。",
+		[{"id": "look", "label": "再看沙盘"}, {"id": "back", "label": "退一步"}],
+		{"capture_confirm_keys": false, "instant": true}
+	)
+	await process_frame
+	await _key(KEY_SPACE)
+	await _key(KEY_ENTER)
+	_check(picked.is_empty(), "capture_confirm_keys=false leaves Space/Enter free for HoldSealDock")
+	await _key(KEY_F)
+	_check(picked == ["look"], "KEY_F still triggers the active choice when capture_confirm_keys=false")
+
+	# 6. Responsive subtitle width fits cleanly inside 960x600 narrow viewport
+	root.size = Vector2i(960, 600)
+	await process_frame
+	_check(overlay.subtitle_label.custom_minimum_size.x <= 864.0 and root.get_visible_rect().encloses(overlay.subtitle_label.get_global_rect()),
+		"SubtitleText adapts cleanly to 960x600 width")
+	root.size = Vector2i(1280, 800)
+
 	overlay.hide_dialogue()
 	_check(not overlay.is_open(), "hide_dialogue closes overlay cleanly")
 

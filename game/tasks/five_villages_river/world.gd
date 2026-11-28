@@ -71,7 +71,7 @@ func focus_eye(id: String) -> Vector3:
 		"qingbo": return Vector3(2.49,2.62,6.25)
 		"seal": return Vector3(.23,2.02,7.58)
 		"ledger": return Vector3(-2.04,3.32,8.24)
-	return Vector3(-.20,3.72,6.83)
+	return Vector3(0.0,3.50,6.02)
 
 func focus_look(id: String) -> Vector3:
 	match id:
@@ -81,7 +81,7 @@ func focus_look(id: String) -> Vector3:
 		"qingbo": return Vector3(1.85,.99,2.73)
 		"seal": return Vector3(.19,1.00,4.45)
 		"ledger": return Vector3(.64,1.35,1.54)
-	return Vector3(.24,.98,1.60)
+	return Vector3(0.0,1.08,1.20)
 
 func walkable(x: float,z: float) -> bool:
 	if x < -8.0 or x > 8.0 or z < -.92 or z > 9.64: return false
@@ -142,13 +142,13 @@ func _make_seal() -> void:
 	seal_mark = _face(_stage,"Ratified",DAIS+Vector3(0,.859,.04),Vector2(.407,.238),_printed("collective_imprint",true))
 	seal_mark.rotation.x = -PI/2
 	public_seal = _model(_stage,"council_seal","GreatCamphorSeal",DAIS+Vector3(0,.998,0))
-	_box(_stage,Vector3(0,2.80,-1.12),Vector3(6.16,.51,.082),_palette.red)
-	_label(_stage,"黄湖流域  ·  五村山水联席会",Vector3(0,2.81,-1.071),.00386,Color("#fae7bc"))
-	for x in [-3.0,3.0]:
-		_rod(_stage,Vector3(x,0,-1.12),Vector3(x,3.19,-1.12),.062,_palette.dark)
+	_box(_stage,Vector3(0.45,2.86,-1.12),Vector3(5.80,.51,.082),_palette.red)
+	_label(_stage,"黄湖流域  ·  五村山水联席会",Vector3(0.45,2.87,-1.071),.00370,Color("#fae7bc"))
+	for x in [-2.35,3.25]:
+		_rod(_stage,Vector3(x,0,-1.12),Vector3(x,3.25,-1.12),.062,_palette.dark)
 	for side in [-1,1]:
 		for j in 3:
-			_table(_stage,Vector3(side*(4.6+j*.94),0,-.75),.85,.45,.41)
+			_table(_stage,Vector3(side*(4.45+j*1.12),0,-1.35),.85,.45,.41)
 
 func _make_relics() -> void:
 	for i in 8:
@@ -207,7 +207,7 @@ func _make_people() -> void:
 		_new_actor(DELEGATES[i],HOME[i],1.0,i*.19)
 		for j in 3:
 			var side:float = -1 if i<2 else 1
-			var at:=Vector3(side*(4.30+(i%2)*2.13+.44*j),0,-.46+.63*j)
+			var at:=Vector3(side*(4.35+(i%2)*2.48+.72*j),0,-1.72+(i%2)*1.08)
 			_new_actor(NEIGHBORS[i][j],at,1.0,j*.26+i*.13)
 	_reset_people()
 
@@ -236,12 +236,12 @@ func present_village(village:String) -> void:
 	var i:=VILLAGES.find(village)
 	if i<0: return
 	var left:float=-1 if i<2 else 1
-	var start:=Vector3(left*3.12,0,.94 if i%2==0 else 2.42)
+	var start:=Vector3(left*3.26,0,.92 if i%2==0 else 2.52)
 	var members:Array=[DELEGATES[i]]
 	members.append_array(NEIGHBORS[i])
 	for j in members.size():
 		var actor:Node3D=_actors[members[j]]
-		actor.position=start+Vector3(left*(.71*(j%2)),-.002,-.98*(j/2))
+		actor.position=start+Vector3(left*(.84*(j%2)),-.002,-1.08*(j/2))
 		actor.look_at(Vector3(focus_eye(village).x,0,focus_eye(village).z),Vector3.UP,true)
 		if j==0 and _rigs[members[j]].has_pose(&"talk"): _rigs[members[j]].set_pose(&"talk",true)
 
@@ -275,7 +275,7 @@ func _seek_pose(rig:FieldNpcRig,clip:StringName,t:float) -> void:
 	anim.speed_scale=0.
 	anim.seek(anim.get_animation(clip).length*clampf(t,0,.9999),true)
 
-func set_progress(record:Dictionary,_animate:=false) -> void:
+func set_progress(record:Dictionary,animate:=false) -> void:
 	if not _built: return
 	relic_mask=int(record.get("relic_mask",0))
 	sealed=bool(record.get("done",false))
@@ -286,7 +286,7 @@ func set_progress(record:Dictionary,_animate:=false) -> void:
 		_labels[i].visible=placed
 	for i in 4:
 		if (relic_mask & (3<<(i*2)))==(3<<(i*2)): answered+=1
-	basin.set_progress(answered,sealed)
+	basin.set_progress(answered,sealed,animate)
 	seal_mark.visible=sealed
 	set_seal_press(0.)
 

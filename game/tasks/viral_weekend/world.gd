@@ -155,7 +155,7 @@ func _ready() -> void:
 		"mud":FieldPropKit.qingshan_pbr("earth",Color("#a69578"),.94,Vector3.ONE*.70),
 		"stone":FieldPropKit.qingshan_pbr("stone",Color("#a8a99a"),.94,Vector3.ONE*.86),
 		"wet":FieldPropKit.qingshan_pbr("earth",Color("#746951"),.76,Vector3.ONE*1.22),
-		"moss":FieldPropKit.qingshan_pbr("forestFloor",Color("#90a16a"),.94,Vector3.ONE*.78),
+		"moss":FieldPropKit.qingshan_pbr("forest",Color("#90a16a"),.94,Vector3.ONE*.78),
 		"jute":_tone("#b29870"),"black":_tone("#303735"),"metal":_tone("#696f68",.56,.48),
 		"brass":_tone("#ae8960",.5,.4),"red":_tone("#ae483c"),"ochre":_tone("#cea071"),
 		"green":_tone("#567958"),"paper":_tone("#d9ccb0"),"band":_tone("#dcb44f"),
@@ -354,10 +354,11 @@ func _characters() -> void:
 		if person.name == &"Ajie": primary_pose = &"hold_gimbal"
 		if person.name == &"Advisor": primary_pose = &"inspect_bank"
 		_rigs.append(FieldNpcRig.new(person,primary_pose,_actors.size()*.15))
-	var apron := _tone("#384e61")
-	_box(_actors[0],Vector3(0,.87,.15),Vector3(.31,.48,.024),apron)
-	_box(_actors[0],Vector3(0,1.16,.145),Vector3(.226,.22,.025),apron)
-	for i in [-1,1]:_rod(_actors[0],Vector3(i*.08,1.25,.146),Vector3(i*.065,1.40,.095),.009,apron)
+	var apron := _tone("#3c5468",.96)
+	_box(_actors[0],Vector3(0,.83,.154),Vector3(.28,.40,.014),apron)
+	_box(_actors[0],Vector3(0,1.14,.144),Vector3(.21,.22,.014),apron)
+	_box(_actors[0],Vector3(0,1.01,.156),Vector3(.30,.028,.016),apron)
+	for i in [-1,1]:_rod(_actors[0],Vector3(i*.078,1.25,.144),Vector3(i*.068,1.39,.096),.008,apron)
 	# A surveyor's sampling pouch and a press pass distinguish the ecology and investment roles.
 
 	_box(_actors[3],Vector3(0,1.17,.16),Vector3(.086,.12,.014),_mat.paper)
@@ -397,12 +398,12 @@ func set_progress(record: Dictionary,animate := false) -> void:
 	_water.set_shader_parameter("motion",0.0 if EntryPreferences.reduced_motion else 1.0)
 	_rain.emitting = storm_active and not EntryPreferences.reduced_motion
 	_actors[0].position = Vector3(-.85,0,-1.80) if restored else Vector3(-9.18,0,-.64)
-	_actors[1].position = Vector3(-4.60,0,-1.56) if restored else Vector3(-4.0,0,-1.12)
+	_actors[1].position = Vector3(-5.64,0,-1.50) if restored else Vector3(-4.0,0,-1.12)
 	_actors[2].position = Vector3(1.84,0,-1.75) if restored and appointment else Vector3(2.52,0,2.53)
 	_rigs[1].set_pose(&"idle" if restored else &"inspect_bank")
 	_rigs[2].set_pose(&"idle" if record.get("ajie_mode","") == "ban_filming" else &"hold_gimbal")
 	_actors[3].visible = not restored
-	_phone.position = _actors[2].position+Vector3(-.142,1.167,.389)
+	_phone.position = _actors[2].position+Vector3(.24,1.01,.40)
 	_phone.rotation.z = -.07 if not record.get("ajie_guided",false) else 0.
 	if not appointment and record.get("ajie_guided",false):
 		_phone.position.y -= .49

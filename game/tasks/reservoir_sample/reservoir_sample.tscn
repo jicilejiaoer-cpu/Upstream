@@ -1,9 +1,9 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://tasks/reservoir_sample/reservoir_sample.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="2_actor"]
 [ext_resource type="PackedScene" path="res://components/field_visit/interaction_hud.tscn" id="3_visit_hud"]
-[ext_resource type="Theme" path="res://tasks/reservoir_sample/reservoir_theme.tres" id="4_theme"]
+[ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="4_theme"]
 [ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/reservoir_ambience.wav" id="5_amb"]
 [ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/water_scoop.wav" id="6_scoop"]
 [ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/label_stick.wav" id="7_label"]
@@ -11,6 +11,10 @@
 [ext_resource type="AudioStream" path="res://tasks/reservoir_sample/assets/record_stamp.wav" id="9_stamp"]
 [ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="10_dialogue"]
 [ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="11_top_actions"]
+[ext_resource type="Script" path="res://components/field_visit/roam_controller.gd" id="12_roam"]
+[ext_resource type="PackedScene" path="res://components/field_visit/meter_strip.tscn" id="13_meter"]
+[ext_resource type="PackedScene" path="res://components/field_visit/journal_drawer.tscn" id="14_journal"]
+[ext_resource type="PackedScene" path="res://components/field_visit/hold_seal_dock.tscn" id="15_seal"]
 
 [node name="ReservoirSample" type="Node3D"]
 script = ExtResource("1_script")
@@ -31,6 +35,10 @@ far = 400.0
 
 [node name="Targets" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="Roam" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("12_roam")
 
 [node name="Audio" type="Node" parent="."]
 
@@ -85,119 +93,17 @@ mouse_filter = 2
 [node name="VisitHUD" parent="HUD/Overlay" instance=ExtResource("3_visit_hud")]
 unique_name_in_owner = true
 
+[node name="MeterStrip" parent="HUD/Overlay" instance=ExtResource("13_meter")]
+unique_name_in_owner = true
+
 [node name="DialogueOverlay" parent="HUD/Overlay" instance=ExtResource("10_dialogue")]
 unique_name_in_owner = true
 
-[node name="MeterStrip" type="PanelContainer" parent="HUD/Overlay"]
+[node name="HoldSealDock" parent="HUD/Overlay" instance=ExtResource("15_seal")]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 34.0
-offset_top = 106.0
-mouse_filter = 2
-theme_type_variation = &"MeterStrip"
-
-[node name="MeterRow" type="HBoxContainer" parent="HUD/Overlay/MeterStrip"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 11
-
-[node name="WaterLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.94, 0.85, 1)
-theme_override_font_sizes/font_size = 14
-text = "水质 20／Ⅳ 类"
-
-[node name="Sep1" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
-theme_override_font_sizes/font_size = 14
-text = "/"
-
-[node name="TokensLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.89, 0.90, 0.82, 1)
-theme_override_font_sizes/font_size = 14
-text = "筹码 0"
-
-[node name="Sep2" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.74, 0.70, 0.58, 0.65)
-theme_override_font_sizes/font_size = 14
-text = "/"
-
-[node name="RecordLabel" type="Label" parent="HUD/Overlay/MeterStrip/MeterRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.89, 0.77, 0.54, 1)
-theme_override_font_sizes/font_size = 14
-text = "空瓶待取样"
 
 [node name="TopRightActions" parent="HUD/Overlay" instance=ExtResource("11_top_actions")]
 unique_name_in_owner = true
 
-[node name="GuideMargin" type="MarginContainer" parent="HUD/Overlay"]
+[node name="GuideMargin" parent="HUD/Overlay" instance=ExtResource("14_journal")]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -402.0
-offset_top = 104.0
-offset_bottom = 356.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_constants/margin_right = 34
-
-[node name="GuideCard" type="PanelContainer" parent="HUD/Overlay/GuideMargin"]
-layout_mode = 2
-
-[node name="GuideCol" type="VBoxContainer" parent="HUD/Overlay/GuideMargin/GuideCard"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="GuideTitle" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.20, 0.14, 1)
-theme_override_font_sizes/font_size = 16
-text = "库岸取样｜一盏茶的来水"
-
-[node name="Step1Label" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-autowrap_mode = 3
-
-[node name="Step2Label" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-autowrap_mode = 3
-
-[node name="SpotDetailLabel" type="Label" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.34, 0.28, 1)
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
-
-[node name="GuideNavRow" type="HBoxContainer" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="NavInletBtn" type="Button" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol/GuideNavRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PaperTab"
-text = "前往北溪入库口"
-
-[node name="NavDeskBtn" type="Button" parent="HUD/Overlay/GuideMargin/GuideCard/GuideCol/GuideNavRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PaperTab"
-text = "回到茶棚取样桌"

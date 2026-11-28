@@ -43,6 +43,7 @@ var _class := Node3D.new()
 var _pull := 0.0
 var _swing: Tween
 var _rejection: Tween
+var _water_tween: Tween
 var _preview := ""
 var _ready_to_show := false
 
@@ -267,7 +268,13 @@ func _lecture() -> void:
 	_drawing.position = Vector3(1.55,0.79,-1.08)
 	add_child(_drawing)
 	_box(_drawing,Vector3(0,0.70,0),Vector3(1.61,0.91,0.066),_mat.wood)
-	_sign(_drawing,BOARD,Vector3(0,0.70,0.037),Vector2(1.54,0.85))
+	_sign(_drawing,BOARD,Vector3(0,0.70,0.037),Vector2(1.54,0.85),Color(1.0,0.99,0.96,1.0))
+	var board_fill := OmniLight3D.new()
+	board_fill.position = Vector3(0, 1.05, 0.72)
+	board_fill.light_color = Color("#fff4dc")
+	board_fill.light_energy = 0.55
+	board_fill.omni_range = 2.8
+	_drawing.add_child(board_fill)
 	for x in [-0.60,0.60]:
 		_box(_drawing,Vector3(x,0.17,0),Vector3(0.046,0.35,0.046),_mat.wood)
 	var glass := _color("#9bbab3",0.21)
@@ -358,10 +365,11 @@ func _person(parent: Node3D, packed: PackedScene, id: String, pos: Vector3, yaw:
 	return actor
 
 
-func set_progress(record: Dictionary, _animate := false) -> void:
+func set_progress(record: Dictionary, animate := false) -> void:
 	_record = record.duplicate()
 	if not _ready_to_show:
 		return
+	var was_flowing := flowing
 	var planned: bool = record.get("school_planned",false)
 	var gate_open: bool = record.get("sluice_open",false)
 	opened = record.get("done",false)
@@ -374,16 +382,32 @@ func set_progress(record: Dictionary, _animate := false) -> void:
 	_field[1].visible = flowing
 	_class.visible = opened
 	_gate.position.y = 0.67 if gate_open else 0.25
+	var cascade := animate and flowing and not was_flowing and not EntryPreferences.reduced_motion
+	if _water_tween:
+		_water_tween.kill()
+	if cascade:
+		_water_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	for i in 3:
 		_beds[i].visible = i < settled_cells
 		_flags[i].material_override = _mat.green if i < settled_cells else _mat.rope
 		var material := _surfaces[i].material_override as ShaderMaterial
-		material.set_shader_parameter("tint",TAIL_COLOR[i] if flowing else Color("#a28c65"))
+		if cascade:
+			material.set_shader_parameter("tint", Color("#a28c65"))
+			var goal: Color = TAIL_COLOR[i]
+			_water_tween.tween_method(func(c: Color) -> void: material.set_shader_parameter("tint", c),
+				Color("#a28c65"), goal, 0.42).set_delay(i * 0.30)
+		else:
+			material.set_shader_parameter("tint",TAIL_COLOR[i] if flowing else Color("#a28c65"))
 		material.set_shader_parameter("flow_speed",1.75 if flowing and not EntryPreferences.reduced_motion else 0.0)
 		_surfaces[i].visible = gate_open
 	for i in [3,4]:
 		var material := _surfaces[i].material_override as ShaderMaterial
-		material.set_shader_parameter("tint",TAIL_COLOR[2] if flowing and i==4 else Color("#947a50"))
+		if cascade and i == 4:
+			material.set_shader_parameter("tint", Color("#947a50"))
+			_water_tween.tween_method(func(c: Color) -> void: material.set_shader_parameter("tint", c),
+				Color("#947a50"), TAIL_COLOR[2], 0.42).set_delay(0.90)
+		else:
+			material.set_shader_parameter("tint",TAIL_COLOR[2] if flowing and i==4 else Color("#947a50"))
 		material.set_shader_parameter("flow_speed",1.75 if not EntryPreferences.reduced_motion else 0.0)
 	for i in 2:
 		var mounted := bool(board_mask & (1 << i))
@@ -472,10 +496,12 @@ func _mesh(parent: Node3D,mesh: Mesh,pos: Vector3,material: Material) -> MeshIns
 	return item
 
 
-func _sign(parent: Node3D,texture: Texture2D,pos: Vector3,size: Vector2) -> void:
+func _sign(parent: Node3D,texture: Texture2D,pos: Vector3,size: Vector2,tint := Color(0.93,0.91,0.87,1.0)) -> void:
 	var quad := QuadMesh.new()
 	quad.size = size
-	_mesh(parent,quad,pos,FieldPropKit.paper_mat(texture))
+	var mat := FieldPropKit.paper_mat(texture)
+	mat.albedo_color = tint
+	_mesh(parent,quad,pos,mat)
 
 
 func _label(parent: Node3D,words: String,pos: Vector3,size: float,ink: Color) -> void:

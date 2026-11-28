@@ -30,6 +30,8 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	dialogue.advance_requested.connect(_resume_walk)
+	seal.hold_progress_changed.connect(world.set_seal_progress)
+	seal.hold_cancelled.connect(_on_seal_cancelled)
 	seal.hold_completed.connect(_stamp)
 	paper_sfx = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sfx = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -76,6 +78,7 @@ func _refresh(animate_season := false) -> void:
 	var done: bool = entry.record.done
 	world.set_winter(winter, animate_season)
 	world.set_sample_drawn(done or sampled)
+	world.set_retest_stamped(done)
 	$Fieldworker/Torch.visible = not winter
 	hud.set_location(copy.winter if winter else copy.night, copy.winter_place if winter else copy.night_place)
 	hud.set_help(copy.winter_guide if winter else copy.guide)
@@ -107,6 +110,7 @@ func _open_station(id: String) -> void:
 		roam.exit_focus()
 		return
 	var station: Dictionary = copy.stations[index]
+	world.set_station_pose(index, &"nod" if entry.record.done else &"talk")
 	if entry.record.done:
 		_receipt("done", ["leave", "back"])
 	elif not entry.done.get("shanshui_ledger", false):
@@ -170,20 +174,31 @@ func _submit(op: String, args: Dictionary, receipt: String) -> void:
 		_beat(copy.title, copy.retry, ["back"])
 		return
 	entry = TaskLink.entry(TASK)
+	world.set_station_pose(_station(), &"nod")
+	if op == "retest_water":
+		world.set_retest_stamped(true)
 	FieldAudio.play_sfx(stamp_sfx if op == "retest_water" else paper_sfx)
 	meter.set_standard_readings(entry.progress, copy.finished if entry.record.done else "", {"show_vetoes": false})
 	_receipt(receipt, ["leave", "back"] if entry.record.done else ["continue"])
 
 
+func _on_seal_cancelled(_count: int) -> void:
+	world.set_seal_progress(0.0)
+	_beat("老茶农", "手抬早了些，朱印还没吃进复测单。按稳长按按钮或空格键，等印环合拢再松手。", ["back"], true)
+
+
 func _stamp() -> void:
 	if sampled and seal.visible:
 		seal.hide()
+		world.set_seal_progress(0.0)
 		_submit("retest_water", {}, "done")
 
 
 func _resume_walk() -> void:
 	seal.cancel_hold()
 	seal.hide()
+	world.set_seal_progress(0.0)
+	world.set_station_pose(_station(), &"idle")
 	sampled = false
 	dialogue.hide_dialogue()
 	roam.exit_focus()

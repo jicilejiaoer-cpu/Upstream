@@ -146,7 +146,7 @@ func _ready() -> void:
 		"darkwood":FieldPropKit.qingshan_pbr("timber",Color("#816d55"),.93,Vector3.ONE*.9),
 		"plaster":FieldPropKit.qingshan_pbr("plaster",Color("#d0c7b1"),.95,Vector3.ONE),
 		"stone":FieldPropKit.qingshan_pbr("paving",Color("#aba995"),.93,Vector3.ONE*.80),
-		"ground":FieldPropKit.qingshan_pbr("footpath",Color("#b1a58c"),.93,Vector3.ONE*.65),
+		"ground":FieldPropKit.qingshan_pbr("paving",Color("#b4ac98"),.94,Vector3.ONE*.62),
 		"red":_tone("#924938"),"green":_tone("#3c6254"),"blue":_tone("#456270"),
 		"ink":_tone("#303b38"),"iron":_tone("#666f67",.62,.47),"linen":_tone("#c9b388"),
 		"paper":_tone("#e8d9b7"),"gold":_tone("#caa161",.40,.53),"jade":_tone("#82988a",.43),
@@ -249,8 +249,8 @@ func _classroom() -> void:
 	_box(_display,Vector3(0,0,-.04),Vector3(.81,.61,.079),_palette.darkwood)
 	for dx in [-.32,.32]:
 		_rod(_display,Vector3(dx,-.40,-.02),Vector3(dx,-.01,-.06),.021,_palette.elm)
-	_box(self,Vector3(10.71,2.56,-.20),Vector3(1.82,.38,.080),_palette.darkwood)
-	_label(self,"青 山 学 堂",Vector3(10.71,2.565,-.151),.0044,Color("#f3d7a0"))
+	_box(self,Vector3(10.71,2.38,-.20),Vector3(1.82,.38,.080),_palette.darkwood)
+	_label(self,"青 山 学 堂",Vector3(10.71,2.385,-.151),.0044,Color("#f3d7a0"))
 
 
 func _villagers() -> void:
@@ -281,16 +281,17 @@ func _lights() -> void:
 	# Actual string lights weave across the loading yard and the original wooden umbrellas.
 	for k in 2:
 		var parent := _meal_lights if k==0 else _school_lights
-		var a := Vector3(-9.38,2.71,.44) if k==0 else Vector3(5.76,2.83,.38)
-		var b := Vector3(-2.22,2.76,.44) if k==0 else Vector3(13.40,2.77,.40)
+		var a := Vector3(-9.38,2.78,.44) if k==0 else Vector3(5.76,3.18,.38)
+		var b := Vector3(-2.22,2.82,.44) if k==0 else Vector3(13.40,3.14,.40)
 		for end in [a,b]:
 			_rod(self,Vector3(end.x,0,end.z),end,.038,_palette.darkwood)
+		var sag := .20 if k==0 else .14
 		for i in 9:
 			var t := i/8.
-			var pt := a.lerp(b,t)-Vector3.UP*.22*sin(PI*t)
+			var pt := a.lerp(b,t)-Vector3.UP*sag*sin(PI*t)
 			if i<8:
 				var t2 := (i+1)/8.
-				_rod(self,pt,a.lerp(b,t2)-Vector3.UP*.22*sin(PI*t2),.007,_palette.ink)
+				_rod(self,pt,a.lerp(b,t2)-Vector3.UP*sag*sin(PI*t2),.007,_palette.ink)
 			_rod(self,pt,pt-Vector3.UP*.070,.009,_palette.ink)
 			var sphere := SphereMesh.new()
 			sphere.radius = .052
@@ -338,7 +339,8 @@ func set_progress(record: Dictionary,animate := false) -> void:
 	_rigs[0].set_pose(&"tea_story" if seated else &"idle")
 	_cast[1].position = Vector3(-5.26,0,1.07) if seated else Vector3(-12.48,0,.77)
 	_cast[1].rotation_degrees.y = -7 if seated else 9
-	_cast[2].position = Vector3(6.42,0,.56) if class_time or not seated else Vector3(-4.02,0,.89)
+	_cast[2].position = Vector3(6.42,0,.56) if class_time or not seated else Vector3(-4.42,0,.70)
+	_cast[2].rotation_degrees.y = 16. if class_time or not seated else 8.
 	_cast[3].position = Vector3(7.04,0,.65)
 	_cast[4].position = Vector3(11.95,0,.50) if class_time else Vector3(1.13,0,.53)
 	_cast[5].position = Vector3(8.20,0,2.12) if class_time else Vector3(-7.46,0,1.07)

@@ -19,3 +19,4 @@ static func apply(tx: Settlement, op: String) -> void:
 	if task["compensation"] and task["work_note"]:
 		tx.set_progress("warmth", 35)
 		tx.mark("done")
+		tx.cue("chen_accounts_settled")

@@ -42,6 +42,8 @@ func _ready() -> void:
 	actions.map_requested.connect(_leave)
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
+	seal.hold_progress_changed.connect(world.set_seal_charge)
+	seal.hold_cancelled.connect(_on_seal_cancelled)
 	seal.hold_completed.connect(_stamp)
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -131,6 +133,7 @@ func _beat(speaker: String, line: String, ids: Array, stamping := false, instant
 			"disabled": id in notes_read or (id == "survey_beam" and notes_read.size() < NOTE_IDS.size())})
 	dialogue.show_beat(copy.names[speaker], line, choices, {"capture_confirm_keys": not stamping,
 		"choices_bottom": 158.0, "show_continue": false, "instant": instant})
+	world.set_actor_pose(speaker, &"talk")
 
 
 func _open_station(id: String) -> void:
@@ -265,6 +268,9 @@ func _move_ruler(direction: int) -> void:
 		return
 	joint_offset = clampi(joint_offset + direction, -2, 2)
 	world.show_ruler(record.joints_aligned, joint_offset, record.joints_aligned)
+	paper_sound.pitch_scale = 0.84 if direction < 0 else 0.96
+	FieldAudio.play_sfx(paper_sound)
+	paper_sound.pitch_scale = 1.0
 	_workbench("", true)
 	var active := 2 if joint_offset == 0 else (0 if direction < 0 else 1)
 	dialogue.set_active_choice(active)
@@ -338,16 +344,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_move_ruler(-1 if event.keycode == KEY_LEFT else 1)
 
 
+func _on_seal_cancelled(_count: int) -> void:
+	world.set_seal_charge(0.0)
+	if roam.active_focus == "shelf" and seal.visible and not record.done:
+		_beat("carpenter", "落印未稳，再长按片刻把东坞礼堂的暖灯点亮。", ["back"], true)
+
+
 func _stamp() -> void:
 	if roam.active_focus != "shelf" or not seal.visible:
 		return
+	world.set_seal_charge(0.0)
 	seal.hide()
 	if _submit("raise_beam", {"step": "seal"}):
+		roam.enter_focus("shelf", world.comparison_eye(), world.comparison_look(), 54.0)
+		if EntryPreferences.reduced_motion:
+			roam.update_camera(1.0)
 		_beat("carpenter", copy.open_receipt, ["continue", "leave"])
 
 
 func _close() -> void:
 	ruler_pointer = NO_POINTER
+	world.set_seal_charge(0.0)
+	world.reset_actor_poses()
 	seal.cancel_hold()
 	seal.hide()
 	held_sample = ""

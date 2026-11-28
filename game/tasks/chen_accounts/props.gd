@@ -225,19 +225,72 @@ static func billhook(parent: Node3D) -> Node3D:
 	root.position = Vector3(-2.5, 0.98, -0.65)
 	root.rotation_degrees.y = -18
 	rod(root, Vector3(0, 0, 0.1), Vector3(0, 0, 0.72), 0.065, material("6a4630"))
-	for z in [0.2, 0.5]:
-		oval(root, Vector3(0, 0.06, z), Vector3(0.025, 0.008, 0.025), material("b1a68a"))
-	# Concave blade outline includes a visible notch rather than a painted symbol.
+	# Iron ferrule binding handle to tang.
+	rod(root, Vector3(0, 0, 0.06), Vector3(0, 0, 0.18), 0.072, material("3e403b", 0.0))
+	for z in [0.24, 0.52]:
+		oval(root, Vector3(0, 0.062, z), Vector3(0.025, 0.008, 0.025), material("b1a68a"))
+	# Extruded forged-iron blade with visible notch and bevel thickness.
 	var outline := PackedVector2Array([Vector2(-0.055,0.15),Vector2(-0.12,-0.58),Vector2(-0.05,-0.91),Vector2(0.13,-1.04),Vector2(0.34,-0.97),Vector2(0.20,-0.79),Vector2(0.13,-0.78),Vector2(0.20,-0.46),Vector2(0.12,-0.38),Vector2(0.20,-0.29),Vector2(0.16,0.15)])
 	var indices := Geometry2D.triangulate_polygon(outline)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y_top := 0.036
+	var y_bot := 0.016
 	for index in indices:
 		tool.set_normal(Vector3.UP)
 		tool.set_uv(outline[index])
-		tool.add_vertex(Vector3(outline[index].x, 0.025, outline[index].y))
-	shape(root, Vector3.ZERO, tool.commit(), material("65675f", 0.0))
+		tool.add_vertex(Vector3(outline[index].x, y_top, outline[index].y))
+	for i in range(0, indices.size(), 3):
+		for k in [0, 2, 1]:
+			var idx := indices[i + k]
+			tool.set_normal(Vector3.DOWN)
+			tool.set_uv(outline[idx])
+			tool.add_vertex(Vector3(outline[idx].x, y_bot, outline[idx].y))
+	var n := outline.size()
+	for i in n:
+		var a := outline[i]
+		var b := outline[(i + 1) % n]
+		var edge := Vector3(b.x - a.x, 0.0, b.y - a.y)
+		var side_n := Vector3(edge.z, 0.0, -edge.x).normalized()
+		var t0 := Vector3(a.x, y_top, a.y)
+		var t1 := Vector3(b.x, y_top, b.y)
+		var b0 := Vector3(a.x, y_bot, a.y)
+		var b1 := Vector3(b.x, y_bot, b.y)
+		for v in [t0, b0, b1, t0, b1, t1]:
+			tool.set_normal(side_n)
+			tool.add_vertex(v)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color("5a5d58")
+	iron.roughness = 0.48
+	iron.metallic = 0.52
+	shape(root, Vector3.ZERO, tool.commit(), iron)
 	return root
+
+
+static func desk_lantern(parent: Node3D) -> OmniLight3D:
+	var root := Node3D.new()
+	root.name = "DeskLantern"
+	root.position = Vector3(-3.08, 0.90, -1.62)
+	parent.add_child(root)
+	var wood := material("4d3929")
+	box(root, Vector3(0, 0.04, 0), Vector3(0.32, 0.08, 0.32), wood)
+	box(root, Vector3(0, 0.56, 0), Vector3(0.34, 0.06, 0.34), wood)
+	var shade := StandardMaterial3D.new()
+	shade.albedo_color = Color(0.96, 0.88, 0.70)
+	shade.roughness = 0.88
+	shade.emission_enabled = true
+	shade.emission = Color(1.0, 0.80, 0.48)
+	shade.emission_energy_multiplier = 0.55
+	box(root, Vector3(0, 0.30, 0), Vector3(0.24, 0.44, 0.24), shade)
+	var lamp := OmniLight3D.new()
+	lamp.name = "DeskWarmLight"
+	lamp.position = Vector3(-2.6, 2.25, -1.1)
+	lamp.light_color = Color(1.0, 0.88, 0.68)
+	lamp.light_energy = 0.35
+	lamp.omni_range = 7.5
+	lamp.shadow_enabled = false
+	parent.add_child(lamp)
+	return lamp
 
 
 static func chen(parent: Node3D) -> Dictionary:

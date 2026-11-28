@@ -13,6 +13,36 @@ const WATER_CLASSES := ["Ⅳ 类", "Ⅲ 类", "Ⅱ 类", "Ⅰ 类"]
 
 @onready var row: HBoxContainer = %MeterRow
 
+var _last_summary := ""
+var _pulse_tween: Tween
+
+
+func _ready() -> void:
+	if get_viewport() and not get_viewport().size_changed.is_connected(_sync_density):
+		get_viewport().size_changed.connect(_sync_density)
+	_sync_density()
+
+
+func _reduced_motion() -> bool:
+	var prefs := get_node_or_null("/root/EntryPreferences")
+	return prefs != null and bool(prefs.get("reduced_motion"))
+
+
+func _is_compact() -> bool:
+	return get_viewport() != null and get_viewport().get_visible_rect().size.x <= 1020.0
+
+
+func _sync_density() -> void:
+	if row == null:
+		return
+	var compact := _is_compact()
+	row.add_theme_constant_override("separation", 7 if compact else 10)
+	var px := 12 if compact else 13
+	for child in row.get_children():
+		if child is Label:
+			child.add_theme_font_size_override("font_size", px)
+	reset_size()
+
 
 static func water_tier(clarity: int) -> int:
 	if clarity <= 30:
@@ -31,8 +61,13 @@ static func water_class(clarity: int) -> String:
 func set_entries(items: Array) -> void:
 	if row == null:
 		return
+	var prev_summary := _last_summary
 	for child in row.get_children():
+		row.remove_child(child)
 		child.queue_free()
+	var compact := _is_compact()
+	row.add_theme_constant_override("separation", 7 if compact else 10)
+	var px := 12 if compact else 13
 	var added := 0
 	for raw in items:
 		if not (raw is Dictionary):
@@ -44,16 +79,25 @@ func set_entries(items: Array) -> void:
 			var sep := Label.new()
 			sep.text = "/"
 			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sep.add_theme_font_size_override("font_size", 13)
+			sep.add_theme_font_size_override("font_size", px)
 			sep.add_theme_color_override("font_color", COLOR_SEP)
 			row.add_child(sep)
 		var lbl := Label.new()
 		lbl.text = text
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_font_size_override("font_size", px)
 		lbl.add_theme_color_override("font_color", raw.get("color", COLOR_WATER))
 		row.add_child(lbl)
 		added += 1
+	reset_size()
+	var next_summary := summary_text()
+	_last_summary = next_summary
+	if not prev_summary.is_empty() and next_summary != prev_summary and not _reduced_motion() and is_inside_tree():
+		if _pulse_tween:
+			_pulse_tween.kill()
+		modulate = Color(1.18, 1.12, 0.94, 1.0)
+		_pulse_tween = create_tween().set_trans(Tween.TRANS_SINE)
+		_pulse_tween.tween_property(self, "modulate", Color.WHITE, 0.36)
 
 
 func set_standard_readings(progress: Dictionary, extra_text := "", options := {}) -> void:

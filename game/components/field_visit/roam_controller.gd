@@ -36,6 +36,8 @@ var _height_fn: Callable
 var _walkable_fn: Callable
 var _astar_region := Rect2i(-24, -24, 48, 48)
 var _astar_step := 0.5
+var _nav_grid: AStarGrid2D
+var _nav_dirty := true
 var _hotspots: Dictionary = {}
 var _pin_buttons: Dictionary = {}
 var _pending_hotspot := ""
@@ -74,7 +76,10 @@ func setup(
 	_walkable_fn = walkable_fn
 	_astar_region = astar_region
 	_astar_step = astar_step
+	_nav_dirty = true
 	visit_hud = hud
+	if visit_hud != null and world_pins != null:
+		visit_hud.show_aim_marker = false
 	if dialogue != null:
 		bind_dialogue(dialogue)
 	else:
@@ -212,10 +217,21 @@ func bind_dialogue(overlay: Control) -> void:
 	_sync_visit_hud_visibility()
 
 
+func _dialogue_blocks_roam() -> bool:
+	return dialogue_overlay != null and dialogue_overlay.visible
+
+
 func _sync_visit_hud_visibility() -> void:
+	var dlg_open := _dialogue_blocks_roam()
+	if dlg_open:
+		_clear_gestures()
+		_pending_hotspot = ""
+		if player:
+			player.stop()
+		if _walk_ring:
+			_walk_ring.hide()
 	if visit_hud == null:
 		return
-	var dlg_open := dialogue_overlay != null and dialogue_overlay.visible
 	visit_hud.set_active(roaming and not dlg_open)
 
 
@@ -248,26 +264,46 @@ func exit_focus() -> void:
 	focus_changed.emit("")
 
 
+func invalidate_nav_grid() -> void:
+	_nav_dirty = true
+
+
+func _ensure_nav_grid() -> AStarGrid2D:
+	if _nav_grid == null:
+		_nav_grid = AStarGrid2D.new()
+	if _nav_dirty:
+		_nav_grid.region = _astar_region
+		_nav_grid.cell_size = Vector2(_astar_step, _astar_step)
+		_nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		_nav_grid.update()
+		for j in range(_nav_grid.region.position.y, _nav_grid.region.end.y):
+			for i in range(_nav_grid.region.position.x, _nav_grid.region.end.x):
+				var solid := not bool(_walkable_fn.call(float(i) * _astar_step, float(j) * _astar_step))
+				_nav_grid.set_point_solid(Vector2i(i, j), solid)
+		_nav_dirty = false
+	return _nav_grid
+
+
 func plan_walk(target: Vector2, hotspot := "") -> bool:
 	if player == null or not _walkable_fn.is_valid():
 		return false
-	var grid := AStarGrid2D.new()
-	grid.region = _astar_region
-	grid.cell_size = Vector2(_astar_step, _astar_step)
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.update()
-	for j in range(grid.region.position.y, grid.region.end.y):
-		for i in range(grid.region.position.x, grid.region.end.x):
-			if not bool(_walkable_fn.call(float(i) * _astar_step, float(j) * _astar_step)):
-				grid.set_point_solid(Vector2i(i, j))
+	var grid := _ensure_nav_grid()
 	var inv := 1.0 / _astar_step
 	var from := Vector2i((Vector2(player.global_position.x, player.global_position.z) * inv).round())
 	var to := Vector2i((target * inv).round())
 	if not grid.is_in_boundsv(from) or not grid.is_in_boundsv(to):
 		return false
-	grid.set_point_solid(from, false)
-	grid.set_point_solid(to, false)
+	var from_was_solid := grid.is_point_solid(from)
+	var to_was_solid := grid.is_point_solid(to)
+	if from_was_solid:
+		grid.set_point_solid(from, false)
+	if to_was_solid:
+		grid.set_point_solid(to, false)
 	var waypoints := grid.get_point_path(from, to)
+	if from_was_solid:
+		grid.set_point_solid(from, true)
+	if to_was_solid:
+		grid.set_point_solid(to, true)
 	if waypoints.is_empty():
 		return false
 	waypoints.remove_at(0)
@@ -296,6 +332,8 @@ func update_camera(blend: float) -> void:
 		var horiz := cos(cam_pitch) * dist
 		var offset := Vector3(sin(cam_yaw) * horiz, sin(cam_pitch) * dist, cos(cam_yaw) * horiz)
 		desired_eye = desired_look + offset
+		if _height_fn.is_valid():
+			desired_eye.y = maxf(desired_eye.y, float(_height_fn.call(desired_eye.x, desired_eye.z)) + 0.45)
 		desired_fov = roam_fov
 	else:
 		desired_look = _focus_look
@@ -314,12 +352,15 @@ func update_camera(blend: float) -> void:
 func update_world_pins() -> void:
 	if world_pins == null or camera == null or player == null:
 		return
-	var show_pins := roaming and input_enabled
+	var show_pins := roaming and input_enabled and not _dialogue_blocks_roam()
 	world_pins.visible = show_pins
 	if not show_pins:
 		return
 	var vp_rect := get_viewport().get_visible_rect()
 	var safe_rect := Rect2(20.0, 64.0, vp_rect.size.x - 40.0, vp_rect.size.y - 126.0)
+	var tl_exclude := Rect2(0.0, 0.0, minf(530.0, vp_rect.size.x * 0.54), 150.0)
+	var tr_exclude := Rect2(vp_rect.size.x - 208.0, 0.0, 208.0, 104.0)
+	var active_aim := String(visit_hud.current.action_id) if (visit_hud != null and visit_hud.current != null) else ""
 	var player_xz := Vector2(player.global_position.x, player.global_position.z)
 	for id: String in _hotspots:
 		var btn: Button = _pin_buttons.get(id)
@@ -342,9 +383,15 @@ func update_world_pins() -> void:
 		if dist > pin_show_distance and not primary:
 			btn.visible = false
 			continue
-		btn.text = String(info["label"]) if (primary or dist < pin_label_distance) else "◇"
+		var is_current := active_aim == id
+		btn.text = String(info["label"]) if (primary or is_current or dist < pin_label_distance) else "◇"
+		btn.modulate = Color(1.08, 1.02, 0.88, 1.0) if is_current else Color.WHITE
 		btn.reset_size()
 		btn.position = scr - btn.size * 0.5
+		var btn_rect := Rect2(btn.position, btn.size)
+		if btn_rect.intersects(tl_exclude) or btn_rect.intersects(tr_exclude):
+			btn.visible = false
+			continue
 		btn.visible = true
 
 
@@ -385,7 +432,7 @@ func _on_player_moved(feet: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
-	if roaming and input_enabled:
+	if roaming and input_enabled and not _dialogue_blocks_roam():
 		var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
 		var axis := (keys + _touch_stick_axis).limit_length().rotated(-cam_yaw)
 		player.reduced_motion = _reduced_motion()
@@ -398,7 +445,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not roaming or not input_enabled or camera == null:
+	if not roaming or not input_enabled or _dialogue_blocks_roam() or camera == null:
 		return
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:

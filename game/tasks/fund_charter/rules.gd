@@ -37,3 +37,4 @@ static func apply(tx: Settlement, op: String) -> void:
 	tx.open_spring()
 	if final_empathy >= 2 and int(tx.state["warmth"]) >= 0:
 		tx.add_progress("warmth", 6)
+	tx.cue("charter_sealed", {"empathy": final_empathy})

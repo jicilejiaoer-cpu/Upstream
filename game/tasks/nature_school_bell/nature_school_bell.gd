@@ -41,7 +41,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_bell_pull)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_bell_pull(0.0))
+	seal.hold_cancelled.connect(_on_bell_cancelled)
 	seal.hold_completed.connect(_ring)
 	bell_sound = FieldAudio.make_player(self, BELL_SOUND, FieldAudio.SFX_DB, "SchoolBell")
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
@@ -220,9 +220,11 @@ func _on_choice(id: String) -> void:
 			if preview == "rammed_earth_campus" and _submit("plan_school", {"choice": preview}):
 				preview = ""
 				world.preview_plan(preview)
+				FieldAudio.play_sfx(paper_sound)
 				_beat("principal", copy.plan_receipt, ["continue"])
 		"open_gate":
 			if _submit("build_wetland", {"step": "open_gate"}):
+				FieldAudio.play_sfx(paper_sound)
 				_wetland()
 		"gravel", "roots", "pond":
 			held = id
@@ -231,6 +233,7 @@ func _on_choice(id: String) -> void:
 			_place_unit(CELLS.find(id))
 		"flow":
 			if _submit("build_wetland", {"step": "flow"}):
+				FieldAudio.play_sfx(paper_sound)
 				_beat("principal", copy.flow_receipt, ["continue"])
 		"baseline", "today":
 			held = id
@@ -257,6 +260,7 @@ func _place_unit(index: int) -> void:
 		return
 	if _submit("build_wetland", {"step": "place", "unit": held}):
 		held = ""
+		FieldAudio.play_sfx(paper_sound)
 		_wetland(copy.filled % [index + 1, copy.cell_notes[index]])
 
 
@@ -274,6 +278,12 @@ func _place_sample(index: int) -> void:
 			_beat("girl", copy.board_receipt, ["continue"])
 		else:
 			_board(copy.mounted % label)
+
+
+func _on_bell_cancelled(_count: int) -> void:
+	world.set_bell_pull(0.0)
+	if roam.active_focus == "bell" and seal.visible and not record.done:
+		_beat("girl", "铃绳还没拉稳，再长按一会儿让铜铃响遍山谷。", ["back"], true)
 
 
 func _ring() -> void:

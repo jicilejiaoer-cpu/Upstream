@@ -23,6 +23,7 @@ var record: Dictionary
 var stamp_pointer := NO_POINTER
 var paper_sound: AudioStreamPlayer
 var stamp_sound: AudioStreamPlayer
+var ambience_sound: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -34,11 +35,12 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_veto_press)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_veto_press(0.0))
+	seal.hold_cancelled.connect(_on_veto_cancelled)
 	seal.hold_completed.connect(_stamp)
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
-	FieldAudio.play_ambience(FieldAudio.make_player(self, FieldAudio.AMBIENCE_BAMBOO, FieldAudio.AMBIENCE_DB))
+	ambience_sound = FieldAudio.make_player(self, FieldAudio.AMBIENCE_BAMBOO, FieldAudio.AMBIENCE_DB)
+	FieldAudio.play_ambience(ambience_sound)
 	roam.setup(player, $Camera3D, $HudLayer/HUD/WorldPins, $Targets, world.ground_height,
 			world.walkable, Rect2i(-32, -22, 68, 46), 0.5, hud, dialogue)
 	for site: String in SITES:
@@ -86,6 +88,9 @@ func _refresh(animate := false) -> void:
 	record = entry.record
 	world.set_progress(record, animate)
 	var storm: bool = record.compromise_accepted and not record.done
+	if ambience_sound:
+		ambience_sound.pitch_scale = 0.78 if storm else 1.0
+		ambience_sound.volume_db = (FieldAudio.AMBIENCE_DB + 3.0) if storm else FieldAudio.AMBIENCE_DB
 	hud.set_location(copy.open_period if record.done else (copy.storm_period if storm else copy.period), copy.place)
 	hud.set_help(copy.help)
 	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": true})
@@ -162,6 +167,7 @@ func _inspect(id: String) -> void:
 	var was_complete: bool = record.crisis_inspected
 	if not _seen(id) and not _submit("inspect_crisis", {"evidence": id}):
 		return
+	FieldAudio.play_sfx(paper_sound)
 	var line: String = copy.evidence[id]
 	if not was_complete and record.crisis_inspected:
 		line += "\n" + String(copy.all_evidence)
@@ -194,6 +200,12 @@ func _arm_stamp() -> void:
 	seal.show()
 	seal.configure(true, copy.hold_label, copy.hold_progress)
 	_beat("worker", copy.hold_prompt, ["put_down"], true)
+
+
+func _on_veto_cancelled(_count: int) -> void:
+	world.set_veto_press(0.0)
+	if roam.active_focus == "contract" and seal.visible and not record.done:
+		_beat("worker", "朱砂木印还没按实，再长按一会儿叫停越界营地。", ["put_down"], true)
 
 
 func _stamp() -> void:
@@ -268,6 +280,7 @@ func _on_choice(id: String) -> void:
 			_go_to("gate")
 		"appointment_guide", "ban_filming":
 			if _submit("guide_ajie", {"choice": id}):
+				FieldAudio.play_sfx(paper_sound)
 				_beat("ajie", copy[id], ["go_next", "continue"])
 		"read_contract":
 			_read_contract()
@@ -278,9 +291,11 @@ func _on_choice(id: String) -> void:
 			_read_contract()
 		"compromise":
 			if _submit("veto_camp", {"choice": id}):
+				FieldAudio.play_sfx(paper_sound)
 				_storm()
 		"compromise_rectify":
 			if _submit("veto_camp", {"choice": id}):
+				FieldAudio.play_sfx(stamp_sound)
 				_receipt()
 
 

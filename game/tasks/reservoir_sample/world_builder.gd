@@ -32,7 +32,7 @@ const TEX_PLAQUE := preload("res://tasks/reservoir_sample/assets/pavilion_plaque
 const SCENE_TEA_FARMER := preload("res://tasks/reservoir_sample/assets/tea_farmer.glb")
 const SCENE_BAMBOO_GROVE := preload("res://tasks/reservoir_sample/assets/bamboo_grove.glb")
 
-const SHADER_SKY := preload("res://src/world/qingshan/sky.gdshader")
+const ENV_DAYLIGHT := preload("res://components/field_env/env_daylight_spring.tscn")
 const SHADER_WATER := preload("res://src/world/qingshan/water.gdshader")
 const SHADER_CREEK := preload("res://tasks/reservoir_sample/creek_flow.gdshader")
 const SHADER_RIDGE := preload("res://tasks/reservoir_sample/distant_ridge.gdshader")
@@ -164,51 +164,7 @@ static func build_all(world_root: Node3D) -> Dictionary:
 
 
 static func _build_sky_and_light(parent: Node3D) -> void:
-	# Match the exact Qingshan daylight & mist tone shared by old_qingshan and fund_charter.
-	var env := Environment.new()
-	var sky := Sky.new()
-	var sky_mat := ShaderMaterial.new()
-	sky_mat.shader = SHADER_SKY
-	sky_mat.set_shader_parameter("panorama", TEX_SKY)
-	sky_mat.set_shader_parameter("mist", 0.20)
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.82, 0.86, 0.90)
-	env.ambient_light_sky_contribution = 0.28
-	env.ambient_light_energy = 0.48
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.71, 0.78, 0.77)
-	env.fog_light_energy = 0.85
-	env.fog_density = 0.0044
-	env.fog_sky_affect = 0.14
-
-	var world_env := WorldEnvironment.new()
-	world_env.name = "WorldEnvironment"
-	world_env.environment = env
-	parent.add_child(world_env)
-
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sunlight"
-	sun.rotation_degrees = Vector3(-46.0, -36.0, 0.0)
-	sun.light_color = Color(1.0, 0.92, 0.80)
-	sun.light_energy = 0.66
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.80
-	sun.shadow_bias = 0.055
-	sun.directional_shadow_max_distance = 50.0
-	parent.add_child(sun)
-
-	var fill := DirectionalLight3D.new()
-	fill.name = "SkyFill"
-	fill.rotation_degrees = Vector3(-28.0, 145.0, 0.0)
-	fill.light_color = Color(0.78, 0.85, 0.88)
-	fill.light_energy = 0.18
-	fill.shadow_enabled = false
-	parent.add_child(fill)
+	parent.add_child(ENV_DAYLIGHT.instantiate())
 
 
 static func _build_terrain_and_waters(parent: Node3D) -> Dictionary:

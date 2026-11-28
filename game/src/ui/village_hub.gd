@@ -267,6 +267,16 @@ func _react(event: Dictionary) -> bool:
 		["cue", "shanshui_funded"]:
 			var amount := int(event.after.get("tokens", 33)) if event.after is Dictionary else 33
 			panorama.show_field_echo("hall_fund", "+%d 枚" % amount)
+		["cue", "chen_accounts_settled"]:
+			panorama.show_field_echo("ledger_hearth", "")
+		["cue", "sample_filed"]:
+			panorama.show_field_echo("sample_mark", "")
+		["cue", "charter_sealed"]:
+			panorama.show_field_echo("camphor_seal", "")
+		["cue", "pesticide_banned"]:
+			panorama.show_field_echo("slope_ban", "")
+		["cue", "library_beam_raised"]:
+			panorama.show_field_echo("hall_beam", "")
 		_:
 			return false
 	return true

@@ -1,12 +1,8 @@
 extends Node3D
-## Task 3 (fund_charter): Walkable 3D Qingshan mini-world level.
-## One contiguous 3D environment:
-##   - North Upper Terrace: Bamboo grove, tool shed, Wang family courtyard & open 3-bay 堂屋
-##   - Middle Village Trail: Stone steps, mountain creek & stone-slab bridge
-##   - South Lower Plaza: Village notice board, 10m Old Camphor Tree & covenant stone table
-## Supports 3rd-person walking (WASD / arrows / click-to-walk / mobile drag), camera orbit & zoom,
-## 4 scattered 3D world clues, articulated 3D NPCs, branching empathy/refusal dialogue,
-## and close-up tactile 3D ledger/abacus/pledge & long-press seal interactions.
+## Task 03 (fund_charter): Walkable 3D Qingshan mini-world level.
+## Aligned with the v2.1 shared Multi-AI Task Kit:
+## FieldRoamController, FieldMeterStrip, FieldJournalDrawer, FieldHoldSealDock,
+## FieldDialogueOverlay, FieldTopRightActions, FieldInteractionHUD, FieldPropKit, FieldAudio.
 
 enum Stage { WANG, CAMPHOR }
 enum FocusMode { ROAM, CLUE, WANG_TALK, WANG_DESK, CAMPHOR_TALK, CAMPHOR_SEAL }
@@ -16,24 +12,6 @@ enum CamphorPhase { LOCKED, CROWD_INQUIRY, SEAL_READY, DONE }
 const CharacterRig = preload("res://tasks/fund_charter/character_rig.gd")
 const TASK := "fund_charter"
 const CONTENT_PATH := "res://tasks/fund_charter/content.json"
-
-# Authentic Qingshan PBR world textures
-const TEX_PLASTER := preload("res://assets/textures/qingshan/plaster.webp")
-const NRM_PLASTER := preload("res://assets/textures/qingshan/normal-plaster.webp")
-const TEX_ROOF := preload("res://assets/textures/qingshan/roof.webp")
-const NRM_ROOF := preload("res://assets/textures/qingshan/normal-roof.webp")
-const TEX_BRICK := preload("res://assets/textures/qingshan/brick.webp")
-const NRM_BRICK := preload("res://assets/textures/qingshan/normal-brick.webp")
-const TEX_STONE := preload("res://assets/textures/qingshan/stoneBlock.webp")
-const NRM_STONE := preload("res://assets/textures/qingshan/normal-stoneBlock.webp")
-const TEX_PAVING := preload("res://assets/textures/qingshan/paving.webp")
-const TEX_TIMBER := preload("res://assets/textures/qingshan/timber.webp")
-const NRM_TIMBER := preload("res://assets/textures/qingshan/normal-timber.webp")
-const TEX_FOOTPATH := preload("res://assets/textures/qingshan/footpath.webp")
-const NRM_FOOTPATH := preload("res://assets/textures/qingshan/normal-footpath.webp")
-const TEX_FOREST := preload("res://assets/textures/qingshan/forestFloor.webp")
-const TEX_EARTH := preload("res://assets/textures/qingshan/earth.webp")
-const TEX_BARK := preload("res://assets/textures/qingshan/bark.webp")
 
 # Document & clue paper textures
 const PLEDGE_BLANK_TEX := preload("res://tasks/fund_charter/assets/textures/pledge_slip_blank.webp")
@@ -57,19 +35,18 @@ const INKPAD_UNSEALED := Vector3(1.82, 0.0, 0.16)
 const INKPAD_SEALED := Vector3(2.42, 0.0, 0.78)
 const JOURNAL_SEALED_POS := Vector3(2.02, 0.01, -0.44)
 
-# Close-up camera poses in world space (1 unit = 1 meter)
+# Refined close-up camera poses in world space (clears right choices & avoids knee crop at camphor seal)
 const WANG_TALK_EYE := Vector3(0.76, 3.16, -14.23)
 const WANG_TALK_LOOK := Vector3(-0.18, 3.09, -16.12)
-const WANG_DESK_EYE := Vector3(0.02, 3.44, -14.68)
-const WANG_DESK_LOOK := Vector3(0.02, 2.46, -15.24)
-const CAMPHOR_TALK_EYE := Vector3(-2.1, 1.77, 14.0)
-const CAMPHOR_TALK_LOOK := Vector3(-0.02, 1.22, 18.18)
-const CAMPHOR_SEAL_EYE := Vector3(-0.04, 1.92, 16.48)
-const CAMPHOR_SEAL_LOOK := Vector3(-0.04, 0.78, 17.24)
-const CAMPHOR_DONE_EYE := Vector3(-0.08, 1.96, 16.32)
-const CAMPHOR_DONE_LOOK := Vector3(-0.08, 0.78, 17.26)
+const WANG_DESK_EYE := Vector3(-0.18, 3.48, -14.56)
+const WANG_DESK_LOOK := Vector3(0.14, 2.46, -15.22)
+const CAMPHOR_TALK_EYE := Vector3(-2.35, 1.84, 14.25)
+const CAMPHOR_TALK_LOOK := Vector3(0.35, 1.38, 18.15)
+const CAMPHOR_SEAL_EYE := Vector3(-0.04, 2.02, 16.72)
+const CAMPHOR_SEAL_LOOK := Vector3(-0.04, 0.78, 17.18)
+const CAMPHOR_DONE_EYE := Vector3(-0.08, 2.04, 16.74)
+const CAMPHOR_DONE_LOOK := Vector3(-0.08, 0.78, 17.18)
 
-# Obstacles in (x, z, radius) for smooth sliding collision
 const OBSTACLES := [
 	Vector3(0.0, -15.2, 0.92),      # Eight-Immortals Table
 	Vector3(-0.36, -16.12, 0.52),   # Wang Kangyun in 堂屋
@@ -97,23 +74,34 @@ var empathy_score := 0
 var patience := 0
 var checked_income := false
 var checked_terms := false
-var hold_progress := 0.0
-var holding := false
-var early_release_count := 0
 
-# 3rd-person player & camera state
+var hold_progress: float:
+	get: return seal_dock.hold_progress if seal_dock else 0.0
+	set(v):
+		if seal_dock:
+			seal_dock.hold_progress = v
+
+var holding: bool:
+	get: return seal_dock.holding if seal_dock else false
+
+var early_release_count: int:
+	get: return seal_dock.early_release_count if seal_dock else 0
+
+var cam_yaw: float:
+	get: return roam.cam_yaw if roam else 0.0
+	set(v):
+		if roam:
+			roam.cam_yaw = v
+
+# 3rd-person player & shared v2.1 HUD components
 @onready var player: Fieldworker = %PlayerWalker
 @onready var visit: FieldInteractionHUD = %VisitHUD
 @onready var dialogue: FieldDialogueOverlay = %DialogueOverlay
 @onready var top_actions: FieldTopRightActions = %TopRightActions
-var cam_yaw := 0.0
-var cam_pitch := 0.18
-var cam_distance := 5.5
-var _pending_hotspot := ""
-var _orbit_dragging := false
-var _pointer_down_pos := Vector2.ZERO
-var _pointer_pressed := false
-var _walk_ring: MeshInstance3D
+@onready var meter_strip: FieldMeterStrip = %MeterStrip
+@onready var journal_drawer: FieldJournalDrawer = %JournalDrawer
+@onready var seal_dock: FieldHoldSealDock = %HoldSealDock
+@onready var roam: FieldRoamController = %Roam
 
 # NPC skeletal performance rigs (shared FieldNpcRig)
 var wang_house_rig: FieldNpcRig
@@ -121,21 +109,14 @@ var wang_camphor_rig: FieldNpcRig
 var villager_rig: FieldNpcRig
 var witness_rig: FieldNpcRig
 
-# World hotspots registry
-var _hotspots: Dictionary = {}
-var _pin_buttons: Dictionary = {}
+var _hotspot_cams: Dictionary = {}
 var _clue_rings: Dictionary = {}
-var _clue_chips: Dictionary = {}
 var _active_clue_id := ""
 var _last_speaker := ""
 var _last_line := ""
 var _last_hint := ""
 
-var _hold_source := &""
 var _touch_id := -1
-var _touch_stick_id := -1
-var _touch_stick_origin := Vector2.ZERO
-var _touch_stick_axis := Vector2.ZERO
 var _stamp_anim := false
 var _seal_mark: MeshInstance3D
 var _pledge_mesh: MeshInstance3D
@@ -146,11 +127,6 @@ var _ring_mat: StandardMaterial3D
 var _abacus_cols: Array[Node3D] = []
 var _abacus_phase := 0
 var _clue_pulse_t := 0.0
-
-
-var _focus_eye := WANG_TALK_EYE
-var _focus_look := WANG_TALK_LOOK
-var _focus_fov := 42.0
 var _charge_tick := 0.0
 var _revisit := false
 
@@ -163,26 +139,12 @@ func _ready() -> void:
 	_setup_world_materials()
 	_setup_characters()
 	_setup_props()
-	_setup_hotspots()
+	_setup_roam_and_hotspots()
 	_connect_ui()
 	_restore_from_entry()
-	_update_camera(1.0)
-	_update_world_pins()
-	if DisplayServer.get_name() != "headless":
-		%Ambience.play()
-
-
-func _pbr_mat(albedo: Texture2D, normal: Texture2D = null, tint := Color.WHITE, rough := 0.90, uv_scale := Vector3.ONE) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = albedo
-	m.albedo_color = tint
-	m.roughness = rough
-	m.uv1_scale = uv_scale
-	if normal:
-		m.normal_enabled = true
-		m.normal_texture = normal
-		m.normal_scale = 0.75
-	return m
+	roam.update_camera(1.0)
+	roam.update_world_pins()
+	FieldAudio.play_ambience(%Ambience)
 
 
 func _setup_world_materials() -> void:
@@ -195,16 +157,16 @@ func _setup_world_materials() -> void:
 		"FarTeaRidge": ridge,
 		"MistRidge": ridge,
 		"MatCreekWater": stream,
-		"MatForestFloor": _pbr_mat(TEX_FOREST, null, Color(0.63, 0.68, 0.55), 0.96),
-		"MatEarth": _pbr_mat(TEX_EARTH, null, Color(0.92, 0.88, 0.80), 0.95),
-		"MatPaving": _pbr_mat(TEX_PAVING, null, Color(0.92, 0.90, 0.86), 0.88),
-		"MatStoneBlock": _pbr_mat(TEX_STONE, NRM_STONE, Color(0.88, 0.87, 0.83), 0.90),
-		"MatFootpath": _pbr_mat(TEX_FOOTPATH, NRM_FOOTPATH, Color(0.94, 0.90, 0.84), 0.92),
-		"MatPlaster": _pbr_mat(TEX_PLASTER, NRM_PLASTER, Color(0.84, 0.83, 0.75), 0.92),
-		"MatBrick": _pbr_mat(TEX_BRICK, NRM_BRICK, Color(0.71, 0.67, 0.60), 0.90),
-		"MatTimber": _pbr_mat(TEX_TIMBER, NRM_TIMBER, Color(0.48, 0.46, 0.40), 0.80),
-		"MatRoof": _pbr_mat(TEX_ROOF, NRM_ROOF, Color(0.76, 0.78, 0.80), 0.84),
-		"MatBark": _pbr_mat(TEX_BARK, null, Color(0.82, 0.78, 0.72), 0.94),
+		"MatForestFloor": FieldPropKit.qingshan_pbr("forest", Color(0.63, 0.68, 0.55), 0.96, Vector3.ONE, false),
+		"MatEarth": FieldPropKit.qingshan_pbr("earth", Color(0.92, 0.88, 0.80), 0.95, Vector3.ONE, false),
+		"MatPaving": FieldPropKit.qingshan_pbr("paving", Color(0.92, 0.90, 0.86), 0.88, Vector3.ONE, false),
+		"MatStoneBlock": FieldPropKit.qingshan_pbr("stone", Color(0.88, 0.87, 0.83), 0.90, Vector3.ONE, false),
+		"MatFootpath": FieldPropKit.qingshan_pbr("footpath", Color(0.94, 0.90, 0.84), 0.92, Vector3.ONE, false),
+		"MatPlaster": FieldPropKit.qingshan_pbr("plaster", Color(0.84, 0.83, 0.75), 0.92, Vector3.ONE, false),
+		"MatBrick": FieldPropKit.qingshan_pbr("brick", Color(0.71, 0.67, 0.60), 0.90, Vector3.ONE, false),
+		"MatTimber": FieldPropKit.qingshan_pbr("timber", Color(0.48, 0.46, 0.40), 0.80, Vector3.ONE, false),
+		"MatRoof": FieldPropKit.qingshan_pbr("roof", Color(0.76, 0.78, 0.80), 0.84, Vector3.ONE, false),
+		"MatBark": FieldPropKit.qingshan_pbr("bark", Color(0.82, 0.78, 0.72), 0.94, Vector3.ONE, false),
 	}
 	for mesh_node: MeshInstance3D in %MiniWorld.find_children("*", "MeshInstance3D", true, false):
 		if not mesh_node.mesh:
@@ -216,85 +178,37 @@ func _setup_world_materials() -> void:
 
 
 func _setup_characters() -> void:
-	player.reduced_motion = EntryPreferences.reduced_motion
-	player.use_heightfield(func(p: Vector2) -> float: return _floor_height(p.x, p.y),
-		func(_from: Vector2, to: Vector2) -> bool: return _walkable(to.x, to.y))
-	player.moved.connect(_player_moved)
-	player.route_finished.connect(_route_finished)
 	wang_house_rig = CharacterRig.new(%WangKangyun, 0.0)
 	wang_camphor_rig = CharacterRig.new(%WangKangyunCamphor, 0.5)
 	villager_rig = CharacterRig.new(%VillagerRep, 0.29)
 	witness_rig = CharacterRig.new(%TrustWitness, 0.71)
 
-	# Ground walk destination indicator ring
-	var rmat := StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(0.95, 0.88, 0.68, 0.75)
-	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_walk_ring = _build_ring_mesh(0.26, 0.33, rmat)
-	_walk_ring.visible = false
-	add_child(_walk_ring)
-
-
-func _build_ring_mesh(inner: float, outer: float, mat: Material) -> MeshInstance3D:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 32:
-		var a0 := (float(i) / 32.0) * TAU
-		var a1 := (float(i + 1) / 32.0) * TAU
-		var p0 := Vector3(cos(a0) * inner, 0.0, sin(a0) * inner)
-		var p1 := Vector3(cos(a0) * outer, 0.0, sin(a0) * outer)
-		var p2 := Vector3(cos(a1) * outer, 0.0, sin(a1) * outer)
-		var p3 := Vector3(cos(a1) * inner, 0.0, sin(a1) * inner)
-		for pt in [p0, p1, p2, p0, p2, p3]:
-			tool.set_normal(Vector3.UP)
-			tool.add_vertex(pt)
-	var inst := MeshInstance3D.new()
-	inst.mesh = tool.commit()
-	inst.material_override = mat
-	return inst
-
-
-func _paper_material(tex: Texture2D, alpha := false) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
-	mat.albedo_color = Color(0.93, 0.91, 0.87, 1.0)
-	mat.roughness = 0.98
-	mat.metallic = 0.0
-	mat.metallic_specular = 0.0
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if alpha:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
-
 
 func _setup_props() -> void:
 	var ledger_mesh := %BambooLedger.find_child("LedgerPages", true, false) as MeshInstance3D
 	if ledger_mesh:
-		ledger_mesh.material_override = _paper_material(LEDGER_TEX)
+		ledger_mesh.material_override = FieldPropKit.paper_mat(LEDGER_TEX)
 	var charter_mesh := %CharterScroll.find_child("CharterSheet", true, false) as MeshInstance3D
 	if charter_mesh:
-		charter_mesh.material_override = _paper_material(CHARTER_TEX)
+		charter_mesh.material_override = FieldPropKit.paper_mat(CHARTER_TEX)
 	var journal_mesh := %WangJournal.find_child("JournalSheet", true, false) as MeshInstance3D
 	if journal_mesh:
-		journal_mesh.material_override = _paper_material(JOURNAL_TEX)
+		journal_mesh.material_override = FieldPropKit.paper_mat(JOURNAL_TEX)
 
 	var note_mesh := %ClueHerbicideBasket.find_child("NoteTag", true, false) as MeshInstance3D
 	if note_mesh:
-		note_mesh.material_override = _paper_material(CLUE_HERBICIDE_TEX)
+		note_mesh.material_override = FieldPropKit.paper_mat(CLUE_HERBICIDE_TEX)
 	var tuition_mesh := %ClueTuitionSlip.find_child("TuitionPaper", true, false) as MeshInstance3D
 	if tuition_mesh:
-		tuition_mesh.material_override = _paper_material(CLUE_TUITION_TEX)
+		tuition_mesh.material_override = FieldPropKit.paper_mat(CLUE_TUITION_TEX)
 	var notice_mesh := %ClueWaterNotice.find_child("NoticePaper", true, false) as MeshInstance3D
 	if notice_mesh:
-		notice_mesh.material_override = _paper_material(CLUE_WATER_TEX)
+		notice_mesh.material_override = FieldPropKit.paper_mat(CLUE_WATER_TEX)
 
-	_create_clue_beacon("herbicide", %ClueHerbicideBasket, 0.44)
-	_create_clue_beacon("billhook", %ClueBillhookVest, 0.44)
-	_create_clue_beacon("water_notice", %ClueWaterNotice, 0.42)
-	_create_clue_beacon("tuition", %ClueTuitionSlip, 0.42)
+	_create_clue_beacon("herbicide", %ClueHerbicideBasket, 0.48)
+	_create_clue_beacon("billhook", %ClueBillhookVest, 0.48)
+	_create_clue_beacon("water_notice", %ClueWaterNotice, 0.46)
+	_create_clue_beacon("tuition", %ClueTuitionSlip, 0.46)
 
 	_pledge_mesh = %PledgeSlip.find_child("PledgeSheet", true, false) as MeshInstance3D
 	_ink_brush = %BrushAndTea.find_child("InkBrush", true, false) as Node3D
@@ -306,11 +220,11 @@ func _setup_props() -> void:
 			_abacus_cols.append(col)
 	_seal_mark = %CharterScroll.find_child("SealMark", true, false) as MeshInstance3D
 	if _seal_mark:
-		_seal_mark.material_override = _paper_material(SEAL_STAMP_TEX, true)
+		_seal_mark.material_override = FieldPropKit.paper_mat(SEAL_STAMP_TEX, true)
 		_seal_mark.visible = false
 		_ring_mat = StandardMaterial3D.new()
 		_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ring_mat.albedo_color = Color(0.68, 0.19, 0.13, 0.92)
+		_ring_mat.albedo_color = Color(0.74, 0.21, 0.14, 0.92)
 		_ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_ring_mesh = MeshInstance3D.new()
 		_ring_mesh.name = "SealProgressRing"
@@ -324,110 +238,91 @@ func _create_clue_beacon(id: String, parent_node: Node3D, radius: float) -> void
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.78, 0.26, 0.18, 0.76)
+	mat.albedo_color = Color(0.92, 0.42, 0.20, 0.85)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var ring := _build_ring_mesh(radius - 0.04, radius, mat)
+	var ring := FieldPropKit.ring_mesh(radius - 0.07, radius, mat, 32)
 	ring.name = "ClueBeacon_" + id
-	ring.position = Vector3(0.0, 0.015, 0.0)
+	ring.position = Vector3(0.0, 0.018, 0.0)
 	parent_node.add_child(ring)
 	_clue_rings[id] = ring
 
 
-func _setup_hotspots() -> void:
-	_hotspots = {
-		"clue_herbicide": {
-			"anchor": Vector3(-8.20, 2.75, -9.20),
-			"stand": Vector2(-6.75, -9.05),
-			"cam_eye": Vector3(-6.35, 2.82, -9.15),
-			"cam_look": Vector3(-8.20, 2.24, -9.20),
-		},
-		"clue_billhook": {
-			"anchor": Vector3(-6.00, 2.72, -12.60),
-			"stand": Vector2(-4.65, -12.05),
-			"cam_eye": Vector3(-4.45, 2.90, -11.35),
-			"cam_look": Vector3(-5.95, 2.22, -12.58),
-		},
-		"clue_water_notice": {
-			"anchor": Vector3(6.10, 2.82, -8.50),
-			"stand": Vector2(4.75, -8.55),
-			"cam_eye": Vector3(4.55, 3.00, -7.35),
-			"cam_look": Vector3(6.08, 2.34, -8.55),
-		},
-		"clue_tuition": {
-			"anchor": Vector3(3.35, 3.00, -14.20),
-			"stand": Vector2(1.85, -14.15),
-			"cam_eye": Vector3(2.15, 3.22, -13.10),
-			"cam_look": Vector3(3.32, 2.50, -14.20),
-		},
-		"wang_npc": {
-			"anchor": Vector3(-0.36, 3.45, -16.12),
-			"stand": Vector2(0.0, -13.65),
-		},
-		"wang_desk": {
-			"anchor": Vector3(0.0, 2.86, -15.20),
-			"stand": Vector2(0.0, -13.85),
-		},
-		"chen_board": {
-			"anchor": Vector3(-5.80, 2.55, 13.60),
-			"stand": Vector2(-4.35, 14.55),
-			"cam_eye": Vector3(-4.15, 1.88, 15.25),
-			"cam_look": Vector3(-5.75, 1.50, 13.65),
-		},
-		"camphor_crowd": {
-			"anchor": Vector3(-0.38, 1.92, 18.42),
-			"stand": Vector2(-0.15, 15.35),
-		},
-		"camphor_table": {
-			"anchor": Vector3(0.0, 1.25, 17.20),
-			"stand": Vector2(0.0, 15.65),
-		},
+func _setup_roam_and_hotspots() -> void:
+	roam.min_distance = 4.2
+	roam.max_distance = 13.5
+	roam.min_pitch = 0.18
+	roam.max_pitch = 0.92
+	roam.cam_distance = 5.5
+	roam.cam_pitch = 0.18
+	roam.pin_show_distance = 7.5
+	roam.pin_label_distance = 3.2
+	# Pass null for dialogue so passive refusal banner on ROAM re-entry never locks walking;
+	# _refresh_ui manages visit.set_active cleanly.
+	roam.setup(player, %Camera3D, %WorldPins, $Targets, _floor_height, _walkable, Rect2i(-23, -37, 47, 85), 0.5, visit, null)
+	# Drive roam._physics_process from fund_charter._physics_process so headless tests
+	# that step scene._physics_process(dt) directly advance both player and camera.
+	roam.set_physics_process(false)
+	roam.player_moved.connect(_player_moved)
+	roam.hotspot_arrived.connect(_activate_hotspot)
+
+	_hotspot_cams = {
+		"clue_herbicide": {"eye": Vector3(-6.35, 2.82, -9.15), "look": Vector3(-8.20, 2.24, -9.20)},
+		"clue_billhook": {"eye": Vector3(-4.45, 2.90, -11.35), "look": Vector3(-5.95, 2.22, -12.58)},
+		"clue_water_notice": {"eye": Vector3(4.55, 3.00, -7.35), "look": Vector3(6.08, 2.34, -8.55)},
+		"clue_tuition": {"eye": Vector3(2.15, 3.22, -13.10), "look": Vector3(3.32, 2.50, -14.20)},
+		"chen_board": {"eye": Vector3(-4.15, 1.88, 15.25), "look": Vector3(-5.75, 1.50, 13.65)},
 	}
-	for key: String in _hotspots:
-		var target := FieldInteractionPoint.new()
-		target.action_id = key
-		target.position = _hotspots[key].anchor
-		var stand: Vector2 = _hotspots[key].stand
-		target.approach_offset = Vector3(stand.x, _floor_height(stand.x, stand.y), stand.y) - target.position
-		target.reach = INTERACT_RANGE
-		$Targets.add_child(target)
-		_hotspots[key].point = target
-		var btn := Button.new()
-		btn.name = "Pin_" + key
-		btn.theme_type_variation = &"PaperTab"
-		btn.add_theme_font_size_override("font_size", 13)
-		btn.pressed.connect(_click_hotspot.bind(key))
-		%WorldPins.add_child(btn)
-		_pin_buttons[key] = btn
+
+	var defs := {
+		"clue_herbicide": [Vector3(-8.20, 2.75, -9.20), Vector2(-6.75, -9.05), false],
+		"clue_billhook": [Vector3(-6.00, 2.72, -12.60), Vector2(-4.65, -12.05), false],
+		"clue_water_notice": [Vector3(6.10, 2.82, -8.50), Vector2(4.75, -8.55), false],
+		"clue_tuition": [Vector3(3.35, 3.00, -14.20), Vector2(1.85, -14.15), false],
+		"wang_npc": [Vector3(-0.36, 3.45, -16.12), Vector2(0.0, -13.65), true],
+		"wang_desk": [Vector3(0.0, 2.86, -15.20), Vector2(0.0, -13.85), false],
+		"chen_board": [Vector3(-5.80, 2.55, 13.60), Vector2(-4.35, 14.55), false],
+		"camphor_crowd": [Vector3(-0.38, 1.92, 18.42), Vector2(-0.15, 15.35), true],
+		"camphor_table": [Vector3(0.0, 1.25, 17.20), Vector2(0.0, 15.65), false],
+	}
+	for key: String in defs:
+		var d: Array = defs[key]
+		roam.register_hotspot(key, d[0], d[1], String(copy.hotspots[key]), {
+			"primary": bool(d[2]),
+			"reach": INTERACT_RANGE,
+		})
 
 
 func _connect_ui() -> void:
 	visit.bind_scene(player, $Targets, copy.actions, copy.chapter, copy.stages.wang)
-	visit.interaction_requested.connect(_click_hotspot)
+	visit.interaction_requested.connect(func(aid: StringName) -> void: _click_hotspot(String(aid), false))
 
 	var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
 	top_actions.set_map_back_text(back_label)
 	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
 	top_actions.journal_toggled.connect(func(_open: bool) -> void: _refresh_ui())
-	top_actions.map_requested.connect(TaskLink.leave)
+	top_actions.map_requested.connect(_leave_task)
+
+	journal_drawer.bind_top_actions(top_actions)
+	journal_drawer.shortcut_pressed.connect(_on_journal_shortcut)
+
+	seal_dock.hold_duration = HOLD_SECONDS
+	seal_dock.hold_started.connect(_on_seal_started)
+	seal_dock.hold_progress_changed.connect(_on_seal_progress)
+	seal_dock.hold_cancelled.connect(_on_seal_cancelled)
+	seal_dock.hold_completed.connect(_complete_seal)
 
 	dialogue.choice_selected.connect(choose_dialogue)
 	dialogue.advance_requested.connect(_on_dialogue_advance)
 
-	%TabWang.text = copy.stages.wang
-	%TabCamphor.text = copy.stages.camphor
-	%TabWang.pressed.connect(show_stage.bind(Stage.WANG))
-	%TabCamphor.pressed.connect(show_stage.bind(Stage.CAMPHOR))
-	%SealHoldButton.button_down.connect(_start_hold.bind(&"button"))
-	%SealHoldButton.button_up.connect(_end_hold.bind(&"button"))
 
-	for id: String in CLUE_IDS:
-		var chip := Button.new()
-		chip.name = "ClueChip_" + id
-		chip.theme_type_variation = &"PaperTab"
-		chip.add_theme_font_size_override("font_size", 13)
-		chip.pressed.connect(_click_hotspot.bind("clue_" + id, true))
-		%ClueChips.add_child(chip)
-		_clue_chips[id] = chip
+func _on_journal_shortcut(sid: String) -> void:
+	top_actions.set_journal_open(false)
+	if sid == "stage_wang":
+		show_stage(Stage.WANG)
+	elif sid == "stage_camphor":
+		show_stage(Stage.CAMPHOR)
+	else:
+		_click_hotspot(sid, true)
 
 
 func _on_dialogue_advance() -> void:
@@ -456,9 +351,7 @@ func _restore_from_entry() -> void:
 		_teleport_player(Vector2(0.0, 15.2), PI)
 		stage = Stage.CAMPHOR
 		focus_mode = FocusMode.CAMPHOR_SEAL
-		_focus_eye = CAMPHOR_DONE_EYE
-		_focus_look = CAMPHOR_DONE_LOOK
-		_focus_fov = 40.0
+		roam.enter_focus("camphor_done", CAMPHOR_DONE_EYE, CAMPHOR_DONE_LOOK, 38.0)
 		_set_beat("revisit_done_empathy" if empathy_score >= 2 else "revisit_done_cautious")
 		_apply_camphor_poses(&"celebrate_bow", &"applaud_nod", &"check_charter", true)
 	elif pledged and "seal" in entry.get("available", []):
@@ -467,6 +360,7 @@ func _restore_from_entry() -> void:
 		_teleport_player(Vector2(0.0, 12.2), PI)
 		stage = Stage.CAMPHOR
 		focus_mode = FocusMode.ROAM
+		roam.exit_focus()
 		_set_beat("roam_plaza")
 		_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter", true)
 	elif pledged:
@@ -475,6 +369,7 @@ func _restore_from_entry() -> void:
 		_teleport_player(Vector2(0.0, -5.5), 0.0)
 		stage = Stage.WANG
 		focus_mode = FocusMode.ROAM
+		roam.exit_focus()
 		_set_beat("pledged_wait_chen")
 		_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter", true)
 	else:
@@ -483,6 +378,7 @@ func _restore_from_entry() -> void:
 		_teleport_player(Vector2(0.0, -3.4), 0.0)
 		stage = Stage.WANG
 		focus_mode = FocusMode.ROAM
+		roam.exit_focus()
 		if stance == "refused":
 			_set_beat("wang_r1_revisit_refused")
 			wang_house_rig.set_pose(&"lean_skeptical", true)
@@ -494,29 +390,36 @@ func _restore_from_entry() -> void:
 
 
 func _sync_npc_locations(pledged: bool, done: bool) -> void:
-	# Wang Kangyun stands in his open 堂屋 before pledging, then walks down to the Camphor Plaza once pledged!
 	var at_camphor := pledged or done
+	var changed: bool = (%WangKangyunCamphor.visible != at_camphor)
 	%WangKangyun.visible = not at_camphor
 	%WangKangyunCamphor.visible = at_camphor
+	if changed and roam:
+		roam.invalidate_nav_grid()
 
 
 func _teleport_player(xz: Vector2, yaw: float) -> void:
-	_pending_hotspot = ""
-	_walk_ring.hide()
-	cam_yaw = yaw
-	player.place(Vector3(xz.x, _floor_height(xz.x, xz.y), xz.y), yaw)
+	roam.teleport(xz, yaw)
+
+
+func _update_camera(blend: float) -> void:
+	roam.update_camera(blend)
+
+
+func _plan_walk(target: Vector2, hotspot := "") -> void:
+	roam.plan_walk(target, hotspot)
 
 
 func show_stage(target: Stage, instant := false) -> void:
 	top_actions.set_journal_open(false)
-	if holding:
-		_cancel_hold(false)
+	seal_dock.cancel_hold(false)
 	_active_clue_id = ""
 	entry = TaskLink.entry(TASK)
 	var done := bool(entry.get("record", {}).get("done", false))
 	var pledged := bool(entry.get("record", {}).get("pledged", false))
 	stage = target
 	focus_mode = FocusMode.ROAM
+	roam.exit_focus()
 	if stage == Stage.WANG:
 		_teleport_player(Vector2(0.0, -4.2), 0.0)
 		_set_beat("pledged_wait_chen" if (pledged and not done) else "roam_courtyard")
@@ -524,24 +427,22 @@ func show_stage(target: Stage, instant := false) -> void:
 		_teleport_player(Vector2(0.0, 12.6), PI)
 		if done:
 			focus_mode = FocusMode.CAMPHOR_SEAL
-			_focus_eye = CAMPHOR_DONE_EYE
-			_focus_look = CAMPHOR_DONE_LOOK
-			_focus_fov = 40.0
+			roam.enter_focus("camphor_done", CAMPHOR_DONE_EYE, CAMPHOR_DONE_LOOK, 38.0)
 			_set_beat("revisit_done_empathy" if empathy_score >= 2 else "revisit_done_cautious")
 		else:
 			_set_beat("roam_plaza")
 	if instant:
-		_update_camera(1.0)
-	if not instant:
-		_play_sfx(%SfxPaper)
+		roam.update_camera(1.0)
+	else:
+		FieldAudio.play_sfx(%SfxPaper)
 	_refresh_ui()
 
 
 func _exit_focus_to_roam() -> void:
-	if holding:
-		_cancel_hold(false)
+	seal_dock.cancel_hold(false)
 	_active_clue_id = ""
 	focus_mode = FocusMode.ROAM
+	roam.exit_focus()
 	stage = Stage.CAMPHOR if player.global_position.z >= 5.0 else Stage.WANG
 	var done := bool(entry.get("record", {}).get("done", false))
 	if not done:
@@ -564,28 +465,22 @@ func _floor_height(x: float, z: float) -> float:
 
 
 func _walkable(x: float, z: float) -> bool:
-	# Zone bounds
 	if z <= -2.0:
 		if z < -17.6 or x < -9.4 or x > 7.35:
 			return false
-		# Farmhouse side-bay front walls (z around -12.55, leaving central 4.4m 敞厅 doorway open!)
 		if z < -12.15 and z > -12.95 and absf(x) > 2.05 and absf(x) < 5.35:
 			return false
-		# Farmhouse east & west gable walls
 		if z <= -12.4 and absf(x) > 4.85 and absf(x) < 5.55:
 			return false
-		# South courtyard wall at z = -2.0 (open gate x in [-1.65, +1.65])
 		if z > -2.45 and absf(x) > 1.65:
 			return false
 	elif z < 10.0:
-		# Stone steps & creek bridge corridor
 		if absf(x) > 1.32:
 			return false
 	else:
 		if z > 23.3 or absf(x) > 10.8:
 			return false
 
-	# Circular prop/NPC obstacles
 	for obs: Vector3 in OBSTACLES:
 		if Vector2(x - obs.x, z - obs.y).length_squared() < obs.z * obs.z:
 			return false
@@ -595,44 +490,10 @@ func _walkable(x: float, z: float) -> bool:
 	return true
 
 
-func _plan_walk(target: Vector2, hotspot := "") -> void:
-	# The house entrance and the stone bridge are narrower than the yards.
-	# A grid route can pass through them even when the straight line cannot.
-	var paths := AStarGrid2D.new()
-	paths.region = Rect2i(-23, -37, 47, 85)
-	paths.cell_size = Vector2(0.5, 0.5)
-	paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	paths.update()
-	for j in range(paths.region.position.y, paths.region.end.y):
-		for i in range(paths.region.position.x, paths.region.end.x):
-			if not _walkable(i * 0.5, j * 0.5):
-				paths.set_point_solid(Vector2i(i, j))
-	var from := Vector2i((Vector2(player.global_position.x, player.global_position.z) * 2.0).round())
-	var to := Vector2i((target * 2.0).round())
-	if not paths.is_in_boundsv(from) or not paths.is_in_boundsv(to):
-		return
-	paths.set_point_solid(from, false)
-	paths.set_point_solid(to, false)
-	var waypoints := paths.get_point_path(from, to)
-	if waypoints.is_empty():
-		return
-	waypoints.remove_at(0)
-	waypoints.append(target)
-	player.follow_path(waypoints)
-	_pending_hotspot = hotspot
-	_walk_ring.position = Vector3(target.x, _floor_height(target.x, target.y) + 0.03, target.y)
-	_walk_ring.show()
-
-
-func _route_finished(reached: bool) -> void:
-	_walk_ring.hide()
-	var destination := _pending_hotspot
-	_pending_hotspot = ""
-	if reached and not destination.is_empty():
-		_activate_hotspot(destination)
-
-
 func _player_moved(feet: Vector3) -> void:
+	if focus_mode == FocusMode.ROAM and dialogue.is_open():
+		_last_line = ""
+		dialogue.hide_dialogue()
 	var new_stage := Stage.CAMPHOR if feet.z >= 5.0 else Stage.WANG
 	if new_stage == stage:
 		return
@@ -659,58 +520,37 @@ func _is_hotspot_available(id: String) -> bool:
 
 
 func _click_hotspot(id: String, from_notebook := false) -> void:
-	if not _hotspots.has(id) or not _is_hotspot_available(id):
+	if not _is_hotspot_available(id):
 		return
 	top_actions.set_journal_open(false)
-	var info: Dictionary = _hotspots[id]
-	var stand: Vector2 = info.stand
-	var cur := Vector2(player.global_position.x, player.global_position.z)
-	# World interactions approach on foot. The notebook also offers an accessible
-	# shortcut for players who explicitly select a clue with reduced motion on.
-	if from_notebook and EntryPreferences.reduced_motion:
-		var look_pt: Vector3 = info.anchor
-		_teleport_player(stand, atan2(stand.x - look_pt.x, stand.y - look_pt.z))
-		_activate_hotspot(id)
-		return
-	if cur.distance_to(stand) < 0.18:
-		_activate_hotspot(id)
-		return
-	focus_mode = FocusMode.ROAM
 	_active_clue_id = ""
-	_plan_walk(stand, id)
+	if focus_mode != FocusMode.ROAM:
+		focus_mode = FocusMode.ROAM
+	roam.approach_hotspot(id, from_notebook)
 	_refresh_ui()
 
 
 func _activate_hotspot(id: String) -> void:
-	_pending_hotspot = ""
-	player.stop()
-	_walk_ring.hide()
-	var info: Dictionary = _hotspots[id]
-	var look_pt: Vector3 = info.anchor
-	player.face_point(look_pt)
-
 	if id.begins_with("clue_"):
 		var clue_id := id.trim_prefix("clue_")
+		var c: Dictionary = _hotspot_cams[id]
 		focus_mode = FocusMode.CLUE
-		_focus_eye = info.cam_eye
-		_focus_look = info.cam_look
-		_focus_fov = 40.0
+		roam.enter_focus(id, c.eye, c.look, 40.0)
 		inspect_clue(clue_id)
 		return
 
 	match id:
 		"chen_board":
+			var c: Dictionary = _hotspot_cams[id]
 			focus_mode = FocusMode.CLUE
 			_active_clue_id = "chen_board"
-			_focus_eye = info.cam_eye
-			_focus_look = info.cam_look
-			_focus_fov = 42.0
+			roam.enter_focus(id, c.eye, c.look, 42.0)
 			var chen_done := bool(entry.get("done", {}).get("chen_accounts", false))
 			var b: Dictionary = copy.clues.chen_board
 			_last_speaker = String(b.title)
 			_last_line = String(b.detail_done if chen_done else b.detail_wait)
 			_last_hint = String(b.insight)
-			_play_sfx(%SfxPaper)
+			FieldAudio.play_sfx(%SfxPaper)
 			_refresh_ui()
 		"wang_npc":
 			_active_clue_id = ""
@@ -718,11 +558,8 @@ func _activate_hotspot(id: String) -> void:
 				_open_wang_desk()
 			else:
 				focus_mode = FocusMode.WANG_TALK
-				_focus_eye = WANG_TALK_EYE
-				_focus_look = WANG_TALK_LOOK
-				_focus_fov = 42.0
+				roam.enter_focus("wang_npc", WANG_TALK_EYE, WANG_TALK_LOOK, 42.0)
 				_refresh_wang_beat_and_poses(false)
-				_play_sfx(%SfxPaper)
 				_refresh_ui()
 		"wang_desk":
 			_open_wang_desk()
@@ -732,9 +569,7 @@ func _activate_hotspot(id: String) -> void:
 			var pledged := bool(entry.get("record", {}).get("pledged", false))
 			var can_seal: bool = "seal" in entry.get("available", [])
 			focus_mode = FocusMode.CAMPHOR_TALK
-			_focus_eye = CAMPHOR_TALK_EYE
-			_focus_look = CAMPHOR_TALK_LOOK
-			_focus_fov = 44.0
+			roam.enter_focus("camphor_crowd", CAMPHOR_TALK_EYE, CAMPHOR_TALK_LOOK, 44.0)
 			if not pledged:
 				camphor_phase = CamphorPhase.LOCKED
 				_set_beat("camphor_need_pledge")
@@ -747,7 +582,6 @@ func _activate_hotspot(id: String) -> void:
 				camphor_phase = CamphorPhase.CROWD_INQUIRY
 				_set_beat("camphor_crowd_inquiry")
 				_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter")
-			_play_sfx(%SfxPaper)
 			_refresh_ui()
 		"camphor_table":
 			_open_camphor_table()
@@ -756,14 +590,12 @@ func _activate_hotspot(id: String) -> void:
 func _open_wang_desk() -> void:
 	_active_clue_id = ""
 	focus_mode = FocusMode.WANG_DESK
-	_focus_eye = WANG_DESK_EYE
-	_focus_look = WANG_DESK_LOOK
-	_focus_fov = 40.0
+	roam.enter_focus("wang_desk", WANG_DESK_EYE, WANG_DESK_LOOK, 40.0)
 	if bool(entry.get("record", {}).get("pledged", false)):
 		_set_beat("pledged_ready" if "seal" in entry.get("available", []) else "pledged_wait_chen")
 	else:
 		_refresh_wang_beat_and_poses(false)
-	_play_sfx(%SfxPaper)
+	FieldAudio.play_sfx(%SfxPaper)
 	_refresh_ui()
 
 
@@ -776,26 +608,21 @@ func _open_camphor_table() -> void:
 	if done:
 		camphor_phase = CamphorPhase.DONE
 		focus_mode = FocusMode.CAMPHOR_SEAL
-		_focus_eye = CAMPHOR_DONE_EYE
-		_focus_look = CAMPHOR_DONE_LOOK
-		_focus_fov = 40.0
+		roam.enter_focus("camphor_done", CAMPHOR_DONE_EYE, CAMPHOR_DONE_LOOK, 38.0)
 		_set_beat("revisit_done_empathy" if empathy_score >= 2 else "revisit_done_cautious")
 	elif can_seal and camphor_phase == CamphorPhase.CROWD_INQUIRY:
-		# First answer the villagers' public inquiry right behind the table!
 		_activate_hotspot("camphor_crowd")
 		return
 	else:
 		focus_mode = FocusMode.CAMPHOR_SEAL
-		_focus_eye = CAMPHOR_SEAL_EYE
-		_focus_look = CAMPHOR_SEAL_LOOK
-		_focus_fov = 40.0
+		roam.enter_focus("camphor_seal", CAMPHOR_SEAL_EYE, CAMPHOR_SEAL_LOOK, 38.0)
 		if not pledged:
 			_set_beat("camphor_need_pledge")
 		elif not can_seal:
 			_set_beat("camphor_wait_chen")
 		else:
 			_set_beat("camphor_ready")
-	_play_sfx(%SfxPaper)
+	FieldAudio.play_sfx(%SfxPaper)
 	_refresh_ui()
 
 
@@ -850,12 +677,12 @@ func inspect_clue(id: String) -> void:
 	_last_speaker = String(clue.title)
 	_last_line = String(clue.detail)
 	_last_hint = String(clue.insight)
-	_play_sfx(%SfxPaper)
+	FieldAudio.play_sfx(%SfxPaper)
 	_refresh_ui()
 
 
 func choose_dialogue(choice_id: String) -> void:
-	_play_sfx(%SfxPaper)
+	FieldAudio.play_sfx(%SfxPaper)
 	_active_clue_id = ""
 	if choice_id == "step_roam":
 		_exit_focus_to_roam()
@@ -876,7 +703,7 @@ func choose_dialogue(choice_id: String) -> void:
 		show_stage(Stage.WANG)
 		return
 	if choice_id == "finish_return":
-		TaskLink.leave()
+		_leave_task()
 		return
 	if focus_mode == FocusMode.WANG_TALK:
 		match choice_id:
@@ -936,7 +763,7 @@ func choose_dialogue(choice_id: String) -> void:
 				_exit_focus_to_roam()
 				return
 			"refuse_leave":
-				TaskLink.leave()
+				_leave_task()
 				return
 	elif focus_mode == FocusMode.CAMPHOR_TALK:
 		match choice_id:
@@ -944,17 +771,13 @@ func choose_dialogue(choice_id: String) -> void:
 				empathy_score = maxi(empathy_score, 3)
 				camphor_phase = CamphorPhase.SEAL_READY
 				focus_mode = FocusMode.CAMPHOR_SEAL
-				_focus_eye = CAMPHOR_SEAL_EYE
-				_focus_look = CAMPHOR_SEAL_LOOK
-				_focus_fov = 40.0
+				roam.enter_focus("camphor_seal", CAMPHOR_SEAL_EYE, CAMPHOR_SEAL_LOOK, 38.0)
 				_set_beat("camphor_wang_speaks")
 				_apply_camphor_poses(&"stand_talk", &"applaud_nod", &"check_charter")
 			"camphor_worker_read":
 				camphor_phase = CamphorPhase.SEAL_READY
 				focus_mode = FocusMode.CAMPHOR_SEAL
-				_focus_eye = CAMPHOR_SEAL_EYE
-				_focus_look = CAMPHOR_SEAL_LOOK
-				_focus_fov = 40.0
+				roam.enter_focus("camphor_seal", CAMPHOR_SEAL_EYE, CAMPHOR_SEAL_LOOK, 38.0)
 				_set_beat("camphor_worker_reads")
 				_apply_camphor_poses(&"lean_watch", &"watch_curious", &"check_charter")
 	_refresh_ui()
@@ -962,7 +785,7 @@ func choose_dialogue(choice_id: String) -> void:
 
 func _trigger_refusal() -> void:
 	wang_phase = WangPhase.REFUSED
-	_play_sfx(%SfxCancel)
+	FieldAudio.play_sfx(%SfxCancel)
 	TaskLink.submit("refuse")
 	entry = TaskLink.entry(TASK)
 	_set_beat("wang_refused")
@@ -972,7 +795,7 @@ func _trigger_refusal() -> void:
 
 func _apply_pledge_texture(signed: bool) -> void:
 	if _pledge_mesh:
-		_pledge_mesh.material_override = _paper_material(PLEDGE_SIGNED_TEX if signed else PLEDGE_BLANK_TEX)
+		_pledge_mesh.material_override = FieldPropKit.paper_mat(PLEDGE_SIGNED_TEX if signed else PLEDGE_BLANK_TEX)
 
 
 func _apply_unsealed_layout() -> void:
@@ -1015,7 +838,7 @@ func inspect_income() -> void:
 
 func inspect_terms() -> void:
 	checked_terms = true
-	_play_sfx(%SfxPaper)
+	FieldAudio.play_sfx(%SfxPaper)
 	_clack_abacus()
 	wang_house_rig.set_pose(&"think_nod")
 	if wang_phase == WangPhase.DESK_CHECK and not bool(entry.get("record", {}).get("pledged", false)):
@@ -1031,7 +854,7 @@ func submit_pledge() -> bool:
 		return false
 	if not (checked_income and checked_terms):
 		_set_beat("wang_need_checks")
-		_play_sfx(%SfxCancel)
+		FieldAudio.play_sfx(%SfxCancel)
 		return false
 	if not ("pledge" in entry.get("available", [])):
 		return false
@@ -1043,7 +866,7 @@ func submit_pledge() -> bool:
 	_apply_pledge_texture(true)
 	_sync_npc_locations(true, false)
 	_animate_brush_sign()
-	_play_sfx(%SfxBrush)
+	FieldAudio.play_sfx(%SfxBrush)
 	_set_beat("pledged_ready" if "seal" in entry.get("available", []) else "pledged_wait_chen")
 	_refresh_ui()
 	return true
@@ -1060,7 +883,7 @@ func _animate_brush_sign() -> void:
 
 
 func _clack_abacus() -> void:
-	_play_sfx(%SfxAbacus)
+	FieldAudio.play_sfx(%SfxAbacus)
 	_abacus_phase = (_abacus_phase + 1) % 4
 	for i in _abacus_cols.size():
 		var col := _abacus_cols[i]
@@ -1077,47 +900,32 @@ func _clack_abacus() -> void:
 				create_tween().tween_property(bead, "position:z", dest_z, 0.14).set_trans(Tween.TRANS_QUAD)
 
 
-func _start_hold(source: StringName) -> void:
-	if _stamp_anim or focus_mode != FocusMode.CAMPHOR_SEAL or camphor_phase != CamphorPhase.SEAL_READY:
-		return
-	entry = TaskLink.entry(TASK)
-	if bool(entry.get("record", {}).get("done", false)) or not ("seal" in entry.get("available", [])):
-		_play_sfx(%SfxCancel)
-		_refresh_ui()
-		return
-	if holding:
-		return
-	holding = true
-	_hold_source = source
-	hold_progress = 0.0
+func _on_seal_started() -> void:
 	_charge_tick = 0.0
-	_play_sfx(%SfxCharge)
+	FieldAudio.play_sfx(%SfxCharge)
 	_apply_camphor_poses(&"lean_watch", &"lean_watch", &"check_charter")
 	_set_beat("camphor_holding")
 	_refresh_ui()
 
 
-func _end_hold(source: StringName) -> void:
-	if not holding or (_hold_source != source and source != &"any"):
-		return
-	if hold_progress < 1.0:
-		_cancel_hold(true)
-
-
-func _cancel_hold(announce: bool) -> void:
-	holding = false
-	_hold_source = &""
-	hold_progress = 0.0
+func _on_seal_progress(p: float) -> void:
+	_pose_seal_hold(p)
 	if _ring_mesh:
-		_ring_mesh.visible = false
-	%HoldBar.value = 0.0
+		FieldPropKit.update_progress_ring(_ring_mesh, p, 0.205, 0.242)
+	_charge_tick += get_process_delta_time()
+	if _charge_tick >= 0.38 and p < 0.92:
+		_charge_tick = 0.0
+		FieldAudio.play_sfx(%SfxCharge)
+
+
+func _on_seal_cancelled(_count: int) -> void:
+	if _ring_mesh:
+		FieldPropKit.update_progress_ring(_ring_mesh, 0.0)
 	if not bool(entry.get("record", {}).get("done", false)):
 		_pose_seal_hold(0.0)
-	if announce:
-		early_release_count += 1
-		_play_sfx(%SfxCancel)
-		_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter")
-		_set_beat("camphor_early_release")
+	FieldAudio.play_sfx(%SfxCancel)
+	_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter")
+	_set_beat("camphor_early_release")
 	_refresh_ui()
 
 
@@ -1126,104 +934,17 @@ func _physics_process(delta: float) -> void:
 		var wake := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
 		if wake.length_squared() > 0.01:
 			_exit_focus_to_roam()
-
-	if focus_mode != FocusMode.ROAM:
-		return
-	var keys := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back")
-	var manual := (keys + _touch_stick_axis).limit_length().rotated(-cam_yaw)
-	player.reduced_motion = EntryPreferences.reduced_motion
-	player.advance(delta, manual, Input.is_key_pressed(KEY_SHIFT))
+	roam._physics_process(delta)
 
 
 func _process(delta: float) -> void:
-	# Hide player mesh during tight tabletop / over-shoulder shots so she never blocks text
-	player.visible = (focus_mode == FocusMode.ROAM)
-	_update_camera(delta)
-	_update_world_pins()
-
-	if not holding:
-		return
-	hold_progress = clampf(hold_progress + delta / HOLD_SECONDS, 0.0, 1.0)
-	%HoldBar.value = hold_progress
-	%SealHoldButton.text = copy.buttons.seal_holding % int(round(hold_progress * 100.0))
-	_pose_seal_hold(hold_progress)
-	_update_progress_ring(hold_progress)
-	_charge_tick += delta
-	if _charge_tick >= 0.38 and hold_progress < 0.92:
-		_charge_tick = 0.0
-		_play_sfx(%SfxCharge)
-	if hold_progress >= 1.0:
-		_complete_seal()
-
-
-func _update_camera(delta: float) -> void:
-	var vp := get_viewport().get_visible_rect().size
-	var aspect := vp.x / maxf(vp.y, 1.0)
-	var narrow_pull := 1.0 if aspect >= 1.45 else clampf(1.45 / maxf(aspect, 0.55), 1.0, 1.85)
-	var desired_eye: Vector3
-	var desired_look: Vector3
-	var desired_fov: float
-	if focus_mode == FocusMode.ROAM:
-		desired_look = player.global_position + Vector3(0.0, 1.46, -0.65).rotated(Vector3.UP, cam_yaw)
-		var dist := cam_distance * narrow_pull
-		var horiz := cos(cam_pitch) * dist
-		var offset := Vector3(sin(cam_yaw) * horiz, sin(cam_pitch) * dist, cos(cam_yaw) * horiz)
-		desired_eye = desired_look + offset
-		desired_fov = 50.0
-	else:
-		desired_look = _focus_look
-		desired_eye = _focus_look + (_focus_eye - _focus_look) * narrow_pull
-		desired_fov = _focus_fov
-
-	var target_xform := Transform3D(Basis.IDENTITY, desired_eye).looking_at(desired_look, Vector3.UP)
-	if delta >= 0.99 or EntryPreferences.reduced_motion:
-		%Camera3D.global_transform = target_xform
-		%Camera3D.fov = desired_fov
-	else:
-		var k := 1.0 - exp(-9.5 * delta)
-		%Camera3D.global_transform = %Camera3D.global_transform.interpolate_with(target_xform, k)
-		%Camera3D.fov = lerpf(%Camera3D.fov, desired_fov, k)
-
-
-func _update_world_pins() -> void:
-	var show_pins := (focus_mode == FocusMode.ROAM)
-	%WorldPins.visible = show_pins
-	if not show_pins:
-		return
-
-	var vp_rect := get_viewport().get_visible_rect()
-	var safe_rect := Rect2(20, 63, vp_rect.size.x - 40, vp_rect.size.y - 125)
-	var player_xz := Vector2(player.global_position.x, player.global_position.z)
-	var cam: Camera3D = %Camera3D
-
-	for key: String in _hotspots:
-		var btn: Button = _pin_buttons[key]
-		if not _is_hotspot_available(key):
-			btn.visible = false
-			continue
-		var info: Dictionary = _hotspots[key]
-		var stand_dist := player_xz.distance_to(info.stand)
-		var world_pt: Vector3 = info.anchor
-		var dist_3d: float = cam.global_position.distance_to(world_pt)
-		var behind: bool = cam.is_position_behind(world_pt)
-		if behind or dist_3d > 24.0:
-			btn.visible = false
-			continue
-		var scr: Vector2 = cam.unproject_position(world_pt)
-		if not safe_rect.has_point(scr):
-			btn.visible = false
-			continue
-
-		var distance := stand_dist
-		var primary := key in ["wang_npc", "camphor_crowd"]
-		if distance > 5.0 and not primary:
-			btn.visible = false
-			continue
-		btn.text = String(copy.hotspots[key]) if primary or distance < 2.4 else "◇"
-
-		btn.reset_size()
-		btn.position = scr - btn.size * 0.5
-		btn.visible = true
+	if not EntryPreferences.reduced_motion:
+		_clue_pulse_t += delta
+		var pulse := 1.0 + 0.06 * sin(_clue_pulse_t * 3.0)
+		for cid: String in _clue_rings:
+			var r: MeshInstance3D = _clue_rings[cid]
+			if r.visible:
+				r.scale = Vector3(pulse, 1.0, pulse)
 
 
 func _seal_pad_world() -> Vector3:
@@ -1251,53 +972,24 @@ func _pose_seal_hold(t: float) -> void:
 	%CharterSeal.rotation_degrees = Vector3(-4.0 * (1.0 - reach), lerpf(12.0, 1.5, reach), 3.0 * (1.0 - reach))
 
 
-func _update_progress_ring(fraction: float) -> void:
-	if not _ring_mesh:
-		return
-	if fraction <= 0.01:
-		_ring_mesh.visible = false
-		return
-	_ring_mesh.visible = true
-	var steps := maxi(3, int(round(48.0 * fraction)))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var inner := 0.205
-	var outer := 0.242
-	for i in steps:
-		var a0 := -PI * 0.5 + (float(i) / 48.0) * TAU
-		var a1 := -PI * 0.5 + (float(i + 1) / 48.0) * TAU
-		var p0 := Vector3(cos(a0) * inner, 0.0, sin(a0) * inner)
-		var p1 := Vector3(cos(a0) * outer, 0.0, sin(a0) * outer)
-		var p2 := Vector3(cos(a1) * outer, 0.0, sin(a1) * outer)
-		var p3 := Vector3(cos(a1) * inner, 0.0, sin(a1) * inner)
-		for pt in [p0, p1, p2, p0, p2, p3]:
-			tool.set_normal(Vector3.UP)
-			tool.add_vertex(pt)
-	_ring_mesh.mesh = tool.commit()
-
-
 func _complete_seal() -> void:
-	holding = false
-	_hold_source = &""
+	if _stamp_anim:
+		return
 	_stamp_anim = true
 	if not TaskLink.submit("seal", {"empathy": empathy_score}):
 		_stamp_anim = false
-		_cancel_hold(true)
+		seal_dock.cancel_hold(true)
 		return
 	entry = TaskLink.entry(TASK)
 	camphor_phase = CamphorPhase.DONE
 	_revisit = false
-	hold_progress = 1.0
-	%HoldBar.value = 1.0
-	_play_sfx(%SfxStamp)
+	FieldAudio.play_sfx(%SfxStamp)
 	if _seal_mark:
 		_seal_mark.visible = true
 	if _ring_mesh:
-		_ring_mesh.visible = false
+		FieldPropKit.update_progress_ring(_ring_mesh, 0.0)
 	_apply_sealed_layout(false)
-	_focus_eye = CAMPHOR_DONE_EYE
-	_focus_look = CAMPHOR_DONE_LOOK
-	_focus_fov = 40.0
+	roam.enter_focus("camphor_done", CAMPHOR_DONE_EYE, CAMPHOR_DONE_LOOK, 38.0)
 	_apply_camphor_poses(&"celebrate_bow", &"applaud_nod", &"check_charter")
 	_set_beat("sealed_done_empathy" if empathy_score >= 2 else "sealed_done_cautious")
 	_stamp_anim = false
@@ -1384,58 +1076,56 @@ func _refresh_ui() -> void:
 	var avail: Array = entry.get("available", [])
 	var done_map: Dictionary = entry.get("done", {})
 
+	var pledged := bool(rec.get("pledged", false))
+	var done := bool(rec.get("done", false))
+	var tokens := int(prog.get("tokens", 0))
+
 	var notebook_open: bool = top_actions.is_journal_open()
 	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
-	%ClueStripMargin.visible = notebook_open
 	visit.set_location(copy.chapter, copy.stages.wang if stage == Stage.WANG else copy.stages.camphor)
 	visit.visible = true
 	visit.set_active(focus_mode == FocusMode.ROAM and not notebook_open)
-	for key: String in _hotspots:
-		_hotspots[key].point.enabled = _is_hotspot_available(key)
-	var clarity := int(prog.get("clarity", 20))
-	var warmth := int(prog.get("warmth", -1))
-	var tokens := int(prog.get("tokens", 0))
-	var vetoes := int(prog.get("vetoes", 0))
-	var water_tier := 0 if clarity <= 30 else (1 if clarity <= 60 else (2 if clarity <= 85 else 3))
-	%WaterLabel.text = copy.meters.water % [clarity, copy.meters.water_classes[water_tier]]
-	%WarmthLabel.text = copy.meters.warmth_pending if warmth < 0 else (copy.meters.warmth % warmth)
-	%FundLabel.text = copy.meters.fund % tokens
-	%VetoesLabel.text = copy.meters.vetoes % vetoes
+	roam.set_input_enabled(not notebook_open)
 
-	%ClueCount.text = "院落实情 %d/4" % discovered_clues.size()
+	for key: String in ["clue_herbicide", "clue_billhook", "clue_water_notice", "clue_tuition", "wang_npc", "wang_desk", "chen_board", "camphor_crowd", "camphor_table"]:
+		roam.set_hotspot_enabled(key, _is_hotspot_available(key))
+
+	var extra_tag := "已立委托契" if done else ("已留试点意向" if pledged else "")
+	meter_strip.set_standard_readings(prog, extra_tag, {"tokens_fmt": "筹码 %d", "show_vetoes": true})
+
+	var emp_text := "推心置腹（签约烟火 +6）" if empathy_score >= 2 else ("渐生信任（%d/2）" % empathy_score if empathy_score == 1 else ("话不投机" if wang_phase == WangPhase.REFUSED else "初访戒备"))
+	journal_drawer.set_header("院落实情 %d/4" % discovered_clues.size(), emp_text)
+	var steps: Array = []
 	for id: String in CLUE_IDS:
-		var chip: Button = _clue_chips[id]
 		var found := discovered_clues.has(id)
-		chip.text = ("%s %s" % ["✓" if found else "○", String(copy.clues[id].label)])
+		steps.append({"done": found, "text": String(copy.clues[id].label)})
 		if _clue_rings.has(id):
-			_clue_rings[id].visible = (not found and not bool(rec.get("done", false)))
-
-	var emp_text := "体谅之心：推心置腹（签约烟火 +6）" if empathy_score >= 2 else ("体谅之心：渐生信任（%d/2）" % empathy_score if empathy_score == 1 else ("体谅之心：话不投机" if wang_phase == WangPhase.REFUSED else "体谅之心：初访戒备"))
-	%EmpathyText.text = emp_text
-
-	var pledged := bool(rec.get("pledged", false))
-	var done := bool(rec.get("done", false))
-	_sync_npc_locations(pledged, done)
-	%JournalBadgePanel.visible = done
+			_clue_rings[id].visible = (not found and not done)
+	steps.append({"done": pledged, "text": "在八仙桌核清竹林账册并留记意向"})
+	steps.append({"done": done, "text": "在村口老樟树下长按落印签委托契"})
+	journal_drawer.set_steps(steps)
 	if done:
-		%JournalBadge.text = copy.journal_banner
+		journal_drawer.set_footer_note(String(copy.journal_banner))
+	elif pledged and "seal" not in avail:
+		journal_drawer.set_footer_note("王家意向已留存，待老陈核平保底与除草工钱即可在老樟树下盖印。")
+	else:
+		journal_drawer.set_footer_note("先查院落四处实情再谈，或直接点击下方快捷入口直达。")
+	var shortcuts: Array = []
+	for id: String in CLUE_IDS:
+		var found := discovered_clues.has(id)
+		shortcuts.append({"id": "clue_" + id, "label": ("%s %s" % ["✓" if found else "○", String(copy.clues[id].label)])})
+	shortcuts.append({"id": "stage_wang", "label": String(copy.stages.wang)})
+	shortcuts.append({"id": "stage_camphor", "label": String(copy.stages.camphor)})
+	journal_drawer.set_shortcuts(shortcuts, 2)
+
+	_sync_npc_locations(pledged, done)
 
 	var show_seal_dock := (focus_mode == FocusMode.CAMPHOR_SEAL and not done)
-	%SealDock.visible = show_seal_dock
-	%SealHoldButton.visible = show_seal_dock
-	%HoldBar.visible = show_seal_dock
+	seal_dock.visible = show_seal_dock
 	if show_seal_dock:
 		var can_seal: bool = "seal" in avail and camphor_phase == CamphorPhase.SEAL_READY
-		%SealHoldButton.disabled = not can_seal
-		if holding:
-			%SealHoldButton.text = copy.buttons.seal_holding % int(round(hold_progress * 100.0))
-		elif can_seal:
-			%SealHoldButton.text = copy.buttons.seal_hold
-		elif not pledged:
-			%SealHoldButton.text = copy.buttons.seal_need_pledge
-		else:
-			%SealHoldButton.text = copy.buttons.seal_waiting
-		%HoldBar.value = hold_progress
+		var idle_txt := String(copy.buttons.seal_hold) if can_seal else (String(copy.buttons.seal_need_pledge) if not pledged else String(copy.buttons.seal_waiting))
+		seal_dock.configure(can_seal, idle_txt, String(copy.buttons.seal_holding))
 
 	var hint_out := _last_hint
 	if done and focus_mode == FocusMode.CAMPHOR_SEAL:
@@ -1478,18 +1168,6 @@ func _set_beat(key: String) -> void:
 	_last_hint = String(beat.get("hint", ""))
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and focus_mode == FocusMode.CAMPHOR_SEAL and camphor_phase == CamphorPhase.SEAL_READY:
-		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			if event.pressed and not event.echo:
-				get_viewport().set_input_as_handled()
-				_start_hold(&"keyboard")
-			elif not event.pressed:
-				get_viewport().set_input_as_handled()
-				_end_hold(&"keyboard")
-			return
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("ui_cancel"):
@@ -1497,99 +1175,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			if top_actions.is_journal_open():
 				top_actions.set_journal_open(false)
 			elif holding:
-				_cancel_hold(true)
+				seal_dock.cancel_hold(true)
 			elif focus_mode != FocusMode.ROAM:
 				_exit_focus_to_roam()
 			else:
-				TaskLink.leave()
+				_leave_task()
 			return
 
+	if focus_mode == FocusMode.ROAM:
+		return
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if focus_mode == FocusMode.ROAM:
-			if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-				cam_distance = clampf(cam_distance / 1.14, 4.2, 13.5)
-				return
-			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-				cam_distance = clampf(cam_distance * 1.14, 4.2, 13.5)
-				return
-			if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-				if event.pressed:
-					_pointer_pressed = true
-					_orbit_dragging = false
-					_pointer_down_pos = event.position
-				elif _pointer_pressed:
-					_pointer_pressed = false
-					if not _orbit_dragging and event.button_index == MOUSE_BUTTON_LEFT:
-						_handle_roam_tap(event.position)
-				return
-		elif event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_handle_focused_press(event.position, &"mouse")
 			else:
-				_end_hold(&"mouse")
-	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if focus_mode == FocusMode.ROAM and (_pointer_pressed or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0):
-			if event.position.distance_to(_pointer_down_pos) > 6.0 or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-				_orbit_dragging = true
-				cam_yaw = wrapf(cam_yaw - event.relative.x * 0.0052, -PI, PI)
-				cam_pitch = clampf(cam_pitch + event.relative.y * 0.0045, 0.18, 0.92)
+				seal_dock.end_hold(&"mouse")
 	elif event is InputEventScreenTouch:
-		if focus_mode == FocusMode.ROAM:
-			if event.pressed:
-				if event.position.x < get_viewport().get_visible_rect().size.x * 0.38 and _touch_stick_id == -1:
-					_touch_stick_id = event.index
-					_touch_stick_origin = event.position
-				elif _touch_id == -1:
-					_touch_id = event.index
-					_pointer_down_pos = event.position
-					_orbit_dragging = false
-			else:
-				if event.index == _touch_stick_id:
-					_touch_stick_id = -1
-					_touch_stick_axis = Vector2.ZERO
-				elif event.index == _touch_id:
-					_touch_id = -1
-					if not _orbit_dragging:
-						_handle_roam_tap(event.position)
-		else:
-			if event.pressed and _touch_id == -1:
-				_touch_id = event.index
-				_handle_focused_press(event.position, &"touch")
-			elif not event.pressed and _touch_id == event.index:
-				_touch_id = -1
-				_end_hold(&"touch")
-	elif event is InputEventScreenDrag and focus_mode == FocusMode.ROAM:
-		if event.index == _touch_stick_id:
-			_touch_stick_axis = ((event.position - _touch_stick_origin) / 52.0).limit_length()
-		elif event.index == _touch_id:
-			if event.position.distance_to(_pointer_down_pos) > 8.0:
-				_orbit_dragging = true
-				cam_yaw = wrapf(cam_yaw - event.relative.x * 0.0052, -PI, PI)
-				cam_pitch = clampf(cam_pitch + event.relative.y * 0.0045, 0.18, 0.92)
-
-
-func _handle_roam_tap(screen_pt: Vector2) -> void:
-	var cam: Camera3D = %Camera3D
-	# 1. Check if user tapped directly on a 3D hotspot object in the world
-	for key: String in _hotspots:
-		if not _is_hotspot_available(key):
-			continue
-		var anchor: Vector3 = _hotspots[key].anchor
-		if not cam.is_position_behind(anchor):
-			if cam.unproject_position(anchor).distance_to(screen_pt) < 42.0:
-				_click_hotspot(key)
-				return
-	# 2. Ray-march onto our heightfield ground to click-to-walk!
-	var origin: Vector3 = cam.project_ray_origin(screen_pt)
-	var dir: Vector3 = cam.project_ray_normal(screen_pt)
-	var t := 1.0
-	while t < 48.0:
-		var p := origin + dir * t
-		if p.y <= _floor_height(p.x, p.z) + 0.05:
-			if _walkable(p.x, p.z):
-				_plan_walk(Vector2(p.x, p.z))
-			return
-		t += 0.35
+		if event.pressed and _touch_id == -1:
+			_touch_id = event.index
+			_handle_focused_press(event.position, &"touch")
+		elif not event.pressed and _touch_id == event.index:
+			_touch_id = -1
+			seal_dock.end_hold(&"touch")
 
 
 func _handle_focused_press(point: Vector2, source: StringName) -> void:
@@ -1609,7 +1216,7 @@ func _handle_focused_press(point: Vector2, source: StringName) -> void:
 					submit_pledge()
 	elif focus_mode == FocusMode.CAMPHOR_SEAL:
 		if hit == &"seal" and camphor_phase == CamphorPhase.SEAL_READY:
-			_start_hold(source)
+			seal_dock.start_hold(source)
 
 
 func _project_quad(node: Node3D, half_w: float, half_d: float, offset: Vector3) -> PackedVector2Array:
@@ -1642,19 +1249,18 @@ func _hit_3d_tabletop(point: Vector2) -> StringName:
 	return &""
 
 
-## Helper for automated tests to click world pins, clue chips, choices, and 3D tabletop props.
+## Helper for automated tests to click world pins, clue shortcuts, choices, and 3D tabletop props.
 func screen_point(target: String) -> Vector2:
 	var dlg_choice := dialogue.choice_item(target) if dialogue else null
 	if dlg_choice != null and dlg_choice.is_visible_in_tree():
 		return dlg_choice.get_global_rect().get_center()
-	if target.begins_with("clue_"):
-		var cid := target.trim_prefix("clue_")
-		if _pin_buttons.has(target) and (_pin_buttons[target] as Button).is_visible_in_tree():
-			return (_pin_buttons[target] as Button).get_global_rect().get_center()
-		if _clue_chips.has(cid) and (_clue_chips[cid] as Button).is_visible_in_tree():
-			return (_clue_chips[cid] as Button).get_global_rect().get_center()
-	if _pin_buttons.has(target) and (_pin_buttons[target] as Button).is_visible_in_tree():
-		return (_pin_buttons[target] as Button).get_global_rect().get_center()
+	var pin_pt := roam.screen_point(target)
+	if pin_pt != Vector2(-1.0, -1.0):
+		return pin_pt
+	if target.begins_with("clue_") or target in ["stage_wang", "stage_camphor"]:
+		var btn := journal_drawer.shortcut_button(target) if journal_drawer else null
+		if btn != null and btn.is_visible_in_tree():
+			return btn.get_global_rect().get_center()
 	match target:
 		"income":
 			return %Camera3D.unproject_position(%BambooLedger.to_global(Vector3(-0.63, 0.14, 0.0)))
@@ -1671,8 +1277,7 @@ func screen_point(target: String) -> Vector2:
 	return Vector2(-1, -1)
 
 
-func _play_sfx(player: AudioStreamPlayer) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	if player and player.stream:
-		player.play()
+func _leave_task() -> void:
+	seal_dock.cancel_hold(false)
+	TaskLink.remember("visitor")
+	TaskLink.leave()

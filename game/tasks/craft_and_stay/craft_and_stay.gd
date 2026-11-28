@@ -40,7 +40,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_lamp_pull)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_lamp_pull(0.0))
+	seal.hold_cancelled.connect(_on_lamp_cancelled)
 	seal.hold_completed.connect(_light_market)
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -109,7 +109,7 @@ func _beat(who: String, line: String, ids: Array, holding := false, instant := f
 			disabled = PIPES.find(id) < record.filter_count
 		choices.append({"id": id, "label": copy.choices[id], "disabled": disabled})
 	dialogue.show_beat(copy.speakers[who], line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 158.0,
+		"capture_confirm_keys": not holding, "choices_bottom": 124.0 if ids.size() >= 5 else 158.0,
 		"show_continue": false, "instant": instant,
 	})
 
@@ -229,11 +229,13 @@ func _connect_pipe(index: int) -> void:
 	if index != record.filter_count:
 		_homestay(copy.wrong_pipe)
 	elif _submit("upgrade_homestay", {"step": "connect", "index": index + 1}):
+		FieldAudio.play_sfx(paper_sound)
 		_homestay()
 
 
 func _give_plaque() -> void:
 	if _submit("upgrade_homestay", {"step": "plaque"}):
+		FieldAudio.play_sfx(stamp_sound)
 		_beat("afen", copy.house_receipt, ["continue"])
 
 
@@ -276,12 +278,19 @@ func _on_choice(id: String) -> void:
 				_beat("zhou", copy.lamp_ready, ["back"], true)
 
 
+func _on_lamp_cancelled(_count: int) -> void:
+	world.set_lamp_pull(0.0)
+	if roam.active_focus == "market" and seal.visible and not record.done:
+		_beat("zhou", "拉手还没按稳，再长按片刻把竹纸主灯全部点亮。", ["back"], true)
+
+
 func _light_market() -> void:
 	lamp_pointer = NO_POINTER
 	if roam.active_focus != "market" or not seal.visible:
 		return
 	seal.hide()
 	if _submit("open_market", {"step": "light"}):
+		FieldAudio.play_sfx(stamp_sound)
 		_overlook_market()
 		_beat("afen", copy.market_receipt, ["continue", "leave"])
 

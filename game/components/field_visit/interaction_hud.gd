@@ -6,6 +6,7 @@ const COPY := "res://data/field_visit_ui.json"
 var current: FieldInteractionPoint
 var active := true
 var targets_enabled := true
+var show_aim_marker := true
 var _actor: Node3D
 var _points: Node
 var _labels: Dictionary
@@ -67,16 +68,16 @@ func refresh() -> void:
 			if d < best and d <= point.reach * point.reach and camera.is_position_in_frustum(point.global_position):
 				best = d
 				nearest = point
-	if nearest != current or (%Prompt.visible != (nearest != null)):
+	if nearest != current or (%Prompt.visible != (nearest != null)) or (%Aim.visible != (show_aim_marker and nearest != null)):
 		current = nearest
 		%Prompt.visible = current != null
-		%Aim.visible = current != null
+		%Aim.visible = show_aim_marker and current != null
 		if current:
 			var label := str(_labels[String(current.action_id)])
 			%Action.text = label
 			%Prompt.accessibility_name = label
 			%Prompt.custom_minimum_size = %ActionRow.get_combined_minimum_size() + Vector2(32, 16)
-	if current:
+	if current and show_aim_marker:
 		var point_px := camera.unproject_position(current.global_position)
 		%Aim.global_position = point_px - %Aim.size * 0.5 - Vector2(0, 18)
 

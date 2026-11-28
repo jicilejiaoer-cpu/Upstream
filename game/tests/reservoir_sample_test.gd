@@ -137,8 +137,9 @@ func _run() -> void:
 	await _wait_frames(2)
 	_check(not scene.get_node("%GuideMargin").visible and scene.top_actions.journal_button.display_caption() == "手记", "Closing shared journal book logo hides guide card cleanly")
 	_check(not scene.dialogue.is_open(), "Shared dialogue overlay stays hidden while roaming")
-	_check(scene.get_node("%WaterLabel").text == "水质 20／Ⅳ 类", "Fresh launch reads clarity 20/Ⅳ类 from TaskLink")
-	_check(scene.get_node("%TokensLabel").text == "筹码 0", "Fresh launch reads tokens 0 from TaskLink")
+	_check(scene.meter_strip is FieldMeterStrip and scene.journal_drawer is FieldJournalDrawer and scene.seal_dock is FieldHoldSealDock, "Scene uses shared v2.1 FieldMeterStrip, FieldJournalDrawer and FieldHoldSealDock")
+	var fresh_meter: String = scene.meter_strip.summary_text()
+	_check("水质 20／Ⅳ 类" in fresh_meter and "烟火 待访" in fresh_meter and "筹码 0" in fresh_meter, "Fresh launch reads clarity 20/Ⅳ类, warmth and tokens 0 via FieldMeterStrip (%s)" % fresh_meter)
 	_check("20／Ⅳ 类" in scene.world_refs.sheet_reading.text, "3D monitoring sheet displays live clarity 20/Ⅳ类")
 	_check(not scene.world_refs.desk_bottle.water_body.visible and not scene.world_refs.desk_bottle.label_node.visible, "Fresh desk bottle is visibly empty and unlabeled")
 	_check(scene.world_refs.desk_bottle.cork_loose.visible and not scene.world_refs.desk_bottle.cork_seated.visible, "Fresh empty bottle has loose cork beside it")
@@ -221,7 +222,14 @@ func _run() -> void:
 	_check(scene.checked_sketch and scene.world_refs.sketch_ring.visible, "Clicking 3D creek sketch verifies inflow & LW-N1 spot")
 	await _click(scene.screen_point("sheet"))
 	_check(scene.checked_sheet and scene.world_refs.sheet_ring.visible, "Clicking 3D monitoring sheet verifies readings")
-	_check(not scene.dialogue.choice_item("file_record").disabled, "File choice unlocks after inspecting both sketch and sheet")
+	_check(not scene.dialogue.choice_item("file_record").disabled and scene.seal_dock.visible, "File choice and HoldSealDock unlock after inspecting both sketch and sheet")
+
+	# Verify HoldSealDock early release safely cancels without filing
+	scene.seal_dock.hold_duration = 0.20
+	_check(scene.seal_dock.start_hold(&"button"), "HoldSealDock starts holding on desk archive")
+	scene.seal_dock._process(0.06)
+	scene.seal_dock.end_hold(&"button")
+	_check(not link.snapshot().tasks.reservoir_sample.done, "Early release on HoldSealDock cancels without filing")
 
 	var rev_before_file: int = link.snapshot().revision
 	_check(scene.dialogue.active_choice_id() == "file_record", "Unlocked archive choice becomes active for F-key confirm")
@@ -231,7 +239,7 @@ func _run() -> void:
 	_check(after_done.clarity == 20 and after_done.tokens == 0 and after_done.warmth == -1, "Filing keeps clarity, tokens and warmth completely unchanged")
 	_check(after_done.revision == rev_before_file + 1 and scene.filing_plays == 1, "Filing commits exactly one record revision")
 	_check(scene.world_refs.monitoring_sheet.material_override == scene.world_refs.sheet_mat_filed, "3D monitoring sheet switches to stamped filed edition")
-	_check("调查记录：1 条" in scene.get_node("%RecordLabel").text, "HUD shows single archived observation record")
+	_check("调查记录：1 条" in scene.meter_strip.summary_text(), "HUD shows single archived observation record")
 	await _capture("desk_sample_and_sketch")
 
 	# ---- 3. Repeat filing & revisit idempotency ----
@@ -257,7 +265,7 @@ func _run() -> void:
 	# ---- 4. Custom non-zero clarity & tokens preserved + skipping reservoir_sample still opens spring ----
 	_reset_slot({"clarity": 52, "tokens": 9})
 	scene = await _open_task()
-	_check(scene.get_node("%WaterLabel").text == "水质 52／Ⅲ 类" and scene.get_node("%TokensLabel").text == "筹码 9", "Custom clarity (52/Ⅲ类) and tokens (9) display accurately")
+	_check("水质 52／Ⅲ 类" in scene.meter_strip.summary_text() and "筹码 9" in scene.meter_strip.summary_text(), "Custom clarity (52/Ⅲ类) and tokens (9) display accurately")
 	# Skip reservoir_sample completely and finish chen_accounts + fund_charter to open spring!
 	scene._leave_scene()
 	_check(store.submit_map_task("chen_accounts", "compensation") and store.submit_map_task("chen_accounts", "work_note"), "Settle Chen accounts with reservoir_sample untouched")
@@ -284,7 +292,7 @@ func _run() -> void:
 	# Legacy partial save missing `spot` must gracefully fall back to LW-N1
 	_reset_slot({"clarity": 27, "tasks": {"reservoir_sample": {"sampled": true}}})
 	scene = await _open_task()
-	_check(scene._current_spot_id() == "LW-N1" and scene.world_refs.desk_bottle.label_node.visible and "27／Ⅳ 类" in scene.get_node("%WaterLabel").text, "Legacy partial save restores LW-N1 label and clarity 27/Ⅳ类")
+	_check(scene._current_spot_id() == "LW-N1" and scene.world_refs.desk_bottle.label_node.visible and "27／Ⅳ 类" in scene.meter_strip.summary_text(), "Legacy partial save restores LW-N1 label and clarity 27/Ⅳ类")
 
 	# ---- 6. Failed disk write must not fake completion ----
 	_reset_slot()
@@ -325,7 +333,7 @@ func _run() -> void:
 	change_scene_to_file(link.resources(TASK_ID)[0])
 	await scene_changed
 	await _wait_frames(2)
-	_check(current_scene != null and current_scene.entry.task == TASK_ID and current_scene.get_node("%WaterLabel").text == "水质 20／Ⅳ 类", "Standalone F6 launch initializes TaskLink.entry('reservoir_sample')")
+	_check(current_scene != null and current_scene.entry.task == TASK_ID and "水质 20／Ⅳ 类" in current_scene.meter_strip.summary_text(), "Standalone F6 launch initializes TaskLink.entry('reservoir_sample')")
 
 	unload_current_scene()
 	for _f in 6:
