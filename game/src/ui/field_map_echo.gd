@@ -9,8 +9,10 @@ const RESERVOIR_ON_PLATE := Vector2(.6816046, .5236846)
 const TINT := {
 	"bamboo": Color("526641"), "water": Color("387374"), "hearth": Color("99542f"),
 	"hall_fund": Color("8b382b"), "school_bell": Color("88682e"), "market_lantern": Color("a04729"),
+	"fund_return": Color("95692c"),
 }
 
+var _fund_road := Curve2D.new()
 var _anchors: Dictionary[String, Vector2] = {}
 var _kind := ""
 var _brief := ""
@@ -42,11 +44,45 @@ func _ready() -> void:
 		_anchors[id] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
 	var field_atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/field_atlas.json"))
 	var extent := Vector2(field_atlas.extent[0], field_atlas.extent[1])
-	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market"}
+	var landmarks := {"hall_fund": "hall", "school_bell": "nature", "market_lantern": "market", "fund_return": "lake"}
 	for mark: String in landmarks:
 		var point: Array = field_atlas.sites[landmarks[mark]].point
 		var plate := Vector2(point[0], point[1]) / extent
 		_anchors[mark] = ATLAS_ON_SHEET.position + plate * ATLAS_ON_SHEET.size
+
+	_trace_fund_road(field_atlas, extent)
+
+
+func _trace_fund_road(atlas: Dictionary, extent: Vector2) -> void:
+	var visitor := Vector2(atlas.sites.visitor.point[0], atlas.sites.visitor.point[1])
+	var reservoir := Vector2(atlas.sites.lake.point[0], atlas.sites.lake.point[1])
+	var shortest := INF
+	var uphill := PackedVector2Array()
+	# Select the surveyed approach that ends at the dam, respecting its recorded direction.
+	for route: Dictionary in atlas.routes:
+		var path := PackedVector2Array()
+		for p: Array in route.points:
+			path.append(Vector2(p[0], p[1]))
+		if path.size() < 2:
+			continue
+		if path[0].distance_squared_to(reservoir) < path[-1].distance_squared_to(reservoir):
+			path.reverse()
+		var distance := path[-1].distance_squared_to(reservoir)
+		if distance < shortest:
+			shortest = distance
+			uphill = path
+	if uphill.is_empty():
+		return
+	var junction := 0
+	for index in range(1, uphill.size()):
+		if uphill[index].distance_squared_to(visitor) < uphill[junction].distance_squared_to(visitor):
+			junction = index
+	_fund_road.bake_interval = .0015
+	var journey := PackedVector2Array([visitor])
+	journey.append_array(uphill.slice(junction))
+	journey.append(reservoir)
+	for p: Vector2 in journey:
+		_fund_road.add_point(ATLAS_ON_SHEET.position + p / extent * ATLAS_ON_SHEET.size)
 
 
 func fit(sheet: Rect2, ticket_bounds: Array[Rect2]) -> void:
@@ -65,7 +101,9 @@ func present(kind: String, brief: String) -> void:
 	if visible and not EntryPreferences.reduced_motion:
 		_reveal = 0.0
 		_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_fade.tween_method(_set_reveal, 0.0, 1.0, .38)
+		if kind == "fund_return":
+			_fade.set_trans(Tween.TRANS_LINEAR)
+		_fade.tween_method(_set_reveal, 0.0, 1.0, 1.35 if kind == "fund_return" else .38)
 	queue_redraw()
 
 
@@ -82,6 +120,9 @@ func _draw() -> void:
 	var at := _ink_position(origin, radius)
 	var ink: Color = TINT[_kind]
 	ink.a = _reveal
+	if _kind == "fund_return":
+		ink.a = minf(_reveal * 6, 1.0)
+		_draw_returning_tokens(radius, ink)
 	draw_set_transform(at, 0, Vector2.ONE * radius)
 	match _kind:
 		"bamboo":
@@ -96,6 +137,9 @@ func _draw() -> void:
 			_school_bell(ink)
 		"market_lantern":
 			_market_lantern(ink)
+		"fund_return":
+			draw_arc(Vector2(0, -.13), .55, .08, PI - .08, 24, ink, .09, true)
+			draw_line(Vector2(-.37, .47), Vector2(.37, .47), ink, .08, true)
 	draw_set_transform(Vector2.ZERO)
 	if _brief.is_empty():
 		return
@@ -225,3 +269,24 @@ func _market_lantern(ink: Color) -> void:
 	for x in [-.18, .18]:
 		draw_line(Vector2(x, -.43), Vector2(x, .37), ink, .04, true)
 	draw_line(Vector2(0, .42), Vector2(0, .78), ink, .07, true)
+
+
+func _draw_returning_tokens(radius: float, ink: Color) -> void:
+	if _fund_road.point_count < 2:
+		return
+	var road := PackedVector2Array()
+	for p: Vector2 in _fund_road.get_baked_points():
+		road.append(_sheet.position + p * _sheet.size)
+	draw_polyline(road, Color(ink, ink.a * .62), maxf(radius * .075, 1.25), true)
+	var length := _fund_road.get_baked_length()
+	var coin_radius := maxf(3.0, radius * .24)
+	for i in 10:
+		var travel := clampf((_reveal - .032 * i) / .70, 0, 1)
+		if EntryPreferences.reduced_motion:
+			travel = (i + 1.0) / 10.0
+		elif travel <= 0.0 or (travel >= 1.0 and i < 9):
+			continue
+		var p := _sheet.position + _fund_road.sample_baked(length * travel) * _sheet.size
+		draw_circle(p, coin_radius, Color(Color("f0cb72"), ink.a), true, -1, true)
+		draw_arc(p, coin_radius, 0, TAU, 16, ink, maxf(1.0, coin_radius * .22), true)
+		draw_rect(Rect2(p - Vector2.ONE * coin_radius * .24, Vector2.ONE * coin_radius * .48), ink)
