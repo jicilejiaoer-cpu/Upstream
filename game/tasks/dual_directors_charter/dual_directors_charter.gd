@@ -28,6 +28,7 @@ var on_bus := false
 var lights_off := false
 var watch_elapsed := 0.0
 var _watch_started_us := -1
+var _watch_stage := 0
 var _note_open := false
 var _director := -1
 var _seal_pointer := NO_POINTER
@@ -49,7 +50,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(_press)
-	seal.hold_cancelled.connect(func(_count: int) -> void: _press(0.0))
+	seal.hold_cancelled.connect(_on_seal_cancelled)
 	seal.hold_completed.connect(_sign)
 	_paper = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	_stamp = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -234,6 +235,12 @@ func _stop_hold() -> void:
 	_director = -1
 
 
+func _on_seal_cancelled(_count: int) -> void:
+	_press(0.0)
+	if seal.visible and _director >= 0 and roam.active_focus == "charter":
+		_beat("principal" if _director == 0 else "zhang", "顾问印还没按稳，再长按一会儿把职责写入村规。", ["put_down"], false, true)
+
+
 func _sign() -> void:
 	if not seal.visible or _director < 0 or roam.active_focus != "charter":
 		return
@@ -247,6 +254,7 @@ func _sign() -> void:
 func _ride() -> void:
 	on_bus = true
 	world.set_bus_open(false)
+	FieldAudio.play_sfx(_paper)
 	_view("trail" if in_valley else "bus", "ride", 48.0)
 	_beat("ajie", copy.return_ride if in_valley else copy.ride, ["arrive", "cancel_ride"])
 
@@ -256,6 +264,7 @@ func _arrive() -> void:
 		return
 	if not in_valley and not record.creek_arrived and not _submit("watch_fireflies", {"step": "arrive"}):
 		return
+	FieldAudio.play_sfx(_paper)
 	_close()
 	_set_region(not in_valley)
 	_refresh()
@@ -278,6 +287,7 @@ func _toggle_lights() -> void:
 		return
 	lights_off = true
 	_watch_started_us = Time.get_ticks_usec()
+	_watch_stage = 0
 	watch_elapsed = 0.0
 	world.set_watch(0.0, true, false)
 	_view("watch", "swarm", 51.0)
@@ -291,6 +301,9 @@ func _reset_watch() -> void:
 	lights_off = false
 	watch_elapsed = 0.0
 	_watch_started_us = -1
+	_watch_stage = 0
+	if dialogue and dialogue.subtitle_label:
+		dialogue.subtitle_label.modulate.a = 1.0
 	world.set_watch(0.0, false, false)
 	meter.show()
 	hud.show()
@@ -304,9 +317,21 @@ func _process(_delta: float) -> void:
 		return
 	watch_elapsed = minf(WATCH_SECONDS, float(Time.get_ticks_usec() - _watch_started_us) / 1_000_000.0)
 	world.set_watch(watch_elapsed, true, false)
+	if not EntryPreferences.reduced_motion and dialogue.subtitle_label:
+		if watch_elapsed >= 3.0 and _watch_stage < 2:
+			_watch_stage = 2
+			dialogue.subtitle_label.text = "溪边一点微光亮起来了……"
+			dialogue.subtitle_label.visible_characters = -1
+		elif watch_elapsed >= 1.6 and _watch_stage < 1:
+			_watch_stage = 1
+			dialogue.subtitle_label.text = "溪风掠过青苔泥岸，把黑暗还给山谷……"
+			dialogue.subtitle_label.visible_characters = -1
+		dialogue.subtitle_label.modulate.a = lerpf(0.88, 0.52, clampf(watch_elapsed / 3.0, 0.0, 1.0)) if watch_elapsed < 3.0 else lerpf(0.52, 0.90, clampf((watch_elapsed - 3.0) / 1.5, 0.0, 1.0))
 	if watch_elapsed < WATCH_SECONDS:
 		return
 	_watch_started_us = -1
+	if dialogue.subtitle_label:
+		dialogue.subtitle_label.modulate.a = 1.0
 	if not _submit("watch_fireflies", {"step": "observe"}):
 		_reset_watch()
 		return
@@ -364,6 +389,7 @@ func _on_choice(id: String) -> void:
 				_map_page()
 		"fund":
 			if _submit("expand_phase_two", {"step": "fund"}):
+				FieldAudio.play_sfx(_stamp)
 				_beat("chen", copy.funded, ["go_next", "continue"])
 		"charter_pages", "put_down":
 			_stop_hold()

@@ -38,7 +38,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_go_to)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_letter_offer)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_letter_offer(0.0))
+	seal.hold_cancelled.connect(_on_letter_cancelled)
 	seal.hold_completed.connect(_hire)
 	paper_sound = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -164,6 +164,7 @@ func _issue(index: int, inspect := false) -> void:
 	if inspect and not heard:
 		if not _submit("resolve_frictions", {"issue": id}):
 			return
+		FieldAudio.play_sfx(paper_sound)
 		heard = true
 	var line: String = copy.heard_issues[id] if heard else copy.intro_issues[id]
 	if (index == 0 and record.dinner_shared) or (index == 1 and record.history_heard) or (index == 2 and record.done):
@@ -181,6 +182,7 @@ func _table(line: String) -> void:
 func _serve(id: String) -> void:
 	if not _marked("dish_mask", DISHES.find(id)) and not _submit("share_dinner", {"step": "serve", "dish": id}):
 		return
+	FieldAudio.play_sfx(paper_sound)
 	var line: String = copy.served[id]
 	if id == "spring_tea":
 		line = line % _tea_source()
@@ -209,6 +211,7 @@ func _term(id: String) -> void:
 	var index := TERMS.find(id)
 	if not _marked("term_mask", index) and not _submit("share_dinner", {"step": "term", "term": id}):
 		return
+	FieldAudio.play_sfx(paper_sound)
 	var line: String = copy.terms[id]
 	if record.term_mask == 7 and not record.dinner_shared:
 		line += "\n" + String(copy.sign_ready)
@@ -269,6 +272,12 @@ func _stop_hold() -> void:
 	seal.cancel_hold()
 	seal.hide()
 	world.set_letter_offer(0.0)
+
+
+func _on_letter_cancelled(_count: int) -> void:
+	world.set_letter_offer(0.0)
+	if roam.active_focus == "school" and seal.visible and not record.done:
+		_beat("worker", "聘书还没递稳，再长按一会儿交到林经理手里。", ["put_down"], true)
 
 
 func _hire() -> void:

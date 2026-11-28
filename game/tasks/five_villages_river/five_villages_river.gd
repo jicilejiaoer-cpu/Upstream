@@ -30,6 +30,7 @@ var book_open := false
 var epilogue_playing := false
 var _epilogue_active := false
 var _epilogue_time := 0.0
+var _epilogue_beat := 0
 var _pointer := NO_POINTER
 var _paper: AudioStreamPlayer
 var _stamp: AudioStreamPlayer
@@ -45,7 +46,7 @@ func _ready() -> void:
 	drawer.shortcut_pressed.connect(_shortcut)
 	dialogue.choice_selected.connect(_on_choice)
 	seal.hold_progress_changed.connect(world.set_seal_press)
-	seal.hold_cancelled.connect(func(_count: int) -> void: world.set_seal_press(0.0))
+	seal.hold_cancelled.connect(_on_seal_cancelled)
 	seal.hold_completed.connect(_ratify)
 	_paper = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB)
 	_stamp = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
@@ -192,6 +193,7 @@ func _select_relic(id: String) -> void:
 		return
 	FieldAudio.play_sfx(_paper)
 	if _round_count() > village:
+		FieldAudio.play_sfx(_drop)
 		if record.villages_convened:
 			_view("basin", 52.0)
 		_answer()
@@ -220,6 +222,12 @@ func _stop_hold() -> void:
 	seal.cancel_hold()
 	seal.hide()
 	world.set_seal_press(0.0)
+
+
+func _on_seal_cancelled(_count: int) -> void:
+	world.set_seal_press(0.0)
+	if seal.visible and roam.active_focus == "seal" and not record.done:
+		_beat(copy.worker, "五村大印还没按实，请与五村代表一同长按落印。", ["look_basin", "back"], true)
 
 
 func _ratify() -> void:
@@ -320,6 +328,7 @@ func _begin_epilogue() -> void:
 	_epilogue_active = true
 	epilogue_playing = true
 	_epilogue_time = 0.0
+	_epilogue_beat = 0
 	world.show_seal_ceremony(false)
 	meter.hide()
 	hud.hide()
@@ -353,7 +362,14 @@ func _process(delta: float) -> void:
 	if _epilogue_time >= EPILOGUE_SECONDS:
 		_finish_epilogue()
 	else:
-		_epilogue_frame(_epilogue_time / EPILOGUE_SECONDS)
+		var t := _epilogue_time / EPILOGUE_SECONDS
+		if t >= 0.68 and _epilogue_beat < 2:
+			_epilogue_beat = 2
+			_beat("", "春雨顺北坡毛竹滑落龙坞水面，十年清流一路向东。", ["skip_epilogue"])
+		elif t >= 0.34 and _epilogue_beat < 1:
+			_epilogue_beat = 1
+			_beat("", "掠过竹顶菜市、木伞学堂与融设计图书馆，两岸青瓦灯火相望。", ["skip_epilogue"])
+		_epilogue_frame(t)
 
 
 func _finish_epilogue() -> void:
