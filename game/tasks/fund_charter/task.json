@@ -1,25 +1,34 @@
 {
   "id": "fund_charter",
+  "order": 3,
   "scene": "fund_charter.tscn",
   "rules": "rules.gd",
+  "publishes_history": {"wang_stance": "stance"},
   "requires": {"seal": ["chen_accounts"]},
   "map_pin": {
     "point": [2820, 1060],
     "avatar": "assets/portraits/wang_kangyun_avatar.webp",
     "title": "竹坡第一印",
-    "subtitle": "王家走访 · 托付第一片竹林",
-    "who": "竹农 · 老村长王康云",
-    "place": "竹坡下王家旧屋 / 村口老樟树",
-    "summary": "2015 年春，王康云守着水库上游的一片毛竹林。一家人的开春用度，要靠这一季的笋钱。他愿意领你在村里走走，但自己这片山交出去，头一年的账怎么算？先上他家坐坐。",
+    "subtitle": "王家院落 · 村口老樟树",
+    "who": "老村长王康云",
+    "place": "竹坡王家旧屋 / 村口老樟树",
+    "summary": "上游四十三户竹农都在观望，谁也不敢第一个把竹山交出去。登门老村长王康云家，先看懂屋里院外的柴米难处，再谈那枚护水第一印。",
     "objectives": [
-      {"key": "pledged", "text": "登门王家察看屋中细节，听清顾虑并留下试点意向"},
-      {"requires": "chen_accounts", "text": "待老陈确认生态保底补偿与除草工钱"},
-      {"key": "done", "text": "前往村口老樟树下，共同盖印签下竹林经营权委托契"}
+      {"key": "pledged", "text": "登门王家察看院落实情，听清顾虑并留下试点意向"},
+      {"requires": "chen_accounts", "text": "待老陈确认林地保底补偿与除草工钱"},
+      {"key": "done", "text": "下石桥到村口老樟树，当众盖印签下竹林委托契"}
     ],
     "enter_label": "登门走访",
     "resume_label": "继续走访",
     "revisit_label": "回访老樟树",
-    "refused_note": "上回话不投机被王家婉拒。不妨先在屋里细看几件日用物件，摸清他的难处后再开口。"
+    "refused_note": "上回话不投机被王家合账婉拒。不妨先在院里屋里细看几件旧物，摸清他的难处后再开口。"
+  },
+  "keepsake": {
+    "id": "wang_slope_deed",
+    "title": "竹坡第一印委托契",
+    "subtitle": "2015 年春 · 村口老樟树",
+    "unlock_key": "done",
+    "summary": "老村长王康云在老樟树下按下第一枚朱砂印：只托林地承包经营权，林权证依旧留在王家抽屉里。青山村四十三户护水，自此破了头一道冰。"
   },
   "fixtures": {
     "refused": {
@@ -79,7 +88,7 @@
   "place": "竹坡下 · 王家",
   "name": "竹坡第一印 · 托付第一片竹林",
   "brief": "登门王家察看屋中实情，摊开竹林账册并听清顾虑、留下试点意向。老陈确认保底与工钱后，到村口老樟树下签下竹林经营权委托契。",
-  "result": "王家带头签约，竹林纳入护水管理；委托契作为第四项善水基金查账凭据，签约前后资金余额不变。",
+  "result": "王家带头签约，竹林纳入护水管理；委托契作为礼堂善水基金立账三份凭据之一。",
   "track": "tokens",
   "art": "wang",
   "advice": {

@@ -3,7 +3,7 @@
     {
       "id": "library",
       "name": "东坞旧礼堂",
-      "description": "从山墙正门望进去，十一开间的木排架一直通到后墙。屋顶塌开的地方，留下了裸露的椽子。",
+      "description": "山墙门楼下透着冷风，十一开间老杉木排架直通后墙。屋面缺了几排青瓦，雨水顺着裸露的椽子往下滴。",
       "model": "res://assets/models/old_qingshan/library.scn",
       "origin": [130.47, 69.87, 11],
       "bearing": -123.8,
@@ -16,7 +16,7 @@
     {
       "id": "school",
       "name": "塔边小学旧厂院",
-      "description": "旧校舍改作厂房，院子成了露天堆场。沿着卸料的空地，还能辨出原来校舍的轮廓。",
+      "description": "停办的小学租作了小厂房，红砖和旧木料堆满半个院子。绕过卸料空地，墙根还能认出当年校舍的轮廓。",
       "model": "res://assets/models/old_qingshan/school.scn",
       "origin": [-383.08, 62.57, 272.15],
       "bearing": 8.6,
@@ -29,7 +29,7 @@
     {
       "id": "market",
       "name": "塔边旧菜场",
-      "description": "这块地在改建前就用作菜市。竹棚、长案和菜筐，是对旧时挑担赶集场面的想象。",
+      "description": "岔路口搭着几间低矮竹棚，木长案上还沾着早市的泥点。菜摊、菜筐和回收点挤在一处，天没亮就有竹农来卖笋。",
       "model": "res://assets/models/old_qingshan/market.scn",
       "origin": [-712.38, 68.02, 268.35],
       "bearing": 10.9,
@@ -42,7 +42,7 @@
     {
       "id": "visitor",
       "name": "村口竹料场",
-      "description": "毛竹在村口按长短堆放，棚下留着分拣竹料的位置。这里按村中竹业生计作场景想象。",
+      "description": "进村口的空地上按长短码着新砍的毛竹，竹棚下留着分拣装车的位置。雨一落，满院都是青竹和湿土气。",
       "model": "res://assets/models/old_qingshan/visitor.scn",
       "origin": [202.05, 72.01, -102.31],
       "bearing": 36.7,
@@ -55,7 +55,7 @@
     {
       "id": "nature",
       "name": "东坞小学",
-      "description": "两层砖混教学楼和低矮的夯土仓屋围着空院。后来，自然学校在这处旧校址开学。",
+      "description": "两层砖混教学楼对着低矮的夯土仓屋，操场边长满了齐膝枯草。撤校好些年，屋檐下安静得只听得见山风。",
       "model": "res://assets/models/old_qingshan/nature.scn",
       "origin": [311.97, 72.55, -112.18],
       "bearing": -8.6,
@@ -68,7 +68,7 @@
     {
       "id": "hall",
       "name": "村委旁旧文化礼堂",
-      "description": "旧文化礼堂在后来的改建中拆除。这里用砖会堂、石阶和宣传栏，想象村委旁从前的集会场所。",
+      "description": "砖混老会堂门口摆着几级青石阶，墙边木框宣传栏的红纸已褪了色。村里凡要摊开公账议事，都聚在这儿。",
       "model": "res://assets/models/old_qingshan/hall.scn",
       "origin": [-521.52, 68.06, 26.04],
       "bearing": 5.2,
@@ -81,7 +81,7 @@
     {
       "id": "lake",
       "name": "龙坞旧库岸",
-      "description": "取水石阶一直伸向水里，小木船系在岸边。石阶、船与水尺是对旧时取水生活的想象。",
+      "description": "青石取水阶一路伸进微浊的青灰水面，岸边系着旧木船，红白水尺插在浅滩。下游四千口人的吃水，全靠这一汪库水。",
       "model": "res://assets/models/old_qingshan/lake.scn",
       "origin": [1472.85, 129.25, -369.19],
       "bearing": -160.8,
