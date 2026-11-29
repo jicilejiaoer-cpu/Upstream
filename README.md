@@ -277,10 +277,18 @@ python3 -m http.server 8080 --directory build/web
 
 打开 `http://localhost:8080` 从封面开始，或打开 `http://localhost:8080/?mode=developer` 直接预览村图。画布跟随当前浏览器内容区，横竖切换会重新布局。部署时将导出目录内的文件一起放在同一个静态站点目录中。[Godot Web 导出文档](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
-第一次打开只下载引擎和首包。进入现场或展馆时才下载相应的素材，按内容哈希校验和缓存。发布新版本时先上传新的 `packs/` 文件，再更新首包和页面；保留旧哈希文件可供仍在游玩的上一版本读取。导出后可运行以下命令复核包清单。
+Web 首次进入时，Godot 用原有三维书桌的渲染图显示可操作的封面。玩家可以查看分册、续读书签或翻开村图。村图、共用现场素材和各走访现场分开下载，失败时可以重试。
+
+将整个导出目录发布到同源静态站点。先上传 `boot/` 中按内容命名的 gzip 文件与 `packs/` 中的新资源，再发布引擎、首包、脚本和页面。保留旧哈希文件供正在游玩的玩家读取。HTTPS 或 localhost 上支持浏览器解压的客户端优先下载 gzip，其他客户端或压缩文件校验失败时会读取原始 WASM/PCK。原始文件也需要部署。导出后可复核包清单。
 
 ```sh
 python3 tools/qingshan/web_field_packs.py build/web/index.html
+```
+
+安装 Chrome 后，可运行三次独立冷启动验收。脚本用临时本地静态服务器和新浏览器配置模拟 100 Mbps、40 ms 延迟，逐次检查导航到正式封面可操作是否在 3 秒内。它还会真实点击封面和村图中的手记按钮，将到达村图与打开手记的独立耗时写入结果目录。
+
+```sh
+uv run --with playwright python tools/qingshan/test_web_startup.py build/web /tmp/qingshan-startup
 ```
 
 ## Git 中的资源文件

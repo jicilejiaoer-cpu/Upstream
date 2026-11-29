@@ -85,6 +85,8 @@
 
 右侧走访单、回形针、双联登记纸、木戳和盖印声由项目制作。存根上的东坞旧礼堂速写取自第一幕模型。纸张和木戳的可重建素材保存在 [走访桌美术源文件](tools/qingshan/field_desk/)。
 
+网页版封面、书签和登记页的三张底图取自同一张三维走访桌，当前地点及走访进度由游戏显示。[网页版书桌底图](game/assets/field_entry/)
+
 走访人的笔迹使用悠哉（Yozai Regular v0.868）的硬笔字形。随游戏分发的 Visit Hand 是第一幕所用字符的子集。字体采用 SIL Open Font License 1.1。[原字体](https://github.com/lxgw/yozai-font/releases/tag/v0.868) · [随包许可](game/assets/field_desk/register/OFL.txt)
 
 ## 全景走访图与手记实物

@@ -278,13 +278,16 @@ func _check_field_packs(link: Node, folder: String) -> void:
 	for bad in ["https://elsewhere/field.pck", "//elsewhere/field.pck", "packs/../field.pck", "packs/a%2f.pck", "packs/field.pck?x=1"]:
 		tasks[bad] = row.merged({"file": bad}, true)
 	file = FileAccess.open(manifest, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"version": 1, "tasks": tasks}))
+	var dependencies := {"shared_field": ["field"], "invalid_prerequisite": ["field", "missing"]}
+	file.store_string(JSON.stringify({"version": 1, "tasks": tasks, "dependencies": dependencies}))
 	file.close()
 	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
 	for bad: String in tasks:
 		if bad not in ["field", "village_exhibits", "other_size"]:
 			_check(not await link.prepare_field_resources(bad), "Reject invalid field pack metadata: " + bad)
 	_check(await link.prepare_field_resources("bundled") and pack_requests == 0, "Unbundled entries alone may request a pack")
+	_check(not await link.prepare_field_resources("invalid_prerequisite") and pack_requests == 0,
+			"A missing prerequisite is rejected before any transfer")
 	pack_response = bytes.duplicate()
 	pack_response[0] ^= 1
 	_check(not await link.prepare_field_resources("field") and not FileAccess.file_exists(marker), "Reject a corrupt response before mounting")
@@ -302,7 +305,7 @@ func _check_field_packs(link: Node, folder: String) -> void:
 	_check(await link.prepare_village_resources() and not await link.prepare_field_resources("other_size") and pack_requests == 3,
 			"Re-entry reuses a verified pack while checking its declared size")
 	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	_check(await link.prepare_field_resources("field") and pack_requests == 3, "A fresh loader reuses the verified disk cache")
+	_check(await link.prepare_field_resources("shared_field") and pack_requests == 3, "A fresh loader mounts the shared field prerequisite from verified disk cache")
 	file = FileAccess.open(cache.path_join(digest + ".pck"), FileAccess.WRITE)
 	file.store_8(0)
 	file.close()

@@ -20,6 +20,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from web_boot_transport import prepare_boot_transport
+
 HEADER = struct.Struct("<4s5I2Q")
 RECORD = struct.Struct("<QQ16sI")
 U32 = struct.Struct("<I")
@@ -80,6 +82,14 @@ OLD_TEXTURES = {
 }
 OLD_ATLASES = {
     f"assets/chapter_map/atlas/{style}.png" for style in ("ink", "landscape", "sketch")
+}
+DESKTOP_BOOK = {
+    "assets/field_desk/writing_desk.glb",
+    "assets/field_desk/panorama/field_survey.webp",
+    "assets/field_desk/register/left.webp",
+    "assets/field_desk/register/right.webp",
+    "assets/field_desk/register/reading_slip.glb",
+    "assets/field_desk/register/reading_slip.webp",
 }
 
 
@@ -256,6 +266,10 @@ def old_asset(name):
 
 def select_groups(source, game):
     manifests = read_manifests(source)
+    if manifests.keys() & {"village_map", "field_shared", "village_exhibits", "desktop_book", "record_objects"} or any(
+        name.startswith("arrival_photo_") for name in manifests
+    ):
+        raise PackError("A task ID collides with a reserved Web resource pack")
     public = set()
     entry_scenes = set()
     for task, manifest in manifests.items():
@@ -270,14 +284,6 @@ def select_groups(source, game):
             public.add(
                 avatar[6:] if avatar.startswith("res://") else f"tasks/{task}/{avatar}"
             )
-    # ContentCatalog verifies each chapter photograph on startup. Keep its actual
-    # texture available even on engines where exists() resolves the import first.
-    if "data/chapters.json" in source.entries:
-        chapters = json.loads(source.read("data/chapters.json"))
-        for chapter in chapters.values():
-            if isinstance(chapter, dict) and chapter.get("photo"):
-                public.add("assets/textures/qingshan/ref-" + chapter["photo"] + ".webp")
-
     aliases = defaultdict(set)
     for name in source.entries:
         if name.endswith((".import", ".remap")):
@@ -296,9 +302,13 @@ def select_groups(source, game):
             shared.update(filter(None, (owner(v) for v in paths)))
 
     def group(virtual):
-        if virtual in public or virtual in entry_scenes:
+        if virtual.startswith(".godot/") or virtual in entry_scenes:
             return None
-        if "old_walk" in manifests and old_asset(virtual):
+        if virtual in public:
+            return "village_map"
+        # Chapter-photo existence checks use the retained .import metadata.
+        # The actual photographs and walk geometry are used inside the old village.
+        if "old_walk" in manifests and (old_asset(virtual) or virtual == "data/qingshan_walk.json"):
             return "old_walk"
         task = owner(virtual)
         if (
@@ -307,16 +317,37 @@ def select_groups(source, game):
             and PurePosixPath(virtual).suffix.lower() in MEDIA
         ):
             return task
-        return None
+        if PurePosixPath(virtual).suffix.lower() not in MEDIA:
+            return None
+        if virtual.startswith(("assets/field_entry/", "assets/fonts/")):
+            return None
+        if virtual in DESKTOP_BOOK:
+            return "desktop_book"
+        if virtual.startswith("assets/field_desk/views/") and virtual.endswith(".webp"):
+            return "arrival_photo_" + PurePosixPath(virtual).stem
+        if virtual == "assets/field_desk/register/village_seal.glb":
+            return "field_shared"
+        if virtual.startswith("assets/field_records/") and virtual.endswith(".glb"):
+            return "record_objects"
+        if virtual.startswith(("assets/field_atlas/", "assets/field_desk/", "assets/field_records/", "assets/field_menu/")):
+            return "village_map"
+        return "field_shared"
 
     groups = defaultdict(set)
     for name in source.entries:
-        # Multiple logical resources can refer to one physical imported payload.
-        # Leave a shared payload in the base so downloading either task works.
+        # Resolve shared aliases to the earliest phase where every consumer can
+        # reach the payload. The tiny import metadata stays in the bootstrap.
         candidates = {group(v) for v in aliases.get(name, {name})}
-        group_id = next(iter(candidates)) if len(candidates) == 1 else None
+        if len(candidates) == 1:
+            group_id = next(iter(candidates))
+        elif None in candidates:
+            group_id = None
+        elif "village_map" in candidates:
+            group_id = "village_map"
+        else:
+            group_id = "field_shared"
         groups[group_id].add(name)
-    return groups
+    return groups, manifests
 
 
 def html_config(html):
@@ -400,7 +431,7 @@ def split(html_path, game):
                 manifest = verify_existing(source, output)
                 update_html(html_path, main.stat().st_size)
                 return manifest
-            groups = select_groups(source, game)
+            groups, manifests = select_groups(source, game)
             tasks = {}
             ready = []
             for task in sorted(key for key in groups if key is not None):
@@ -416,7 +447,11 @@ def split(html_path, game):
                 ready.append((candidate, output / name))
             if "old_walk" in tasks:
                 tasks["village_exhibits"] = tasks["old_walk"]
-            manifest = {"version": 1, "tasks": tasks}
+            shared_packs = [key for key in ("village_map", "field_shared") if key in tasks]
+            dependencies = {key: shared_packs for key in manifests}
+            if "village_exhibits" in tasks:
+                dependencies["village_exhibits"] = shared_packs
+            manifest = {"version": 1, "tasks": tasks, "dependencies": dependencies}
             encoded = (
                 json.dumps(
                     manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -445,6 +480,8 @@ def main():
     args = parser.parse_args()
     try:
         manifest = split(args.html, args.project)
+        config = html_config(args.html.read_text(encoding="utf-8"))[0]
+        prepare_boot_transport(args.html, config["executable"])
         blobs = {row["file"]: row["size"] for row in manifest["tasks"].values()}
         print(f"Field packs: {len(blobs)}, {sum(blobs.values()) / 1048576:.1f} MiB")
     except (OSError, ValueError, KeyError, struct.error) as exc:

@@ -10,6 +10,7 @@ var _fetch: Callable
 var _read := false
 var _valid := false
 var _tasks: Dictionary = {}
+var _dependencies: Dictionary = {}
 var _mounted: Dictionary = {}
 var _pending: Dictionary = {}
 var _file_pattern := RegEx.create_from_string("^packs/[A-Za-z0-9][A-Za-z0-9_.-]*\\.pck\\z")
@@ -57,13 +58,34 @@ func prepare(task: String, progress := Callable()) -> bool:
 		_read_manifest()
 	if not _valid:
 		return false
-	if not _tasks.has(task):
+	var required: Variant = _dependencies.get(task, [])
+	if not required is Array:
+		return false
+	var chain: Array = required.duplicate()
+	if _tasks.has(task):
+		chain.append(task)
+	if chain.is_empty():
 		if progress.is_valid():
 			progress.call(1.0)
 		return true
-	var row: Variant = _tasks[task]
-	if not _valid_row(row):
-		return false
+	var total := 0
+	for id in chain:
+		if not id is String or not _valid_row(_tasks.get(id)):
+			return false
+		total += int(_tasks[id].size)
+	var finished := 0
+	for id: String in chain:
+		var row: Dictionary = _tasks[id]
+		var report := Callable()
+		if progress.is_valid():
+			report = func(fraction: float) -> void: progress.call((finished + fraction * float(row.size)) / total)
+		if not await _mount(row, report):
+			return false
+		finished += int(row.size)
+	return true
+
+
+func _mount(row: Dictionary, progress: Callable) -> bool:
 	var digest: String = row.sha256
 	var size := int(row.size)
 	if _mounted.has(digest):
@@ -100,8 +122,9 @@ func _read_manifest() -> void:
 	if json.parse(FileAccess.get_file_as_string(_manifest)) != OK or not json.data is Dictionary:
 		return
 	var data: Dictionary = json.data
-	if data.get("version") == 1 and data.get("tasks") is Dictionary:
+	if data.get("version") == 1 and data.get("tasks") is Dictionary and data.get("dependencies", {}) is Dictionary:
 		_tasks = data.tasks
+		_dependencies = data.get("dependencies", {})
 		_valid = true
 
 

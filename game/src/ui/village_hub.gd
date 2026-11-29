@@ -4,6 +4,7 @@ extends Control
 enum Page { COVER, TURNING, MAP }
 
 const HUB := "res://scenes/ui/village_hub.tscn"
+const WebStart = preload("res://src/ui/field_web_start.gd")
 const ECHO_SECONDS := 1.5
 static var _returning_from_visit := false
 static var _known_pin_ids: PackedStringArray = PackedStringArray()
@@ -19,7 +20,7 @@ var _previous_aspect: Window.ContentScaleAspect
 var _uses_full_window := false
 var _volume_copy: Dictionary
 
-@onready var book = $Book
+var book: Control
 @onready var panorama = $Panorama
 @onready var records = $FieldRecords
 @onready var task_card = $TaskCard
@@ -43,21 +44,10 @@ func _ready() -> void:
 	_previous_aspect = get_window().content_scale_aspect
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	_uses_full_window = true
-	book.open_requested.connect(activate_item.bind("book"))
-	book.restart_requested.connect(activate_item.bind("restart"))
-	book.registry_stamped.connect($Sound.stamp_paper)
-	book.registry_leaf_turned.connect($Sound.turn_page)
-	book.index_requested.connect(activate_item.bind("index"))
-	book.opened.connect(func() -> void: _display_map(true, not _resume_after_turn))
 	var copy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/book_progress.json"))
-	_volume_copy = copy.volumes
-	volume_button.pressed.connect(activate_item.bind("volumes"))
-	volume_panel.dismissed.connect(_leave_volumes)
-	volume_panel.changed.connect(_volume_changed)
-	prompt.configure(copy, book)
 	$SaveNotice.text = copy.unsaved
-	prompt.cancelled.connect(_keep_journal)
-	prompt.confirmed.connect(_restart_journal)
+	if not (OS.has_feature("web") or WebStart.uses_light_desk):
+		_mount_desktop_book(copy)
 	panorama.chosen.connect(activate_item)
 	records.dismissed.connect(_leave_records)
 	records.navigate.connect(activate_item)
@@ -70,20 +60,46 @@ func _ready() -> void:
 	TaskLink.settled.connect(_play_feedback)
 	menu.closed.connect(_return_to_archive)
 	# A task scene that left through TaskLink lands on the open map, like an exhibit.
-	if not TaskLink.take_return().is_empty():
+	var turn := WebStart.take_turn()
+	if not TaskLink.take_return().is_empty() or turn == "return":
 		_returning_from_visit = true
 		_came_from_task = true
-	if not _returning_from_visit and _start_in_developer():
+	if not _returning_from_visit and WebStart.developer_requested():
 		_display_map(false, false)
 		activate_item("developer")
 	elif _returning_from_visit or ProjectSettings.get_setting("field_records/start_on_map", false):
 		_returning_from_visit = false
 		_display_map(false)
+	elif turn in ["open", "resume"]:
+		_resume_after_turn = turn == "resume" and not OldVisit.last_site.is_empty()
+		_display_map(false, not _resume_after_turn)
 	else:
 		_show_cover()
 
 	if "--market-day" in OS.get_cmdline_user_args():
 		_open_market_day.call_deferred()
+
+
+func _mount_desktop_book(copy: Dictionary) -> void:
+	# The Web desk is a separate scene. Its atlas never loads this 3D model.
+	book = load("res://scenes/ui/field_book.tscn").instantiate()
+	book.name = "Book"
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(book)
+	move_child(book, 0)
+	book.open_requested.connect(activate_item.bind("book"))
+	book.restart_requested.connect(activate_item.bind("restart"))
+	book.registry_stamped.connect($Sound.stamp_paper)
+	book.registry_leaf_turned.connect($Sound.turn_page)
+	book.index_requested.connect(activate_item.bind("index"))
+	book.opened.connect(func() -> void: _display_map(true, not _resume_after_turn))
+	_volume_copy = copy.volumes
+	volume_button.pressed.connect(activate_item.bind("volumes"))
+	volume_panel.dismissed.connect(_leave_volumes)
+	volume_panel.changed.connect(_volume_changed)
+	prompt.configure(copy, book)
+	prompt.cancelled.connect(_keep_journal)
+	prompt.confirmed.connect(_restart_journal)
 
 
 func _open_market_day() -> void:
@@ -104,17 +120,11 @@ func _open_market_day() -> void:
 	retry.popup_centered()
 
 
-func _start_in_developer() -> bool:
-	if "--field-map-dev" in OS.get_cmdline_user_args() or ProjectSettings.get_setting("field_records/start_in_developer", false):
-		return true
-	if OS.has_feature("web"):
-		var browser_window := JavaScriptBridge.get_interface("window")
-		var query := String(browser_window.location.search).trim_prefix("?")
-		return query.split("&").has("mode=developer")
-	return false
-
-
 func _show_cover() -> void:
+	if book == null:
+		page = Page.TURNING
+		get_tree().change_scene_to_file.call_deferred(WebStart.DESK)
+		return
 	if _reveal:
 		_reveal.kill()
 	page = Page.COVER
@@ -154,7 +164,8 @@ func _display_map(from_book: bool, mark_opened := true) -> void:
 
 
 func _finish_reveal() -> void:
-	book.hide()
+	if book:
+		book.hide()
 	page = Page.MAP
 	var music := get_node_or_null("/root/FieldMusic")
 	if music and music.has_method("set_context"):
@@ -170,6 +181,7 @@ func _finish_reveal() -> void:
 		_play_feedback()
 		if _offer_first_visit:
 			panorama.open_first_visit_guide()
+		WebStart.mark_drawn(panorama, "qingshan-map-ready")
 	_offer_first_visit = false
 
 
@@ -267,6 +279,7 @@ func activate_item(id: String) -> void:
 		"archive", "fund", "hearth", "water":
 			$Sound.turn_page()
 			records.open_page(id, TaskLink.snapshot())
+			WebStart.mark_drawn(records, "qingshan-journal-open")
 		"developer":
 			$Sound.turn_page()
 			panorama.set_sample_active(true)
