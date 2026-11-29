@@ -193,6 +193,8 @@ godot --path game
 
 第一幕的回归检查实物点选、走访记录、入村转场、七个旧址、村志与设置，以及模型今昔切换和剧情播放。带画面的参数会更新对应实机截图。
 
+游戏相关 PR 会在 Linux 上自动验证任务接口、正式封面、七个地标和跨进程存档恢复。要在本机运行同一组检查，可执行 `tools/game_smoke.sh`，或用 `GODOT_BIN=/path/to/godot tools/game_smoke.sh` 指定编辑器。每项结果保存在 `build/game-smoke/`，CI 同时保留可下载的日志。
+
 ```sh
 godot --headless --path game --script res://tests/task_link_test.gd
 godot --headless --path game --script res://tests/village_hub_test.gd

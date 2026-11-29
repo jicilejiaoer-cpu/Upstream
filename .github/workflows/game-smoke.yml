@@ -1,0 +1,51 @@
+name: 游戏入口与存档回归
+
+on:
+  pull_request:
+    paths:
+      - 'game/**'
+      - '!game/screenshots/**'
+      - '.godot-version'
+      - 'tools/game_smoke.sh'
+      - 'tools/qingshan/**'
+      - '.github/workflows/game-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装项目使用的 Godot 标准版
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat .godot-version)
+          filename="Godot_v${version}-stable_linux.x86_64"
+          archive="$RUNNER_TEMP/godot-linux.zip"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/${version}-stable/${filename}.zip" \
+            --output "$archive"
+          # Official Linux x86_64 archive for the release recorded in .godot-version.
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot-runtime"
+          chmod +x "$RUNNER_TEMP/godot-runtime/$filename"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot-runtime/$filename" >> "$GITHUB_ENV"
+      - name: 验证正式入口、七处走访和冷启动存档
+        run: tools/game_smoke.sh "$RUNNER_TEMP/game-smoke-logs"
+      - name: 保留回归日志
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-smoke-logs
+          path: ${{ runner.temp }}/game-smoke-logs/
+          if-no-files-found: warn
+          retention-days: 7
