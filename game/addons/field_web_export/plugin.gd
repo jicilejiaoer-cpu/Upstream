@@ -11,6 +11,7 @@ func _exit_tree() -> void:
 
 
 class FieldPacks extends EditorExportPlugin:
+	const Credits := preload("res://src/content/game_credits.gd")
 	var _html_path := ""
 
 	func _get_name() -> String:
@@ -18,6 +19,21 @@ class FieldPacks extends EditorExportPlugin:
 
 	func _export_begin(features: PackedStringArray, _debug: bool, path: String, _flags: int) -> void:
 		_html_path = path if "web" in features and path.get_extension() == "html" else ""
+		var source := ProjectSettings.globalize_path(Credits.REPOSITORY_LEDGER)
+		var file := FileAccess.open(source, FileAccess.READ)
+		if file == null:
+			_ledger_error(source, error_string(FileAccess.get_open_error()))
+			return
+		var size := file.get_length()
+		var bytes := file.get_buffer(size)
+		if size == 0 or bytes.size() != size:
+			_ledger_error(source, "expected a complete, nonempty file")
+			return
+		add_file(Credits.PACKED_LEDGER, bytes, false)
+
+	func _ledger_error(source: String, reason: String) -> void:
+		var message := "Cannot package CREDITS.md from %s: %s" % [source, reason]
+		get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Credits", message)
 
 	func _export_end() -> void:
 		if _html_path.is_empty():

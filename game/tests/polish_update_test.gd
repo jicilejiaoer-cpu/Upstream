@@ -251,6 +251,16 @@ func _test_in_task_esc_quick_settings() -> void:
 	# First Esc returns from controls guide to preferences; second Esc closes quick settings.
 	await _key(KEY_ESCAPE)
 	_check(actions.is_quick_settings_open() and not guide_txt.is_visible_in_tree(), "Esc inside controls guide returns to quick settings main page")
+	var credit_btn := qs.find_child("CreditsButton", true, false) as Button
+	if credit_btn != null:
+		credit_btn.grab_focus()
+		await _key(KEY_ENTER)
+		var credits := qs.find_child("CreditsPage", true, false) as Control
+		_check(credits != null and credits.is_visible_in_tree(), "Credits open from the in-task preferences during the same visit")
+		await _key(KEY_ESCAPE)
+		_check(actions.is_quick_settings_open() and root.gui_get_focus_owner() == credit_btn, "Leaving credits restores the active field settings and their credits button")
+	else:
+		_check(false, "Field settings expose a credits button")
 	await _key(KEY_ESCAPE)
 	_check(not actions.is_quick_settings_open(), "Second Esc closes quick settings cleanly")
 

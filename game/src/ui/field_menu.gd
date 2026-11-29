@@ -85,6 +85,14 @@ func _ready() -> void:
 		_refresh_settings()
 	)
 	%Help.pressed.connect(_show_controls)
+	%Credits.pressed.connect(func() -> void:
+		$Book.hide()
+		%CreditsPage.open()
+	)
+	%CreditsPage.back_requested.connect(func() -> void:
+		$Book.show()
+		%Credits.grab_focus()
+	)
 	%BackSettings.pressed.connect(func() -> void:
 		open_settings()
 		%Help.grab_focus()
@@ -345,6 +353,8 @@ func _resume_journal(path: String) -> void:
 
 
 func _open() -> void:
+	%CreditsPage.hide()
+	$Book.show()
 	if not visible:
 		_opener = get_viewport().gui_get_focus_owner()
 		show()
@@ -658,7 +668,7 @@ func open_settings() -> void:
 	%Settings.show()
 	%Guide.hide()
 	_refresh_settings()
-	var controls: Array = [%Volume, %Subtitles, %Motion, %Help]
+	var controls: Array = [%Volume, %Subtitles, %Motion, %Credits, %Help]
 	if %Quit.visible:
 		controls.append(%Quit)
 	controls.append(%Close)
@@ -711,7 +721,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or %CreditsPage.visible:
 		return
 	var close_book := event.is_action_pressed("ui_cancel")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

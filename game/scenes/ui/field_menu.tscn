@@ -4,6 +4,8 @@
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/field_menu/longwu_ink.webp" id="3"]
 
+[ext_resource type="PackedScene" path="res://components/field_visit/credits_page.tscn" id="4_credits"]
+
 [sub_resource type="StyleBoxFlat" id="Cloth"]
 bg_color = Color(0.23, 0.32, 0.26, 1)
 border_color = Color(0.13, 0.20, 0.17, 1)
@@ -311,6 +313,12 @@ unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_styles/normal = SubResource("Toggle")
 
+[node name="Credits" type="Button" parent="Book/Right/Settings"]
+unique_name_in_owner = true
+size_flags_horizontal = 0
+mouse_default_cursor_shape = 2
+text = "制作与许可"
+
 [node name="Commands" type="HBoxContainer" parent="Book/Right/Settings"]
 theme_override_constants/separation = 12
 
@@ -337,3 +345,6 @@ autowrap_mode = 2
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 size_flags_horizontal = 0
+
+[node name="CreditsPage" parent="." instance=ExtResource("4_credits")]
+unique_name_in_owner = true
