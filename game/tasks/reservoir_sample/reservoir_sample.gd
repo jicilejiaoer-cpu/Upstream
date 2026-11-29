@@ -10,6 +10,7 @@ const WorldBuilder = preload("res://tasks/reservoir_sample/world_builder.gd")
 const TASK := "reservoir_sample"
 const CONTENT_PATH := "res://tasks/reservoir_sample/content.json"
 const INTERACT_RANGE := 2.85
+const PAVILION_REACH := 1.15
 
 # Close-up camera poses (world space, 1 unit = 1 meter)
 const CAM_FARMER_EYE := Vector3(-3.84, 1.84, 0.32)
@@ -107,15 +108,15 @@ func _setup_roam_and_hotspots() -> void:
 	roam.hotspot_arrived.connect(_activate_hotspot)
 
 	roam.register_hotspot("tea_farmer", Vector3(-4.65, WorldBuilder.PAVILION_Y + 1.52, -1.08), Vector2(-3.42, -0.78), String(copy.world_pins.tea_farmer), {
-		"primary": true, "reach": INTERACT_RANGE,
+		"primary": true, "reach": PAVILION_REACH,
 		"focus_eye": CAM_FARMER_EYE, "focus_look": CAM_FARMER_LOOK, "focus_fov": 44.0,
 	})
 	roam.register_hotspot("tasting_cup", Vector3(-4.29, WorldBuilder.PAVILION_Y + 0.78, -0.57), Vector2(-3.38, -0.35), String(copy.world_pins.tasting_cup), {
-		"reach": INTERACT_RANGE,
+		"reach": PAVILION_REACH,
 		"focus_eye": CAM_CUP_EYE, "focus_look": CAM_CUP_LOOK, "focus_fov": 42.0,
 	})
 	roam.register_hotspot("desk_reservoir", Vector3(-2.75, WorldBuilder.DESK_Y + 0.26, 0.85), Vector2(-2.75, -0.18), String(copy.world_pins.desk_reservoir), {
-		"reach": INTERACT_RANGE,
+		"reach": PAVILION_REACH,
 		"focus_eye": CAM_DESK_EYE, "focus_look": CAM_DESK_LOOK, "focus_fov": 44.0,
 	})
 	roam.register_hotspot("creek_mouth", Vector3(6.75, 0.55, -1.55), Vector2(4.78, -0.82), String(copy.world_pins.creek_mouth), {

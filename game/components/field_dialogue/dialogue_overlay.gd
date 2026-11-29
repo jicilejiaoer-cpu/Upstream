@@ -27,7 +27,8 @@ const LIGHT_PUNCT := ["，", "、", "；", ",", ";"]
 
 @onready var fog: Control = %Fog
 @onready var choice_box: VBoxContainer = %ChoiceList
-@onready var choice_anchor: MarginContainer = %ChoiceAnchor
+@onready var choice_scroll: ScrollContainer = %ChoiceScroll
+@onready var subtitle_scroll: ScrollContainer = %SubtitleScroll
 @onready var subtitle_region: Control = %SubtitleRegion
 @onready var speaker_plate: VBoxContainer = %SpeakerPlate
 @onready var speaker_label: Label = %SpeakerName
@@ -67,6 +68,7 @@ func _ready() -> void:
 	subtitle_region.gui_input.connect(_on_subtitle_gui_input)
 	_build_history_controls()
 	resized.connect(_sync_responsive_layout)
+	get_viewport().size_changed.connect(_sync_responsive_layout)
 	_sync_responsive_layout()
 
 
@@ -164,21 +166,47 @@ static func char_pause_multiplier(text: String, shown_index: int) -> float:
 func _sync_responsive_layout() -> void:
 	if not is_node_ready():
 		return
-	var vp := get_viewport().get_visible_rect().size if get_viewport() else size
-	var width := maxf(320.0, size.x if size.x > 1.0 else vp.x)
-	var height := maxf(320.0, size.y if size.y > 1.0 else vp.y)
-	subtitle_label.custom_minimum_size.x = minf(820.0, maxf(260.0, width - 96.0))
-	hint_label.custom_minimum_size.x = minf(720.0, maxf(240.0, width - 120.0))
-	var compact_choices := height <= 640.0 and _choices.size() >= 5
-	if choice_box:
-		choice_box.add_theme_constant_override("separation", 6 if compact_choices else 9)
+	# canvas_items keeps the design viewport at 1280 × 800 as the actual window shrinks.
+	var scale_factor := maxf(0.1, get_viewport().get_final_transform().get_scale().abs().y)
+	var canvas_pixels := size * scale_factor
+	var compact := canvas_pixels.x <= 1024.0 or canvas_pixels.y <= 640.0
+	# Keep the centered lines clear of the bottom-left history button at every width.
+	var reading_gutter := _history_button.offset_right + 12.0
+	var sub_width := minf(820.0, maxf(120.0, size.x - reading_gutter * 2.0))
+	subtitle_label.size.x = sub_width - subtitle_scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var line_count := maxi(1, subtitle_label.get_line_count())
+	var line_height := subtitle_label.get_line_height()
+	var line_spacing := subtitle_label.get_theme_constant("line_spacing")
+	var sub_height := line_count * line_height + (line_count - 1) * line_spacing
+	subtitle_scroll.scroll_vertical_custom_step = line_height + line_spacing
+	subtitle_scroll.custom_minimum_size = Vector2(sub_width, minf(sub_height, size.y * 0.17))
+	subtitle_scroll.mouse_filter = Control.MOUSE_FILTER_STOP if sub_height > subtitle_scroll.custom_minimum_size.y else Control.MOUSE_FILTER_IGNORE
+	hint_label.custom_minimum_size.x = minf(720.0, sub_width)
+
+	var gap := 4 if compact else 9
+	choice_box.add_theme_constant_override("separation", gap)
+	var max_width := minf(size.x * (0.36 if compact else 0.46), 560.0)
+	var width := 0.0
+	var height := 0.0
 	for item in _choices:
-		if is_instance_valid(item):
-			item.set_compact(compact_choices)
-	if choice_anchor:
-		choice_anchor.add_theme_constant_override("margin_right", 34 if width <= 1020.0 else 48)
-		var bottom_px := _custom_choices_bottom if _custom_choices_bottom >= 0.0 else (148.0 if compact_choices else DEFAULT_CHOICES_BOTTOM)
-		choice_anchor.add_theme_constant_override("margin_bottom", int(roundf(bottom_px)))
+		item.fit_width(compact, max_width, scale_factor)
+		width = maxf(width, item.custom_minimum_size.x)
+		height += item.custom_minimum_size.y
+	height += maxi(0, _choices.size() - 1) * gap
+	var edge := roundf(size.x * (0.02 if compact else 0.0375))
+	var bottom := _custom_choices_bottom if _custom_choices_bottom >= 0 else DEFAULT_CHOICES_BOTTOM
+	bottom = maxf(bottom, subtitle_region.get_combined_minimum_size().y + 12.0)
+	var top_limit := size.y * 0.16
+	var available := maxf(52.0, size.y - bottom - top_limit)
+	if height > available:
+		width += choice_scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	choice_scroll.offset_left = -edge - width
+	choice_scroll.offset_right = -edge
+	choice_scroll.offset_top = -bottom - minf(height, available)
+	choice_scroll.offset_bottom = -bottom
+	choice_scroll.visible = not _choices.is_empty()
+	if _active_index >= 0:
+		_show_active_row.call_deferred()
 
 
 func set_minimal_mode(enabled: bool) -> void:
@@ -194,8 +222,8 @@ func set_sound_enabled(enabled: bool) -> void:
 
 func set_choices_bottom_margin(pixels: float) -> void:
 	_custom_choices_bottom = pixels
-	if choice_anchor:
-		choice_anchor.add_theme_constant_override("margin_bottom", int(roundf(pixels)))
+	if is_node_ready():
+		_sync_responsive_layout()
 
 
 func _reduced_motion() -> bool:
@@ -223,16 +251,18 @@ func show_beat(speaker: String, text: String, choices: Array = [], options: Dict
 	_show_continue = bool(options.get("show_continue", choices.is_empty()))
 	continue_label.text = String(options.get("continue_label", "按 F 或点击继续"))
 
+	_full_text = text
+	subtitle_label.text = text
+	subtitle_label.visible_characters = -1
+	subtitle_scroll.scroll_vertical = 0
 	_rebuild_choices(choices)
 	_sync_responsive_layout()
 
-	_full_text = text
 	_record_history_line(speaker, text)
 	_set_music_duck(true)
 	if _history_button != null:
 		_history_button.visible = not _history.is_empty()
 	var instant := bool(options.get("instant", false)) or _reduced_motion()
-	subtitle_label.text = _full_text
 	if instant or _full_text.is_empty():
 		_typing = false
 		_shown_chars = _full_text.length()
@@ -377,6 +407,7 @@ func set_active_choice(index: int, play_sfx := false) -> void:
 	_active_index = wrapped
 	for i in _choices.size():
 		_choices[i].set_active(i == _active_index)
+	choice_scroll.ensure_control_visible(_choices[_active_index])
 	if play_sfx and sound:
 		sound.play_hover()
 
@@ -395,6 +426,7 @@ func trigger_choice(choice_id: String) -> bool:
 func _clear_choices() -> void:
 	for item in _choices:
 		if is_instance_valid(item):
+			choice_box.remove_child(item)
 			item.queue_free()
 	_choices.clear()
 	_active_index = -1
@@ -409,12 +441,22 @@ func _rebuild_choices(choices: Array) -> void:
 		item.configure(raw, _serif_font)
 		item.hovered.connect(_on_choice_hovered)
 		item.triggered.connect(_on_choice_triggered)
+		item.touch_scrolled.connect(_scroll_choices)
 		choice_box.add_child(item)
 		_choices.append(item)
 	_active_index = _first_enabled_index()
 	for i in _choices.size():
 		_choices[i].set_active(i == _active_index, true)
 	choice_box.visible = not _choices.is_empty()
+
+
+func _show_active_row() -> void:
+	if is_inside_tree() and _active_index >= 0:
+		choice_scroll.ensure_control_visible(_choices[_active_index])
+
+
+func _scroll_choices(distance: float) -> void:
+	choice_scroll.scroll_vertical += roundi(distance)
 
 
 func _first_enabled_index() -> int:
@@ -526,6 +568,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not key_ev.pressed or key_ev.echo:
 		return
 	var keycode: Key = key_ev.keycode
+	if keycode in [KEY_PAGEUP, KEY_PAGEDOWN] and subtitle_scroll.get_v_scroll_bar().visible:
+		var direction := -1 if keycode == KEY_PAGEUP else 1
+		subtitle_scroll.scroll_vertical += direction * roundi(subtitle_scroll.size.y - subtitle_label.get_line_height())
+		get_viewport().set_input_as_handled()
+		return
 	var has_enabled := _first_enabled_index() >= 0
 	if has_enabled and keycode in [KEY_UP, KEY_W]:
 		get_viewport().set_input_as_handled()

@@ -107,6 +107,61 @@ func _open_task(home: String = "", site: String = "lake") -> Node:
 	return current_scene
 
 
+func _check_pavilion_label(scene: Node, expected: String) -> void:
+	for id: String in ["tea_farmer", "tasting_cup", "desk_reservoir"]:
+		var pin := scene.get_node("%WorldPins/Pin_" + id) as Button
+		_check(pin.is_visible_in_tree() == (id == expected), "Present the %s label without competing pavilion labels at %s" % [expected, root.size])
+		if id == expected:
+			_check(scene.copy.world_pins[id] in pin.text, "Keep the full name on " + id)
+
+
+func _walk_pavilion_targets(scene: Node) -> void:
+	var original_size := root.content_scale_size
+	var original_window := root.size
+	var start: Vector3 = scene.player.position
+	var yaw: float = scene.cam_yaw
+	for viewport_size: Vector2i in [Vector2i(1280, 800), Vector2i(960, 600)]:
+		root.content_scale_size = viewport_size
+		root.size = viewport_size
+		scene._teleport_player(Vector2(start.x, start.z), yaw)
+		scene._update_camera(1.0)
+		await physics_frame
+		await _wait_frames()
+		_check_pavilion_label(scene, "tea_farmer")
+		_check(scene.visit.current == null, "No table operation is offered at the pavilion steps")
+		for id: String in ["tea_farmer", "tasting_cup", "desk_reservoir"]:
+			var point := scene.get_node("%Targets/Target_" + id) as FieldInteractionPoint
+			var stand := point.to_global(point.approach_offset)
+			scene._teleport_player(Vector2(stand.x, stand.z), yaw)
+			scene._update_camera(1.0)
+			await physics_frame
+			await _wait_frames()
+			_check_pavilion_label(scene, id)
+			_check(scene.visit.current == point and scene.copy.actions[id] == scene.visit.get_node("%Action").text, "The nearby label and key prompt both identify " + id)
+			var pin := scene.get_node("%WorldPins/Pin_" + id) as Button
+			var subject: Vector2 = scene.roam.camera.unproject_position(point.global_position)
+			_check(not pin.get_global_rect().has_point(subject), "Keep the real " + id + " visible below its caption")
+			if viewport_size.x == 960:
+				await _click(pin.get_global_rect().get_center())
+			else:
+				await _key(KEY_E)
+			_check(scene.roam.active_focus == id and scene.dialogue.is_open(), "Open " + id + " using its visible input")
+			await _key(KEY_ESCAPE)
+			_check(scene.roam.roaming, "Return to the same pavilion for the next interaction")
+			if id == "tasting_cup" and viewport_size.x == 960:
+				scene.cam_yaw = yaw
+				scene._update_camera(1.0)
+				await _wait_frames()
+				await _click(scene.roam.camera.unproject_position(point.global_position))
+				_check(scene.roam.active_focus == id, "Tap the physical cup below its label")
+				await _key(KEY_ESCAPE)
+	root.content_scale_size = original_size
+	root.size = original_window
+	scene._teleport_player(Vector2(start.x, start.z), yaw)
+	scene._update_camera(1.0)
+	await _wait_frames()
+
+
 func _run() -> void:
 	root.size = Vector2i(1280, 800)
 	capture = "--screenshots" in OS.get_cmdline_user_args()
@@ -145,6 +200,7 @@ func _run() -> void:
 	_check(scene.world_refs.desk_bottle.cork_loose.visible and not scene.world_refs.desk_bottle.cork_seated.visible, "Fresh empty bottle has loose cork beside it")
 	_check(not scene.world_refs.spot_sign_mounted.visible, "Inlet LW-N1 post is unmarked before sampling")
 	await _capture("fresh_roam")
+	await _walk_pavilion_targets(scene)
 
 	# Verify physical 3rd-person walking & proximity E-key interaction on the shared FieldInteractionHUD!
 	var start_pos: Vector3 = scene.player.global_position
@@ -211,6 +267,12 @@ func _run() -> void:
 	_check(scene.world_refs.desk_bottle.water_body.visible and scene.world_refs.desk_bottle.label_node.visible and scene.world_refs.desk_bottle.cork_seated.visible, "Re-entry restores filled & labeled bottle on desk")
 	_check(scene.world_refs.spot_sign_mounted.visible, "Re-entry keeps LW-N1 signpost mounted at the inlet")
 	_check(not scene.apply_label_and_submit() and not link.submit("sample"), "Repeated sample submit is rejected")
+
+	scene._teleport_player(Vector2(-0.35, 0.35), 0.88)
+	scene._update_camera(1.0)
+	await physics_frame
+	await _wait_frames()
+	_check_pavilion_label(scene, "desk_reservoir")
 
 	# Cross-check creek sketch and monitoring sheet at desk, then file_record!
 	scene.open_focus_direct("desk_reservoir")

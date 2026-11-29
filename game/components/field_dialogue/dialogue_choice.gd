@@ -9,6 +9,7 @@ extends Control
 
 signal hovered(choice_id: String)
 signal triggered(choice_id: String)
+signal touch_scrolled(distance: float)
 
 const GOLD_PALE := Color(0.843, 0.773, 0.620, 1.0)
 const GOLD_BRIGHT := Color(0.937, 0.886, 0.761, 1.0)
@@ -26,6 +27,11 @@ var accent := false
 var _font: Font
 var _font_size := 15
 var _compact := false
+var _paragraph := TextParagraph.new()
+var _text_left := 44.0
+var _touch_index := -1
+var _touch_start := Vector2.ZERO
+var _dragged := false
 var _hover_blend := 0.0
 var _slide_x := 0.0
 var _bg_normal: GradientTexture2D
@@ -46,24 +52,24 @@ func configure(data: Dictionary, serif_font: Font) -> void:
 	accent = bool(data.get("accent", false))
 	_font = serif_font
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
-	_sync_size()
 	_ensure_textures()
 	queue_redraw()
 
 
-func set_compact(compact: bool) -> void:
-	if _compact == compact:
-		return
+func fit_width(compact: bool, max_width: float, canvas_scale: float) -> void:
 	_compact = compact
-	_font_size = 14 if compact else 15
-	_sync_size()
+	_font_size = clampi(ceili(14.0 / canvas_scale), 15, 21) if compact else 15
+	_text_left = 30.0 if compact else 44.0
+	var padding := _text_left + (40.0 if compact else 52.0)
+	var text_w := _font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
+	var row_width := minf(max_width, maxf(218.0 if compact else 316.0, ceilf(text_w + padding)))
+	_paragraph.clear()
+	_paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	_paragraph.width = maxf(1.0, row_width - padding)
+	_paragraph.add_string(label_text, _font, _font_size)
+	var minimum_height := clampf(ceilf(44.0 / canvas_scale), 44.0, 64.0) if compact else 40.0
+	custom_minimum_size = Vector2(row_width, maxf(minimum_height, ceilf(_paragraph.get_size().y) + 10.0))
 	queue_redraw()
-
-
-func _sync_size() -> void:
-	var text_w := _font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x if _font != null else 0.0
-	var h := 34.0 if _compact else 40.0
-	custom_minimum_size = Vector2(clampf(text_w + 108.0, 316.0, 560.0), h)
 
 
 func _reduced_motion() -> bool:
@@ -80,7 +86,7 @@ func set_active(value: bool, instant := false) -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_NONE
 	_ensure_textures()
 	mouse_entered.connect(_on_mouse_entered)
@@ -92,12 +98,25 @@ func _on_mouse_entered() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if disabled:
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if _touch_index >= 0:
+				return
+			_touch_index = event.index
+			_touch_start = event.position
+			_dragged = false
+		elif event.index == _touch_index:
+			_touch_index = -1
+			if not disabled and not _dragged and Rect2(Vector2.ZERO, size).has_point(event.position):
+				triggered.emit(choice_id)
 		accept_event()
-		triggered.emit(choice_id)
-	elif event is InputEventScreenTouch and event.pressed:
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		if not _dragged and event.position.distance_to(_touch_start) >= 6.0:
+			_dragged = true
+		if _dragged:
+			touch_scrolled.emit(-event.relative.y)
+		accept_event()
+	elif not disabled and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
 		accept_event()
 		triggered.emit(choice_id)
 
@@ -245,7 +264,7 @@ func _draw() -> void:
 		draw_texture_rect(_line_bot_active, bot_rect, false, Color(1.0, 1.0, 1.0, b))
 
 	# 3. Left diamond ornament (◇ normal -> glowing ◈ active)
-	var d_center := Vector2(rect.position.x + 28.0, rect.size.y * 0.5)
+	var d_center := Vector2(rect.position.x + _text_left - 14.0, rect.size.y * 0.5)
 	var d_r := 5.0
 	if not disabled and b > 0.05:
 		draw_circle(d_center, 8.5, Color(0.937, 0.886, 0.761, 0.16 * b))
@@ -270,19 +289,15 @@ func _draw() -> void:
 
 	# 4. Serif choice label with dark cinematic drop shadow
 	if _font != null and not label_text.is_empty():
-		var text_x := rect.position.x + 44.0
-		var max_w := maxf(80.0, rect.size.x - 84.0)
-		var ascent := _font.get_ascent(_font_size)
-		var descent := _font.get_descent(_font_size)
-		var baseline_y := (rect.size.y + ascent - descent) * 0.5
+		var origin := Vector2(rect.position.x + _text_left, (rect.size.y - _paragraph.get_size().y) * 0.5)
 		var text_col := IVORY_DISABLED if disabled else IVORY_NORMAL.lerp(IVORY_ACTIVE, b)
-		draw_string(_font, Vector2(text_x, baseline_y + 1.5), label_text, HORIZONTAL_ALIGNMENT_LEFT, max_w, _font_size, Color(0.0, 0.0, 0.0, 0.72 if disabled else 0.90))
-		draw_string(_font, Vector2(text_x, baseline_y), label_text, HORIZONTAL_ALIGNMENT_LEFT, max_w, _font_size, text_col)
+		_paragraph.draw(get_canvas_item(), origin + Vector2(0, 1.5), Color(0.0, 0.0, 0.0, 0.72 if disabled else 0.90))
+		_paragraph.draw(get_canvas_item(), origin, text_col)
 
 	# 5. Delicate PC game keycap [F] shown on active/hovered choice
 	if not disabled and not key_hint.is_empty() and b > 0.04 and _font != null:
 		var key_sz := 19.0
-		var kx := rect.position.x + rect.size.x - 42.0
+		var kx := rect.position.x + rect.size.x - (32.0 if _compact else 42.0)
 		var ky := (rect.size.y - key_sz) * 0.5
 		var krect := Rect2(kx, ky, key_sz, key_sz)
 		draw_rect(krect, Color(0.031, 0.047, 0.039, 0.62 * b), true)
