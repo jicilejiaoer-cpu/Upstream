@@ -45,7 +45,7 @@
   },
   "fixtures": {
     "ready_true": {
-      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 52, "warmth": 96, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "fund_charter": {"pledged": true, "empathy": 3, "stance": "empathetic", "done": true},
         "spring_thunder": {"xiaolin_choice": "advance", "chen_settled": true, "chen_choice": "charter_fleet", "liping_hired": true, "done": true},
@@ -56,7 +56,7 @@
       }
     },
     "ready_guardian": {
-      "tokens": 36, "warmth": 78, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 56, "warmth": 60, "clarity": 96, "vetoes": 1, "nextRebate": 9, "spring": true,
       "tasks": {
         "fund_charter": {"pledged": true, "empathy": 0, "stance": "cautious", "done": true},
         "spring_thunder": {"xiaolin_choice": "report", "chen_settled": true, "chen_choice": "buyout_force", "liping_hired": true, "done": true},
@@ -67,32 +67,32 @@
       }
     },
     "ready_lesson": {
-      "tokens": 25, "warmth": 72, "clarity": 80, "vetoes": 0, "nextRebate": 5, "spring": true,
+      "tokens": 41, "warmth": 60, "clarity": 84, "vetoes": 2, "nextRebate": 6, "spring": true,
       "tasks": {
         "fund_charter": {"pledged": true, "empathy": 0, "stance": "cautious", "done": true},
         "spring_thunder": {"xiaolin_choice": "report", "chen_settled": true, "chen_choice": "buyout_force", "liping_hired": true, "done": true},
         "east_hall_beam": {"beam_inspected": true, "craft_agreed": true, "approach": "contract_push", "joints_aligned": 3, "beam_repaired": true, "bamboo_shelved": true, "clay_shelved": true, "tile_shelved": true, "done": true},
         "craft_and_stay": {"wire_count": 3, "maker_share": 6, "workshop_share": 2, "forest_share": 2, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
-        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "veto_stamped": false, "compromise_accepted": true, "resolution": "compromise_rectify", "done": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "veto_stamped": false, "compromise_accepted": true, "storm_applied": true, "resolution": "compromise_rectify", "done": true},
         "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true, "done": true}
       }
     },
     "partial": {
-      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 52, "warmth": 96, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true, "done": true},
         "five_villages_river": {"relic_mask": 7, "villages_convened": false}
       }
     },
     "convened": {
-      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 52, "warmth": 96, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true, "done": true},
         "five_villages_river": {"relic_mask": 255, "villages_convened": true}
       }
     },
     "done": {
-      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 52, "warmth": 96, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "fund_charter": {"pledged": true, "empathy": 3, "stance": "empathetic", "done": true},
         "spring_thunder": {"xiaolin_choice": "advance", "chen_settled": true, "chen_choice": "charter_fleet", "liping_hired": true, "done": true},
@@ -100,7 +100,7 @@
         "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "compromise_accepted": false, "resolution": "cast_veto", "done": true},
         "dual_directors_charter": {"map_inspected": true, "phase_two_expanded": true, "seal_mask": 3, "directors_signed": true, "bus_boarded": true, "creek_arrived": true, "done": true},
-        "five_villages_river": {"relic_mask": 255, "villages_convened": true, "ending_tier": "true_upstream", "ending_clarity": 96, "ending_warmth": 100, "ending_tokens": 44, "ending_vetoes": 1, "ending_rebate": 8, "done": true}
+        "five_villages_river": {"relic_mask": 255, "villages_convened": true, "ending_tier": "true_upstream", "ending_clarity": 96, "ending_warmth": 96, "ending_tokens": 52, "ending_vetoes": 1, "ending_rebate": 8, "done": true}
       }
     }
   }

@@ -52,7 +52,11 @@ static func apply(tx: Settlement, op: String) -> void:
 						tx.mark("creek_arrived")
 				"observe":
 					if record["creek_arrived"]:
+						var rebate := int(tx.state["nextRebate"])
 						tx.add_progress("clarity", 8)
-						tx.add_progress("warmth", 2)
+						if int(tx.state["warmth"]) >= 0:
+							tx.add_progress("warmth", 2)
+						if rebate > 0:
+							tx.add_progress("tokens", rebate)
 						tx.mark("done")
 						tx.cue("fireflies_returned")

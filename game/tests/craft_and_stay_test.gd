@@ -97,12 +97,12 @@ func _test_rules() -> void:
 	_check(link.submit(BASKET, custom), "A second fair distribution also qualifies")
 	_check(link.entry().record.maker_share == 6 and link.entry().record.forest_share == 2, "The ledger records the actual split")
 	_reject(BASKET, custom)
-	_readings(27, 66, 52, 0)
+	_readings(27, 64, 52, 1)
 	_reject(STAY, {"step": "connect", "index": 1})
 	_reject(STAY, {"step": "plaque"})
 	_check(link.submit(STAY, CONCRETE), "Warning about concrete runoff is recorded")
 	_reject(STAY, CONCRETE)
-	_readings(27, 66, 52, 0)
+	_readings(27, 64, 52, 1)
 	_check(link.submit(STAY, ECO), "Upgrade accepts a corrected eco proposal")
 	_reject(STAY, CONCRETE)
 	for index in [1, 2, 3]:
@@ -111,12 +111,26 @@ func _test_rules() -> void:
 		_check(link.submit(STAY, {"step": "connect", "index": index}), "Connect treatment cell %d" % index)
 		_reject(STAY, {"step": "connect", "index": index})
 	_check(link.submit(STAY, {"step": "plaque"}), "Cedar plaque requires three connections")
-	_readings(31, 69, 52, 0)
+	_readings(31, 67, 52, 1)
 	_reject(STAY, {"step": "plaque"})
 	_check(link.submit(MARKET, LIGHT), "Completed stalls can open before the school branch")
-	_readings(31, 71, 52, 0)
+	_readings(31, 69, 52, 1)
 	_reject(MARKET, LIGHT)
 	link.end()
+
+	# All six valid ten-share splits yield distinct Pareto trade-offs across warmth, tokens and recurring rebate.
+	for row: Array in [
+		[6, 3, 1, 3, 5, 0], [6, 2, 2, 3, 4, 1], [6, 1, 3, 3, 3, 2],
+		[7, 2, 1, 5, 4, 0], [7, 1, 2, 5, 3, 1], [8, 1, 1, 6, 3, 0],
+	]:
+		var probe: Dictionary = fixtures.ready.duplicate(true)
+		probe.tasks[TASK] = {"wire_count": 3}
+		_seed(probe)
+		link.begin(TASK)
+		_check(link.submit(BASKET, {"step": "split", "maker": row[0], "workshop": row[1], "forest": row[2]}),
+			"Split %d/%d/%d settles" % [row[0], row[1], row[2]])
+		_readings(19 + row[4], 65 + row[3], 68, 3 + row[5])
+		link.end()
 
 
 func _station(id: String) -> void:

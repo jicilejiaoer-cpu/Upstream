@@ -3,12 +3,16 @@ extends RefCounted
 const Settlement = preload("res://src/sim/map_settlement.gd")
 const EVIDENCE := {"litter": 1, "sample": 2, "habitat": 4}
 const CLEANUP_COST := 12
+const STORM_WATER_PENALTY := 6
+const STORM_REBATE_PENALTY := 3
+const RECTIFY_WATER_RECOVERY := 4
 const INITIAL_RECORD := {
 	"evidence_mask": 0,
 	"crisis_inspected": false,
 	"ajie_guided": false,
 	"ajie_mode": "",
 	"compromise_accepted": false,
+	"storm_applied": false,
 	"veto_stamped": false,
 	"resolution": "",
 	"done": false,
@@ -56,10 +60,25 @@ static func apply(tx: Settlement, op: String) -> void:
 					tx.mark("done")
 					tx.cue("ecological_veto_stamped", {"vetoes_left": int(tx.state["vetoes"])})
 				"compromise":
+					if record["compromise_accepted"]:
+						return
 					tx.mark("compromise_accepted")
+					tx.mark("storm_applied")
+					tx.add_progress("clarity", -STORM_WATER_PENALTY)
+					var rebate_loss := mini(STORM_REBATE_PENALTY, int(tx.state["nextRebate"]))
+					if rebate_loss > 0:
+						tx.add_progress("nextRebate", -rebate_loss)
 				"compromise_rectify":
 					if record["compromise_accepted"] and int(tx.state["tokens"]) >= CLEANUP_COST:
 						tx.add_progress("tokens", -CLEANUP_COST)
-						tx.add_progress("clarity", 4)
+						if record["storm_applied"]:
+							tx.add_progress("clarity", RECTIFY_WATER_RECOVERY)
+						else:
+							# Legacy saves recorded compromise before storm penalties existed; apply net delta.
+							tx.add_progress("clarity", RECTIFY_WATER_RECOVERY - STORM_WATER_PENALTY)
+							var rebate_loss := mini(STORM_REBATE_PENALTY, int(tx.state["nextRebate"]))
+							if rebate_loss > 0:
+								tx.add_progress("nextRebate", -rebate_loss)
+							tx.mark("storm_applied")
 						tx.note("resolution", "compromise_rectify")
 						tx.mark("done")

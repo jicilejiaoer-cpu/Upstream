@@ -61,7 +61,7 @@ static func _restore_hall(tx: Settlement) -> void:
 			if record["beam_repaired"] and material in MATERIALS:
 				tx.mark("%s_shelved" % material)
 		"seal":
-			if not _shelf_full(record):
+			if not _shelf_full(record) or int(tx.state["tokens"]) < COST:
 				return
 			tx.add_progress("tokens", -COST)
 			tx.add_progress("warmth", 4)

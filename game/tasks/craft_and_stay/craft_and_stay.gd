@@ -9,6 +9,7 @@ const TRANSFERS := {
 	"to_forest": ["workshop", "forest"], "from_forest": ["forest", "workshop"],
 }
 const COPY := preload("res://tasks/craft_and_stay/content.json")
+const RULES := preload("res://tasks/craft_and_stay/rules.gd")
 const NO_POINTER := -2
 const MOUSE_POINTER := -1
 
@@ -82,7 +83,8 @@ func _refresh(animate := false) -> void:
 	world.set_shares(shares.maker, shares.workshop, shares.forest)
 	hud.set_location(copy.open_season if record.done else copy.season, copy.place)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, "", {"show_vetoes": false})
+	var rebate := int(entry.progress.get("nextRebate", 0))
+	meter.set_standard_readings(entry.progress, copy.rebate % rebate if rebate > 0 else "", {"show_vetoes": false})
 	var marks := [record.basket_created, record.homestay_eco, record.done]
 	var steps := []
 	var routes := []
@@ -143,6 +145,13 @@ func _basket(warning := "") -> void:
 
 
 func _price_tag() -> String:
+	var rewards: Dictionary = RULES.split_rewards(int(shares.maker), int(shares.workshop), int(shares.forest))
+	if not rewards.is_empty():
+		return copy.split_preview % [
+			shares.maker, rewards.warmth,
+			shares.workshop, rewards.tokens,
+			shares.forest, rewards.rebate,
+		]
 	return copy.split_state % [shares.maker, shares.workshop, shares.forest]
 
 

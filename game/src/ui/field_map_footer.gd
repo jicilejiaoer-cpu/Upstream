@@ -91,8 +91,12 @@ func present(state: Dictionary, preview: bool) -> void:
 	var hearth_tier := Rules.tier(state.warmth)
 	var chartered := preview or bool(state.spring) or int(state.tokens) > 0
 	var water_stage := str(levels.waterClasses[water_tier]).replace(" ", "") + " · " + str(levels.waterNames[water_tier])
+	var rebate := int(state.get("nextRebate", 0))
+	var fund_detail := str(levels.fundDetail)
+	if chartered and rebate > 0:
+		fund_detail += "　" + (str(levels.rebate) % rebate)
 	_record("fund", str(state.tokens) if chartered else levels.fundPending,
-		state.tokens if chartered else -1, levels.fundDetail)
+		state.tokens if chartered else -1, fund_detail)
 	_record("hearth", _copy.unseen if hearth_tier < 0 else str(state.warmth),
 		state.warmth, levels.unvisited if hearth_tier < 0 else "%s　%s" % [levels.hearthNames[hearth_tier], levels.score % state.warmth])
 	_record("water", str(state.clarity),

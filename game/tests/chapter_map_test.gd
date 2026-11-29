@@ -204,7 +204,8 @@ func _run() -> void:
 	_check(not map.spring_view and store.chapter_map_snapshot()["spring"], "Atomic reward precedes its map animation")
 	await _wait_for_map(map, store)
 	_check(played == ["1.0/pledged", "2.0/work_note", "3.0/compensation", "3.1/warmth", "3.2/done",
-		"4.0/done", "4.1/vetoes", "4.2/spring"], "Animation order across calls and within each settlement")
+		"3.3/chen_accounts_settled", "4.0/done", "4.1/vetoes", "4.2/spring", "4.3/charter_sealed"],
+		"Animation order across calls and within each settlement")
 	_check(map.spring_view and not map.preview and store.chapter_map_snapshot()["tokens"] == 0, "Real spring state keeps tokens unchanged")
 	_check(not store.submit_map_task("fund_charter", "seal"), "Double seal cannot repeat settlement")
 	store.begin_chapter_map()

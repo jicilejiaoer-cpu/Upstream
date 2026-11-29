@@ -70,7 +70,7 @@
       }
     },
     "done": {
-      "tokens": 37, "warmth": 83, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tokens": 37, "warmth": 81, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
       "tasks": {
         "nature_school_bell": {"school_planned": true, "sluice_open": true, "wetland_cells": 3, "wetland_built": true, "baseline_mounted": true, "today_mounted": true, "done": true},
         "craft_and_stay": {"wire_count": 3, "maker_share": 7, "workshop_share": 2, "forest_share": 1, "basket_created": true, "eco_selected": true, "filter_count": 3, "homestay_eco": true, "done": true},

@@ -57,7 +57,7 @@
 | `east_hall_beam` | `library_beam_raised` | `{}` | 东坞旧礼堂新大梁落位、向融设计图书馆演进 |
 | `nature_school_bell` | `nature_school_opened` | `{}` | 东坞小学钟响、小微湿地净水生效 |
 | `craft_and_stay` | `craft_market_opened` | `{}` | 塔边竹编工坊与溪畔茶宿灯火点亮 |
-| `good_neighbor_pact` | `neighbor_pact_hung` | `{"merchants": 60}` | 访客中心挂牌、60 户营收反哺闭环打通 |
+| `good_neighbor_pact` | `neighbor_pact_hung` | `{"merchants": 60, "tokens": int}` | 访客中心挂牌、60 户营收按 `7 + nextRebate` 实额反哺入池 |
 | `viral_weekend` | `ecological_veto_stamped` | `{"vetoes_left": int}` | 石扶梯溪谷护水红线拍印、水质跨过 Ⅰ 类 |
 | `longwuli_home` | `new_villagers_settled` | `{}` | 龙坞里共居公约落地、新老村民灯火相连 |
 | `dual_directors_charter` | `fireflies_returned` | `{}` | 800 亩二期合拢、夏夜穹宇萤群回飞 |
@@ -75,7 +75,7 @@
 | `warmth` | `-1`（未记）或 `0..100` | **红线**：`warmth == -1` 时调用 `tx.add_progress("warmth", +N)` 会**整笔作废**！仅首个建立烟火的任务（`chen_accounts`）用 `set_progress("warmth", 35)`，其余后置任务须在 `requires` 中确保 `chen_accounts` 已完成，或先检查 `tx.state["warmth"] >= 0` 再增量写入。 |
 | `tokens` | `>= 0`（初值 `0`） | 扣款导致小于 0 会整笔作废；涉及支出的动作必须在 `available(state)` 中预检余额 |
 | `vetoes` | `0..2`（初值 `0`） | 由 `fund_charter` 赋予 2 次生态底线否决印，`viral_weekend` 消耗 1 次 |
-| `nextRebate` | `>= 0`（初值 `0`） | 长效生态反哺增量，由 `nature_school_bell`、`good_neighbor_pact` 与节点升级累加 |
+| `nextRebate` | `>= 0`（初值 `0`） | 长效生态反哺增量，由 `nature_school_bell`、`craft_and_stay`（护林份额）、`good_neighbor_pact` 与节点升级累加，并在 T09、T12 汇合门控真实兑现为 `tokens`（T10 暴雨妥协扣减） |
 | `spring` | `bool`（初值 `false`） | 只能通过 `tx.open_spring()` 开启，禁止调用 `set_progress("spring", true)` |
 
 ---

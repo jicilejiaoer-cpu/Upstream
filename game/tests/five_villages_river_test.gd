@@ -193,8 +193,8 @@ func _test_rules() -> void:
 	_reject(SEAL, {})
 	link.end()
 	for variant: Array in [
-		["ready_true", 96, 100, "true_upstream"], ["ready_guardian", 88, 78, "clear_guardian"],
-		["ready_lesson", 80, 72, "lesson_in_waves"], ["convened", 86, 85, "true_upstream"],
+		["ready_true", 96, 96, "true_upstream"], ["ready_guardian", 96, 60, "clear_guardian"],
+		["ready_lesson", 84, 60, "lesson_in_waves"], ["convened", 86, 85, "true_upstream"],
 		["convened", 86, 84, "clear_guardian"], ["convened", 85, 100, "lesson_in_waves"],
 	]:
 		var save: Dictionary = fixtures[variant[0]].duplicate(true)

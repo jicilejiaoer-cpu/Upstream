@@ -131,10 +131,10 @@ func _hud() -> void:
 		_check(not scene.drawer.visible, "Journal closes")
 
 
-func _readings(clarity: int, warmth: int, tokens: int, vetoes: int) -> void:
+func _readings(clarity: int, warmth: int, tokens: int, vetoes: int, rebate := 8) -> void:
 	var state: Dictionary = link.snapshot()
-	_check([state.clarity, state.warmth, state.tokens, state.vetoes, state.nextRebate] == [clarity, warmth, tokens, vetoes, 8],
-		"Water %d, warmth %d, tokens %d, seals %d and recurring income 8" % [clarity, warmth, tokens, vetoes])
+	_check([state.clarity, state.warmth, state.tokens, state.vetoes, state.nextRebate] == [clarity, warmth, tokens, vetoes, rebate],
+		"Water %d, warmth %d, tokens %d, seals %d and recurring income %d" % [clarity, warmth, tokens, vetoes, rebate])
 
 
 func _take_cue(expected_remaining: int) -> Dictionary:
@@ -173,11 +173,11 @@ func _test_rules() -> void:
 	_check(link.entry().record.crisis_inspected and link.entry().record.evidence_mask == 7, "All three observations are preserved")
 	_reject(GUIDE, {"choice": 0})
 	_check(link.submit(GUIDE, APPOINT), "Appointment guides earn local trust")
-	_readings(78, 88, 37, 2)
+	_readings(78, 86, 37, 2)
 	_reject(GUIDE, BAN)
 	_reject(CONTRACT, RECTIFY)
 	_check(link.submit(CONTRACT, VETO), "The unused ecological stamp halts development")
-	_readings(88, 88, 37, 1)
+	_readings(88, 86, 37, 1)
 	_check(Sim.tier(link.snapshot().clarity) == 3 and link.entry().record.veto_stamped, "Veto crosses 86 and earns the stamped document")
 	_reject(CONTRACT, VETO)
 	_take_cue(1)
@@ -193,15 +193,28 @@ func _test_rules() -> void:
 			_reject(CONTRACT, VETO)
 		_reject(CONTRACT, RECTIFY)
 		_check(link.submit(CONTRACT, COMPROMISE), "Record the impending storm, including when no seal remains")
-		_readings(78, 88, 12, seals)
+		_readings(72, 86, 12, seals, 5)
+		_check(link.entry().record.storm_applied, "Storm penalty is marked immediately on compromise")
 		_reject(CONTRACT, COMPROMISE)
 		_reject(CONTRACT, VETO)
 		_check(link.submit(CONTRACT, RECTIFY), "Exactly twelve tokens fund emergency clean-up")
-		_readings(82, 88, 0, seals)
+		_readings(76, 86, 0, seals, 5)
 		_check(Sim.tier(link.snapshot().clarity) == 2 and not link.entry().record.veto_stamped, "Cleanup alone stays below the first-class threshold")
 		_reject(CONTRACT, RECTIFY)
 		_take_cue(-1)
 		link.end()
+	# Legacy mid-storm saves lack storm_applied and must apply the net penalty on rectify.
+	var legacy_storm: Dictionary = fixtures.storm.duplicate(true)
+	legacy_storm.clarity = 78
+	legacy_storm.nextRebate = 8
+	legacy_storm.tasks[TASK].erase("storm_applied")
+	_seed(legacy_storm)
+	link.begin(TASK)
+	_check(not link.entry().record.storm_applied, "Legacy storm save restores with storm_applied = false")
+	_check(link.submit(CONTRACT, RECTIFY), "Legacy storm save completes emergency clean-up")
+	_readings(76, 86, 25, 2, 5)
+	_check(link.entry().record.storm_applied and link.entry().record.done, "Legacy storm save reconciles storm penalty and finishes")
+	link.end()
 	var poor: Dictionary = fixtures.storm.duplicate(true)
 	poor.tokens = 11
 	_seed(poor)
@@ -209,7 +222,7 @@ func _test_rules() -> void:
 	_check(link.entry().available.is_empty(), "The pending storm has insufficient emergency funding")
 	_reject(CONTRACT, RECTIFY)
 	_reject(CONTRACT, VETO)
-	_readings(78, 88, 11, 2)
+	_readings(72, 86, 11, 2, 5)
 	link.end()
 	var last_seal: Dictionary = fixtures.contract.duplicate(true)
 	last_seal.vetoes = 1
@@ -218,7 +231,7 @@ func _test_rules() -> void:
 	link.begin(TASK)
 	_check(link.submit(CONTRACT, VETO), "Even an empty fund may cast the last remaining seal")
 	_take_cue(0)
-	_readings(88, 88, 0, 0)
+	_readings(88, 86, 0, 0)
 	link.end()
 
 
@@ -236,7 +249,7 @@ func _stamp() -> void:
 	_check(scene.seal.holding, "Players can press the contract itself")
 	scene.seal._process(scene.seal.hold_duration * 0.2)
 	_point(scene.world.contract_center(), false)
-	_readings(78, 88, 37, 2)
+	_readings(78, 86, 37, 2)
 	_check(not scene.seal.holding and not link.entry().record.done, "An early release does not spend a seal")
 	_check(scene.seal.start_hold(&"keyboard"), "Keyboard can hold the original wooden seal")
 	scene.seal.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
@@ -308,12 +321,12 @@ func _main_route() -> void:
 	_choose("continue")
 	_station("ajie")
 	_choose("appointment_guide")
-	_readings(78, 88, 37, 2)
+	_readings(78, 86, 37, 2)
 	_choose("continue")
 	_station("contract")
 	_click(scene.world.contract_center())
 	await _stamp()
-	_readings(88, 88, 37, 1)
+	_readings(88, 86, 37, 1)
 	_check("88／Ⅰ类" in scene.dialogue.subtitle_label.text.replace(" ", ""), "Veto receipt identifies the new first-class reading")
 	var record: Dictionary = link.entry().record
 	_check(record.done and record.veto_stamped and record.resolution == "cast_veto", "The cast veto is the final contractual resolution")
@@ -338,14 +351,14 @@ func _storm_route() -> void:
 	await _enter()
 	_station("ajie")
 	_choose("ban_filming")
-	_readings(78, 79, 37, 2)
+	_readings(78, 77, 37, 2)
 	_check(link.entry().record.ajie_mode == "ban_filming" and not scene.world.appointment, "Confiscating the gimbal loses goodwill and removes Ajie's guide role")
 	_choose("continue")
 	_station("contract")
 	_choose("read_contract")
 	_choose("compromise")
-	_check(link.entry().record.compromise_accepted and scene.world.storm_active, "Agreeing to compromise triggers the storm")
-	_readings(78, 79, 37, 2)
+	_check(link.entry().record.compromise_accepted and link.entry().record.storm_applied and scene.world.storm_active, "Agreeing to compromise triggers the storm")
+	_readings(72, 77, 37, 2, 5)
 	await _unload()
 	store.begin_chapter_map()
 	await _enter()
@@ -353,13 +366,13 @@ func _storm_route() -> void:
 	_station("contract")
 	_check(scene.dialogue.choice_item("cast_veto") == null, "A veto cannot replace agreed remediation")
 	_click(scene.world.storm_center())
-	_readings(82, 79, 25, 2)
-	_check("82／Ⅱ类" in scene.dialogue.subtitle_label.text.replace(" ", ""), "The clean-up receipt describes 82 as second class")
+	_readings(76, 77, 25, 2, 5)
+	_check("76／Ⅱ类" in scene.dialogue.subtitle_label.text.replace(" ", ""), "The clean-up receipt describes 76 as second class")
 	_check(not scene.world.storm_active and not scene.world.vetoed and scene.world.restored, "The rain clears after repair without stamping the contract")
 	_check(link.entry().record.resolution == "compromise_rectify" and not link.entry().record.veto_stamped, "Compromise preserves a different final record")
 	_choose("continue")
 	_station("gate")
-	_check(scene.world.get_node("Restoration").is_visible_in_tree() and Sim.tier(link.snapshot().clarity) == 2, "Revegetated bank reopens at 82, below first class")
+	_check(scene.world.get_node("Restoration").is_visible_in_tree() and Sim.tier(link.snapshot().clarity) == 2, "Revegetated bank reopens at 76, below first class")
 	await _return(_take_cue(-1), false)
 
 	_seed(fixtures.no_veto)
@@ -370,7 +383,7 @@ func _storm_route() -> void:
 	_check(seal_choice == null or not scene.dialogue.trigger_choice("cast_veto"), "No remaining seal cannot arm the press")
 	_choose("compromise")
 	_choose("compromise_rectify")
-	_readings(82, 79, 25, 0)
+	_readings(76, 77, 25, 0, 5)
 	_take_cue(-1)
 	await _unload()
 
@@ -381,7 +394,7 @@ func _storm_route() -> void:
 	_station("contract")
 	_check("还差 1" in scene.dialogue.subtitle_label.text and scene.dialogue.choice_item("compromise_rectify") == null,
 		"Insufficient funds explain the missing token and leave the emergency payment unavailable")
-	_readings(78, 88, 11, 2)
+	_readings(72, 86, 11, 2, 5)
 	await _unload()
 
 

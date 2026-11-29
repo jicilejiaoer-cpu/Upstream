@@ -130,10 +130,10 @@ func _hud() -> void:
 		_check(not scene.drawer.visible, "Journal closes")
 
 
-func _readings(tokens: int, warmth: int, clarity: int, vetoes := 1) -> void:
+func _readings(tokens: int, warmth: int, clarity: int, vetoes := 1, rebate := 8) -> void:
 	var state: Dictionary = link.snapshot()
-	_check([state.tokens, state.warmth, state.clarity, state.vetoes, state.nextRebate] == [tokens, warmth, clarity, vetoes, 8],
-		"Expected %d tokens, %d warmth, %d water, %d seals and unchanged recurring income" % [tokens, warmth, clarity, vetoes])
+	_check([state.tokens, state.warmth, state.clarity, state.vetoes, state.nextRebate] == [tokens, warmth, clarity, vetoes, rebate],
+		"Expected %d tokens, %d warmth, %d water, %d seals and recurring income %d" % [tokens, warmth, clarity, vetoes, rebate])
 
 
 func _test_rules() -> void:
@@ -158,7 +158,7 @@ func _test_rules() -> void:
 	_check(link.submit(EXPAND, INSPECT), "Review the eight-hundred-mu boundary map")
 	_reject(EXPAND, INSPECT)
 	_check(link.submit(EXPAND, FUND), "Five tokens fund the adjacent watershed forest")
-	_readings(44, 98, 88)
+	_readings(44, 94, 88)
 	_reject(EXPAND, FUND)
 	_reject(SIGN, {"director": "unspecified"})
 	for director: String in ["aesthetics", "environment"]:
@@ -174,14 +174,14 @@ func _test_rules() -> void:
 	_check(link.submit(WATCH, ARRIVE), "Bus reaches the outer trail")
 	_reject(WATCH, ARRIVE)
 	_check(link.submit(WATCH, OBSERVE), "Field observation can settle after arrival")
-	_readings(44, 100, 96)
+	_readings(52, 96, 96)
 	_reject(WATCH, OBSERVE)
 	link.end()
 	_seed(fixtures.shortfall)
 	link.begin(TASK)
 	_check(link.entry().available.is_empty() and not link.entry().record.phase_two_expanded, "Four tokens do not finance the new parcels")
 	_reject(EXPAND, FUND)
-	_readings(4, 98, 88)
+	_readings(4, 94, 88)
 	link.end()
 	var exact: Dictionary = fixtures.shortfall.duplicate(true)
 	exact.tokens = 5
@@ -195,8 +195,15 @@ func _test_rules() -> void:
 	_seed(full)
 	link.begin(TASK)
 	_check(link.submit(WATCH, OBSERVE), "An already thriving village can still record the observation")
-	_readings(44, 100, 100)
+	_readings(52, 100, 100)
 	_reject(WATCH, OBSERVE)
+	link.end()
+	var unvisited_hearth: Dictionary = fixtures.valley.duplicate(true)
+	unvisited_hearth.warmth = -1
+	_seed(unvisited_hearth)
+	link.begin(TASK)
+	_check(link.submit(WATCH, OBSERVE), "Observation still settles cleanly even if warmth is -1")
+	_readings(52, -1, 96)
 	link.end()
 
 
@@ -301,7 +308,8 @@ func _observe(reduced: bool, expected_clarity: int, photograph := false) -> void
 	for label in scene.drawer.find_children("*", "Label", true, false):
 		if label.is_visible_in_tree():
 			page += " " + str(label.text)
-	_check(str(expected_clarity) in page and "Ⅰ" in page, "The automatic field note displays the actual water reading of " + str(expected_clarity))
+	var expected_grade := "Ⅰ" if expected_clarity >= 86 else "Ⅱ"
+	_check(str(expected_clarity) in page and expected_grade in page, "The automatic field note displays the actual water reading of " + str(expected_clarity))
 	if photograph:
 		scene.actions.journal_button.button_pressed = false
 		await process_frame
@@ -326,7 +334,7 @@ func _main_route() -> void:
 	_click(scene.world.map_center())
 	_check(link.entry().record.map_inspected, "Read Chen's watershed map on the council table")
 	_choose("fund")
-	_readings(44, 98, 88)
+	_readings(44, 94, 88)
 	_close()
 	_station("charter")
 	await _seal(0, true)
@@ -372,7 +380,7 @@ func _main_route() -> void:
 	_check(scene.world.valley_active and not scene.lights_off and scene.watch_elapsed == 0.0, "Loading the creek restores the route without carrying over any silent seconds")
 	_station("watch")
 	await _observe(true, 96, true)
-	_readings(44, 100, 96)
+	_readings(52, 96, 96)
 	_reject(WATCH, OBSERVE)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store.map_save_path))
 	_check(saved.map.tasks[TASK].done and saved.map.tasks[TASK].seal_mask == 3 and saved.map.clarity == 96,
@@ -408,8 +416,8 @@ func _test_normal_watch() -> void:
 	prefs.reduced_motion = false
 	await _enter()
 	await _walk_to("watch")
-	await _observe(false, 90)
-	_readings(32, 91, 90, 0)
+	await _observe(false, 84)
+	_readings(37, 87, 84, 0, 5)
 	_reject(WATCH, OBSERVE)
 	_cue()
 	await _unload()
@@ -430,7 +438,7 @@ func _fixtures_and_revisit() -> void:
 			"shortfall":
 				_station("map")
 				_check(not rec.phase_two_expanded and scene.dialogue.choice_item("fund") == null, "Insufficient funding leaves only the explanation")
-				_readings(4, 98, 88)
+				_readings(4, 94, 88)
 			"one_seal":
 				_check(scene.world.seal_mask == 1 and link.entry().available == [SIGN], "A partial charter still needs its other advisor")
 			"signed":

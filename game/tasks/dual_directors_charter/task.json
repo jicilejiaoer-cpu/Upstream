@@ -38,21 +38,21 @@
   },
   "fixtures": {
     "ready": {
-      "tokens": 49, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 49, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true}
       }
     },
     "rectified": {
-      "tokens": 37, "warmth": 89, "clarity": 82, "vetoes": 0, "nextRebate": 8, "spring": true,
+      "tokens": 37, "warmth": 85, "clarity": 76, "vetoes": 0, "nextRebate": 5, "spring": true,
       "tasks": {
-        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "veto_stamped": false, "resolution": "compromise_rectify", "done": true, "compromise_accepted": true},
+        "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "ban_filming", "veto_stamped": false, "resolution": "compromise_rectify", "done": true, "compromise_accepted": true, "storm_applied": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true}
       }
     },
     "shortfall": {
-      "tokens": 4, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 4, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
@@ -60,7 +60,7 @@
       }
     },
     "one_seal": {
-      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 44, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
@@ -68,7 +68,7 @@
       }
     },
     "signed": {
-      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 44, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
@@ -76,7 +76,7 @@
       }
     },
     "on_bus": {
-      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 44, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
@@ -84,7 +84,7 @@
       }
     },
     "valley": {
-      "tokens": 44, "warmth": 98, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 44, "warmth": 94, "clarity": 88, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},
@@ -92,7 +92,7 @@
       }
     },
     "done": {
-      "tokens": 44, "warmth": 100, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
+      "tokens": 52, "warmth": 96, "clarity": 96, "vetoes": 1, "nextRebate": 8, "spring": true,
       "tasks": {
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
         "longwuli_home": {"friction_mask": 7, "frictions_resolved": true, "dish_mask": 15, "history_heard": true, "term_mask": 7, "dinner_shared": true, "course_mask": 3, "done": true},

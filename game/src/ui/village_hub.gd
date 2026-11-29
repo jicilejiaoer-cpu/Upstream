@@ -248,6 +248,11 @@ func _react(event: Dictionary) -> bool:
 	match [event.group, event.key]:
 		["progress", "clarity"], ["progress", "warmth"], ["progress", "tokens"]:
 			panorama.show_field_echo(event.key, "")
+		["progress", "nextRebate"]:
+			var delta := int(event.after) - int(event.before)
+			if delta == 0:
+				return false
+			panorama.show_field_echo("rebate", "回流 %+d" % delta)
 		["node", "level"] when event.id == "bamboo":
 			panorama.show_field_echo("level", "")
 		["cue", "five_villages_signed"]:
@@ -259,7 +264,8 @@ func _react(event: Dictionary) -> bool:
 		["cue", "ecological_veto_stamped"]:
 			panorama.show_field_echo("veto_seal", "")
 		["cue", "neighbor_pact_hung"]:
-			panorama.show_field_echo("fund_return", "")
+			var payout := int(event.after.get("tokens", 10)) if event.after is Dictionary else 10
+			panorama.show_field_echo("fund_return", "+%d 枚" % payout)
 		["cue", "craft_market_opened"]:
 			panorama.show_field_echo("market_lantern", "")
 		["cue", "nature_school_opened"]:
