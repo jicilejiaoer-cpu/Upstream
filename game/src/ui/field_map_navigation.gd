@@ -16,6 +16,7 @@ var _previous := Vector2.ZERO
 var _dragging := false
 var _mouse_down := false
 var _pinched := false
+var _pan_tween: Tween
 
 
 func _ready() -> void:
@@ -23,7 +24,14 @@ func _ready() -> void:
 	mouse_exited.connect(func() -> void: pointed.emit(Vector2(-1, -1)))
 
 
+func stop_animation() -> void:
+	if _pan_tween != null and is_instance_valid(_pan_tween):
+		_pan_tween.kill()
+	_pan_tween = null
+
+
 func cancel_gesture() -> void:
+	stop_animation()
 	_points.clear()
 	_mouse_down = false
 	_dragging = false
@@ -38,16 +46,41 @@ func reset() -> void:
 
 
 func zoom_by(factor: float) -> void:
+	stop_animation()
 	_move_view(size * .5, size * .5, zoom * factor)
 
 
 func center_on(point: Vector2) -> void:
+	stop_animation()
 	var half_view := Vector2.ONE * (.5 / zoom)
 	center = point.clamp(half_view, Vector2.ONE - half_view)
 	view_changed.emit()
 
 
+func animate_to(target_center: Vector2, target_zoom: float = -1.0, duration: float = 0.65) -> void:
+	stop_animation()
+	var next_zoom := clampf(target_zoom if target_zoom > 0.0 else zoom, 1.0, MAX_ZOOM)
+	var half_view := Vector2.ONE * (0.5 / next_zoom)
+	var next_center := target_center.clamp(half_view, Vector2.ONE - half_view)
+	if EntryPreferences.reduced_motion or duration <= 0.01 or size.x <= 0.0 or size.y <= 0.0:
+		zoom = next_zoom
+		center = next_center
+		view_changed.emit()
+		return
+	var start_zoom := zoom
+	var start_center := center
+	_pan_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_pan_tween.tween_method(func(t: float) -> void:
+		zoom = lerpf(start_zoom, next_zoom, t)
+		var hv := Vector2.ONE * (0.5 / zoom)
+		center = start_center.lerp(next_center, t).clamp(hv, Vector2.ONE - hv)
+		view_changed.emit()
+	, 0.0, 1.0, duration)
+	_pan_tween.tween_callback(func() -> void: _pan_tween = null)
+
+
 func _move_view(before: Vector2, after: Vector2, target: float) -> void:
+	stop_animation()
 	if size.x <= 0 or size.y <= 0:
 		return
 	var next_zoom := clampf(target, 1.0, MAX_ZOOM)

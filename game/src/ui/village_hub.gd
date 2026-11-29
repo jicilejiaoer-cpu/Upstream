@@ -6,11 +6,14 @@ enum Page { COVER, TURNING, MAP }
 const HUB := "res://scenes/ui/village_hub.tscn"
 const ECHO_SECONDS := 1.5
 static var _returning_from_visit := false
+static var _known_pin_ids: PackedStringArray = PackedStringArray()
+static var _has_known_pins := false
 
 var page := Page.COVER
 var _reveal: Tween
 var _echo: Tween
 var _resume_after_turn := false
+var _came_from_task := false
 var _previous_aspect: Window.ContentScaleAspect
 var _uses_full_window := false
 
@@ -64,6 +67,7 @@ func _ready() -> void:
 	# A task scene that left through TaskLink lands on the open map, like an exhibit.
 	if not TaskLink.take_return().is_empty():
 		_returning_from_visit = true
+		_came_from_task = true
 	if not _returning_from_visit and _start_in_developer():
 		_display_map(false, false)
 		activate_item("developer")
@@ -95,6 +99,9 @@ func _show_cover() -> void:
 	book.reset_cover()
 	book.refresh_progress(OldVisit.has_opened, OldVisit.site_name(OldVisit.last_site), OldVisit.visited.size(), OldVisit.site_count(), OldVisit.last_site)
 	book.focus_default()
+	var music := get_node_or_null("/root/FieldMusic")
+	if music and music.has_method("set_context"):
+		music.set_context("cover")
 
 
 func _display_map(from_book: bool, mark_opened := true) -> void:
@@ -115,6 +122,13 @@ func _display_map(from_book: bool, mark_opened := true) -> void:
 func _finish_reveal() -> void:
 	book.hide()
 	page = Page.MAP
+	var music := get_node_or_null("/root/FieldMusic")
+	if music and music.has_method("set_context"):
+		music.set_context("map")
+		music.sync_from_snapshot(TaskLink.display_snapshot())
+	if not _came_from_task or not _has_known_pins:
+		_known_pin_ids = panorama.visible_task_pin_ids()
+		_has_known_pins = true
 	if _resume_after_turn:
 		_resume_after_turn = false
 		arrival.travel("", panorama.item_rect(OldVisit.last_site))
@@ -200,8 +214,16 @@ func _enter_task(task_id: String) -> void:
 	var paths := TaskLink.resources(task_id)
 	if paths.is_empty() or not ResourceLoader.exists(paths[0]):
 		return
+	var transition := get_node_or_null("/root/SceneTransition")
+	if transition != null and bool(transition.get("busy")):
+		return
+	_known_pin_ids = panorama.visible_task_pin_ids()
+	_has_known_pins = true
 	$Sound.turn_page()
 	task_card.close_card(false)
+	if transition != null and transition.has_method("enter_task"):
+		if transition.enter_task(task_id, HUB, "回到村图"):
+			return
 	if not TaskLink.begin(task_id, {"home": HUB, "back": "回到村图"}):
 		return
 	if get_tree().change_scene_to_file(paths[0]) != OK:
@@ -215,8 +237,11 @@ func _leave_task_card(task_id: String) -> void:
 
 
 func _refresh_live_map() -> void:
+	_has_known_pins = false
 	if page == Page.MAP and not developer_panel.visible and not records.sample_active:
 		panorama.set_growth_snapshot(TaskLink.display_snapshot())
+		_known_pin_ids = panorama.visible_task_pin_ids()
+		_has_known_pins = true
 
 
 ## Show what tasks saved, one change at a time and in the order the rules wrote them.
@@ -234,6 +259,27 @@ func _play_feedback() -> void:
 			_echo.tween_callback(_end_echo)
 			return
 		event = TaskLink.next_feedback()
+	_check_newly_unlocked_pins()
+
+
+func _check_newly_unlocked_pins() -> void:
+	if developer_panel.visible or records.sample_active:
+		return
+	var current: PackedStringArray = panorama.visible_task_pin_ids()
+	if not _has_known_pins:
+		_known_pin_ids = current
+		_has_known_pins = true
+		return
+	var newly_unlocked: Array[String] = []
+	for id: String in current:
+		if id not in _known_pin_ids:
+			newly_unlocked.append(id)
+	_known_pin_ids = current
+	_came_from_task = false
+	if not newly_unlocked.is_empty():
+		if DisplayServer.get_name() != "headless":
+			$Sound.stamp_paper()
+		panorama.celebrate_unlocked_pins(newly_unlocked)
 
 
 func _end_echo() -> void:
@@ -290,12 +336,18 @@ func _react(event: Dictionary) -> bool:
 
 func _show_developer_preview(snapshot: Dictionary) -> void:
 	panorama.set_growth_snapshot(snapshot, true)
+	var music := get_node_or_null("/root/FieldMusic")
+	if music and music.has_method("sync_from_snapshot"):
+		music.sync_from_snapshot(snapshot, true)
 
 
 func _leave_developer() -> void:
 	panorama.set_sample_active(false)
 	panorama.clear_field_echo()
 	panorama.set_growth_snapshot(TaskLink.display_snapshot())
+	var music := get_node_or_null("/root/FieldMusic")
+	if music and music.has_method("clear_preview"):
+		music.clear_preview()
 	panorama.focus_item("archive")
 	_play_feedback()
 
@@ -305,6 +357,9 @@ func _leave_records(previous: String) -> void:
 		panorama.set_sample_active(false)
 		panorama.clear_field_echo()
 		panorama.set_growth_snapshot(TaskLink.display_snapshot())
+		var music := get_node_or_null("/root/FieldMusic")
+		if music and music.has_method("clear_preview"):
+			music.clear_preview()
 	panorama.focus_item("archive" if previous == "sample" else previous)
 	$Sound.turn_page()
 	_play_feedback()
@@ -313,6 +368,9 @@ func _leave_records(previous: String) -> void:
 func _show_sample_step(snapshot: Dictionary, kind: String, note: String) -> void:
 	panorama.set_sample_active(true)
 	panorama.set_growth_snapshot(snapshot)
+	var music := get_node_or_null("/root/FieldMusic")
+	if music and music.has_method("sync_from_snapshot"):
+		music.sync_from_snapshot(snapshot, true)
 	if kind.is_empty():
 		panorama.clear_field_echo()
 	else:

@@ -292,6 +292,12 @@ func _check_visit(link: Node, journal: Node) -> void:
 	var pins: Array[Dictionary] = link.map_pins()
 	var charter_pin: Dictionary = link.map_pin("fund_charter")
 	_check(not pins.is_empty() and charter_pin.get("id") == "fund_charter" and charter_pin.get("badge") == "!", "Manifest map_pins expose pending task pins with exclamation badges")
+	var meta: Dictionary = link.task_meta("spring_thunder")
+	_check(meta.get("act_name") == "第二幕" and "惊蛰" in String(meta.get("eyebrow", "")) and meta.get("title") == "春雷夜巡", "task_meta derives act, year, and title from manifest without hardcoding IDs")
+	var guide: Dictionary = link.act_guide(Rules.initial_state())
+	_check(guide.get("act_name") == "第一幕" and int(guide.get("total_in_act", 0)) == 3 and int(guide.get("done_in_act", 0)) == 0 and not String(guide.get("next_pin_id", "")).is_empty(), "act_guide summarizes current act progress and next pending pin")
+	var gallery: Dictionary = link.keepsake_gallery(Rules.initial_state())
+	_check(int(gallery.get("total_count", 0)) == 13 and int(gallery.get("unlocked_count", -1)) == 0 and not bool(gallery.get("ending", {}).get("unlocked", true)), "keepsake_gallery exposes all 13 keepsake wall slots and locked ending archive on fresh state")
 	# Verify reveal_after and reveal_on_spring pin gating dynamically.
 	Registry._tasks["_probe_reveal"] = {
 		"id": "_probe_reveal",

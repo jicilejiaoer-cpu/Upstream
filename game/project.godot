@@ -14,6 +14,8 @@ GameStore="*res://src/store/game_store.gd"
 EntryPreferences="*res://src/store/entry_preferences.gd"
 OldVisit="*res://src/store/old_visit.gd"
 TaskLink="*res://src/link/task_link.gd"
+FieldMusic="*res://src/audio/field_soundscape.gd"
+SceneTransition="*res://src/link/scene_transition.gd"
 
 [display]
 

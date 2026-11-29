@@ -16,7 +16,13 @@ signal advance_requested()
 
 const FALLBACK_FONT := preload("res://assets/fonts/village_print.otf")
 const CHOICE_SCRIPT := preload("res://components/field_dialogue/dialogue_choice.gd")
+const HISTORY_SCRIPT := preload("res://components/field_dialogue/dialogue_history.gd")
 const CHAR_INTERVAL := 0.030
+const MAX_HISTORY := 80
+const CLOSING_QUOTES := ["”", "」", "』", "）", ")", "》"]
+const HEAVY_PUNCT := ["。", "？", "！", "：", ".", "?", "!"]
+const TRAIL_PUNCT := ["…", "—"]
+const LIGHT_PUNCT := ["，", "、", "；", ",", ";"]
 
 @onready var fog: Control = %Fog
 @onready var choice_box: VBoxContainer = %ChoiceList
@@ -37,11 +43,15 @@ var _serif_font: Font
 var _full_text := ""
 var _shown_chars := 0
 var _char_accum := 0.0
+var _char_delay := CHAR_INTERVAL
 var _typing := false
 var _show_continue := false
 var _choices: Array[FieldDialogueChoice] = []
 var _active_index := -1
 var _pulse_t := 0.0
+var _history: Array[Dictionary] = []
+var _history_button: Button
+var _history_modal: CanvasLayer
 
 
 func _ready() -> void:
@@ -53,8 +63,96 @@ func _ready() -> void:
 	hint_label.add_theme_font_override("font", _serif_font)
 	continue_label.add_theme_font_override("font", _serif_font)
 	subtitle_region.gui_input.connect(_on_subtitle_gui_input)
+	_build_history_controls()
 	resized.connect(_sync_responsive_layout)
 	_sync_responsive_layout()
+
+
+func _exit_tree() -> void:
+	_set_music_duck(false)
+
+
+func _build_history_controls() -> void:
+	_history_button = Button.new()
+	_history_button.name = "HistoryButton"
+	_history_button.text = "回顾 [H]"
+	_history_button.tooltip_text = "回看历史台词 (快捷键 H)"
+	_history_button.accessibility_name = "台词回顾"
+	_history_button.focus_mode = Control.FOCUS_NONE
+	_history_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_history_button.visible = false
+	_history_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_history_button.offset_left = 24.0
+	_history_button.offset_top = -50.0
+	_history_button.offset_right = 114.0
+	_history_button.offset_bottom = -22.0
+	_history_button.add_theme_font_override("font", _serif_font)
+	_history_button.add_theme_font_size_override("font_size", 12)
+	_history_button.add_theme_color_override("font_color", Color(0.895, 0.840, 0.715, 0.88))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.065, 0.075, 0.068, 0.62)
+	normal.border_color = Color(0.843, 0.773, 0.620, 0.42)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 9
+	normal.content_margin_right = 9
+	normal.content_margin_top = 4
+	normal.content_margin_bottom = 4
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.135, 0.155, 0.138, 0.86)
+	hover.border_color = Color(0.937, 0.886, 0.761, 0.84)
+	_history_button.add_theme_stylebox_override("normal", normal)
+	_history_button.add_theme_stylebox_override("hover", hover)
+	_history_button.add_theme_stylebox_override("pressed", hover)
+	_history_button.pressed.connect(open_history)
+	add_child(_history_button)
+
+	_history_modal = HISTORY_SCRIPT.new()
+	_history_modal.name = "DialogueHistory"
+	_history_modal.setup(_serif_font, _can_open_history)
+	add_child(_history_modal)
+
+
+func _can_open_history() -> bool:
+	return not _history.is_empty() and not _has_blocking_settings()
+
+
+func _has_blocking_settings() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	for node in tree.get_nodes_in_group("field_quick_settings"):
+		if node.has_method("is_open") and bool(node.call("is_open")):
+			return true
+	return false
+
+
+func _set_music_duck(active: bool) -> void:
+	var music := get_node_or_null("/root/FieldMusic")
+	if music != null and music.has_method("set_dialogue_duck"):
+		music.set_dialogue_duck(active)
+
+
+static func char_pause_multiplier(text: String, shown_index: int) -> float:
+	## Natural human-speech pacing multiplier for the character just revealed at `shown_index`.
+	if shown_index < 0 or shown_index >= text.length():
+		return 1.0
+	var ch := text.substr(shown_index, 1)
+	var next_ch := text.substr(shown_index + 1, 1) if shown_index + 1 < text.length() else ""
+	if next_ch in CLOSING_QUOTES and (ch in HEAVY_PUNCT or ch in TRAIL_PUNCT or ch in LIGHT_PUNCT):
+		return 1.0
+	var eval_ch := ch
+	if ch in CLOSING_QUOTES and shown_index > 0:
+		var prev_ch := text.substr(shown_index - 1, 1)
+		if prev_ch in HEAVY_PUNCT or prev_ch in TRAIL_PUNCT or prev_ch in LIGHT_PUNCT:
+			eval_ch = prev_ch
+	if eval_ch in HEAVY_PUNCT:
+		return 3.8
+	if eval_ch in TRAIL_PUNCT:
+		return 2.4 if next_ch == eval_ch else 3.6
+	if eval_ch in LIGHT_PUNCT:
+		return 2.1
+	return 1.0
 
 
 func _sync_responsive_layout() -> void:
@@ -118,17 +216,23 @@ func show_beat(speaker: String, text: String, choices: Array = [], options: Dict
 	_rebuild_choices(choices)
 
 	_full_text = text
+	_record_history_line(speaker, text)
+	_set_music_duck(true)
+	if _history_button != null:
+		_history_button.visible = not _history.is_empty()
 	var instant := bool(options.get("instant", false)) or _reduced_motion()
 	subtitle_label.text = _full_text
 	if instant or _full_text.is_empty():
 		_typing = false
 		_shown_chars = _full_text.length()
+		_char_delay = CHAR_INTERVAL
 		subtitle_label.visible_characters = -1
 		_on_typing_finished(true)
 	else:
 		_typing = true
 		_shown_chars = 0
 		_char_accum = 0.0
+		_char_delay = CHAR_INTERVAL
 		subtitle_label.visible_characters = 0
 		continue_cue.visible = false
 		# Keep choices smoothly revealed once typing completes (or immediately when interactive options exist)
@@ -142,6 +246,70 @@ func hide_dialogue() -> void:
 	visible = false
 	_typing = false
 	_clear_choices()
+	_set_music_duck(false)
+
+
+func _record_history_line(speaker: String, text: String) -> void:
+	var clean := text.strip_edges()
+	if clean.is_empty():
+		return
+	var clean_speaker := speaker.strip_edges()
+	if not _history.is_empty():
+		var last: Dictionary = _history[_history.size() - 1]
+		if not bool(last.get("is_choice", false)) and String(last.get("speaker", "")) == clean_speaker and String(last.get("text", "")) == clean:
+			return
+	_history.append({"speaker": clean_speaker, "text": clean, "is_choice": false})
+	if _history.size() > MAX_HISTORY:
+		_history.remove_at(0)
+	if _history_modal != null:
+		_history_modal.set_entries(_history)
+
+
+func _record_history_choice(label: String) -> void:
+	var clean := label.strip_edges()
+	if clean.is_empty():
+		return
+	_history.append({"speaker": "抉择", "text": clean, "is_choice": true})
+	if _history.size() > MAX_HISTORY:
+		_history.remove_at(0)
+	if _history_modal != null:
+		_history_modal.set_entries(_history)
+
+
+func get_history() -> Array[Dictionary]:
+	return _history.duplicate(true)
+
+
+func clear_history() -> void:
+	_history.clear()
+	if _history_button != null:
+		_history_button.visible = false
+	if _history_modal != null:
+		_history_modal.close_panel()
+		_history_modal.set_entries(_history)
+
+
+func open_history() -> void:
+	if _history_modal != null and not _history.is_empty():
+		_history_modal.open_panel()
+
+
+func close_history() -> void:
+	if _history_modal != null:
+		_history_modal.close_panel()
+
+
+func toggle_history() -> void:
+	if _history_modal != null and not _history.is_empty():
+		_history_modal.toggle_panel()
+
+
+func is_history_open() -> bool:
+	return _history_modal != null and _history_modal.is_open()
+
+
+func history_button() -> Button:
+	return _history_button
 
 
 func is_open() -> bool:
@@ -206,6 +374,7 @@ func trigger_choice(choice_id: String) -> bool:
 	var item := choice_item(choice_id)
 	if item == null or item.disabled:
 		return false
+	_record_history_choice(item.label_text)
 	if sound:
 		sound.play_confirm()
 	choice_selected.emit(choice_id)
@@ -319,15 +488,16 @@ func _process(delta: float) -> void:
 		return
 	if _typing:
 		_char_accum += delta
-		var step := int(floor(_char_accum / CHAR_INTERVAL))
-		if step > 0:
-			_char_accum -= float(step) * CHAR_INTERVAL
-			_shown_chars = mini(_full_text.length(), _shown_chars + step)
+		while _typing and _char_accum >= _char_delay:
+			_char_accum -= _char_delay
+			_shown_chars = mini(_full_text.length(), _shown_chars + 1)
 			subtitle_label.visible_characters = _shown_chars
 			if _shown_chars >= _full_text.length():
 				_typing = false
 				subtitle_label.visible_characters = -1
 				_on_typing_finished(false)
+			else:
+				_char_delay = CHAR_INTERVAL * char_pause_multiplier(_full_text, _shown_chars - 1)
 	if continue_cue.visible and not _reduced_motion():
 		_pulse_t += delta
 		var wave := 0.45 + 0.55 * (0.5 + 0.5 * sin(_pulse_t * 2.8))
@@ -337,7 +507,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or is_history_open() or _has_blocking_settings():
 		return
 	if not (event is InputEventKey):
 		return

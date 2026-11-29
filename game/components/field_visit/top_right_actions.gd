@@ -9,6 +9,8 @@ extends Control
 signal journal_toggled(open: bool)
 signal map_requested
 
+const QUICK_SETTINGS_SCRIPT := preload("res://components/field_visit/quick_settings.gd")
+
 @export var show_journal := true:
 	set(value):
 		show_journal = value
@@ -36,14 +38,28 @@ signal map_requested
 
 @onready var journal_button: FieldHudIconButton = %JournalButton
 @onready var map_button: FieldHudIconButton = %MapButton
+var quick_settings: CanvasLayer
 
 
 func _ready() -> void:
 	journal_button.toggled.connect(_on_journal_toggled)
 	map_button.pressed.connect(_on_map_pressed)
+	quick_settings = QUICK_SETTINGS_SCRIPT.new()
+	quick_settings.name = "QuickSettings"
+	quick_settings.setup(self)
+	add_child(quick_settings)
 	_sync_visibility()
 	_sync_captions()
 	_sync_tooltips()
+
+
+func open_quick_settings() -> void:
+	if quick_settings != null and quick_settings.has_method("open_panel"):
+		quick_settings.call("open_panel")
+
+
+func is_quick_settings_open() -> bool:
+	return quick_settings != null and quick_settings.has_method("is_open") and bool(quick_settings.call("is_open"))
 
 
 func _sync_visibility() -> void:
