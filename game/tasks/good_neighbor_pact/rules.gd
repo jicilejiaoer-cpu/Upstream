@@ -70,10 +70,11 @@ static func apply(tx: Settlement, op: String) -> void:
 						tx.mark("wall_hung")
 				"door":
 					if record["wall_hung"]:
+						var payout := 7 + int(tx.state["nextRebate"])
 						tx.mark("door_hung")
 						tx.mark("done")
-						tx.add_progress("tokens", 10)
+						tx.add_progress("tokens", payout)
 						tx.add_progress("nextRebate", 5)
 						tx.add_progress("clarity", 10)
-						tx.add_progress("warmth", 8)
-						tx.cue("neighbor_pact_hung", {"merchants": 60})
+						tx.add_progress("warmth", 6)
+						tx.cue("neighbor_pact_hung", {"merchants": 60, "tokens": payout})

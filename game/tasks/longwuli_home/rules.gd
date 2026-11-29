@@ -53,7 +53,7 @@ static func apply(tx: Settlement, op: String) -> void:
 				"sign":
 					if record["history_heard"] and record["term_mask"] == 7:
 						tx.mark("dinner_shared")
-						tx.add_progress("warmth", 6)
+						tx.add_progress("warmth", 5)
 		"hire_manager":
 			match tx.args.get("step"):
 				"course":
@@ -64,7 +64,7 @@ static func apply(tx: Settlement, op: String) -> void:
 							tx.note("course_mask", int(record["course_mask"]) | 2)
 				"hire":
 					if record["course_mask"] == 3:
-						tx.add_progress("warmth", 4)
+						tx.add_progress("warmth", 3)
 						tx.add_progress("tokens", 12)
 						tx.mark("done")
 						tx.cue("new_villagers_settled")

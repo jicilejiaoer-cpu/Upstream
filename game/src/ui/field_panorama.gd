@@ -221,10 +221,17 @@ func show_field_echo(kind: String, brief: String) -> void:
 		%FieldEcho.present("hall_fund", String(_copy.echo.get("hall_fund", badge)))
 		return
 	if mark == "fund_return":
-		$Footer.highlight_record("fund", "+10 枚")
+		var badge := brief if not brief.is_empty() else ("+%d 枚" % maxi(10, _token_change))
+		$Footer.highlight_record("fund", badge)
 		var summary: String = _copy.echo[mark]
 		%FieldEcho.accessibility_description = summary
 		%FieldEcho.present(mark, summary)
+		return
+	if mark == "rebate":
+		$Footer.highlight_record("fund", brief)
+		var summary := String(_copy.echo.get("rebate", brief))
+		%FieldEcho.accessibility_description = summary if brief.is_empty() else "%s · %s" % [summary, brief]
+		%FieldEcho.present("", "")
 		return
 	var highlight_id := ""
 	if mark in ["hearth", "ledger_hearth"]:

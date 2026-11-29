@@ -38,20 +38,20 @@
   },
   "fixtures": {
     "ready": {
-      "tokens": 37, "warmth": 88, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 37, "warmth": 86, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true}
       }
     },
     "before_weekend": {
-      "tokens": 37, "warmth": 83, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
+      "tokens": 37, "warmth": 81, "clarity": 78, "nextRebate": 8, "vetoes": 2, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true}
       }
     },
     "partial": {
-      "tokens": 37, "warmth": 88, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 37, "warmth": 86, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
@@ -59,7 +59,7 @@
       }
     },
     "table": {
-      "tokens": 37, "warmth": 88, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 37, "warmth": 86, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
@@ -67,7 +67,7 @@
       }
     },
     "signing": {
-      "tokens": 37, "warmth": 88, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 37, "warmth": 86, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
@@ -75,7 +75,7 @@
       }
     },
     "courses": {
-      "tokens": 37, "warmth": 94, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 37, "warmth": 91, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},
@@ -83,7 +83,7 @@
       }
     },
     "done": {
-      "tokens": 49, "warmth": 98, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
+      "tokens": 49, "warmth": 94, "clarity": 88, "nextRebate": 8, "vetoes": 1, "spring": true,
       "tasks": {
         "good_neighbor_pact": {"done": true},
         "viral_weekend": {"evidence_mask": 7, "crisis_inspected": true, "ajie_guided": true, "ajie_mode": "appointment_guide", "veto_stamped": true, "resolution": "cast_veto", "done": true},

@@ -180,8 +180,22 @@ func _test_rules() -> void:
 		_reject(HANG, {"step": step})
 		_readings()
 	_check(link.submit(HANG, {"step": "door"}), "Hanging the numbered plaque at Afen's door concludes the ceremony")
-	_readings(37, 8, 78, 83)
+	_readings(37, 8, 78, 81)
 	_reject(HANG, {"step": "door"})
+	link.end()
+
+	# Higher upstream rebate carried over from Task 7 + Task 8 cashes out directly into Task 9 tokens.
+	var high_rebate: Dictionary = fixtures.ready_plaque.duplicate(true)
+	high_rebate.nextRebate = 5
+	high_rebate.tasks[TASK].branded = true
+	high_rebate.tasks[TASK].sealed = true
+	high_rebate.tasks[TASK].wall_hung = true
+	_seed(high_rebate)
+	link.begin(TASK)
+	_check(link.submit(HANG, {"step": "door"}), "High-rebate village settles the pact door")
+	_readings(39, 10, 78, 81)
+	var rebate_cue := _collect_cue(12)
+	_check(not rebate_cue.is_empty(), "High-rebate cue reports the dynamic 12-token payout")
 	link.end()
 
 
@@ -226,12 +240,12 @@ func _bench_ink(branded: bool, sealed: bool) -> void:
 	_check(stamp != null and stamp.is_visible_in_tree() == sealed, "The seal appears on the numbered plaque when applied")
 
 
-func _collect_cue() -> Dictionary:
+func _collect_cue(expected_tokens := 10) -> Dictionary:
 	var cue := {}
 	var event: Dictionary = link.next_feedback()
 	while not event.is_empty():
 		if event.group == "cue" and event.id == TASK and event.key == "neighbor_pact_hung":
-			_check(cue.is_empty() and event.after == {"merchants": 60}, "One cue carries all sixty signatories")
+			_check(cue.is_empty() and event.after == {"merchants": 60, "tokens": expected_tokens}, "One cue carries all sixty signatories and exact token payout")
 			cue = event
 		if not link.acknowledge(event):
 			_check(false, "Pact events are consumable")
@@ -249,9 +263,17 @@ func _check_map(cue: Dictionary) -> void:
 	if not cue.is_empty():
 		_check(current_scene._react(cue), "The village responds to this visit's sixty-household cue")
 		var echo := panorama.get_node("%FieldEcho") as Control
+		var footer := panorama.get_node("Footer")
+		_check(footer._annotation == "+10 枚", "Default payout annotates the fund meter with +10 枚")
 		_check(echo.is_visible_in_tree() and "筹码回流善水池" in echo.accessibility_description, "Merchants' local income flows upstream to the fund")
 		var road: Curve2D = echo._fund_road
 		_check(road.point_count > 2 and road.get_point_position(road.point_count - 1).is_equal_approx(echo._anchors["fund_return"]), "The token route follows the village road to the reservoir")
+		var higher := cue.duplicate(true)
+		higher.after = {"merchants": 60, "tokens": 12}
+		_check(current_scene._react(higher) and footer._annotation == "+12 枚", "Dynamic payout payload updates the fund badge to +12 枚")
+		var legacy := cue.duplicate(true)
+		legacy.after = {"merchants": 60}
+		_check(current_scene._react(legacy) and footer._annotation == "+10 枚", "Legacy cue without tokens falls back to +10 枚")
 	var opener := get_first_node_in_group("village_journal_opener") as Button
 	_check(opener != null and opener.is_visible_in_tree(), "Visitor can open the village journal")
 	if not opener:
@@ -328,7 +350,7 @@ func _test_main_route() -> void:
 	_check(link.entry().record.done and link.entry().available.is_empty() and scene.world.opened, "The tea house door completes the pact and reveals the signatories")
 	_witnesses(60)
 	_check(scene.world.get_node("WallPlaque").is_visible_in_tree() and scene.world.get_node("DoorPlaque").is_visible_in_tree(), "Identifiable plaques remain on the visitor wall and Afen's lintel")
-	_readings(37, 8, 78, 83)
+	_readings(37, 8, 78, 81)
 	await _capture("visitor")
 	_reject(HANG, {"step": "door"})
 	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store.map_save_path))

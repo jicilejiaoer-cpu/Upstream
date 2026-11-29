@@ -87,22 +87,22 @@ flowchart TD
 
 > 水质分级严格对齐 `game/src/sim/chapter_map.gd`：`0–30` Ⅳ类、`31–60` Ⅲ类、`61–85` Ⅱ类、**`86–100` Ⅰ类国家饮用水源标准**。下表展示标准推荐路线（共情托底 + 拍印护水）与保底路线的完整数值轨迹，全程无任何越界风险。
 
-| 序号 | 任务目录 / ID | 幕次与年份 | 注册 `sites` | 动作级 `requires` | 规则结算明细（`rules.gd`） | 办妥后推荐读数 (`clarity` / `warmth` / `tokens` / `vetoes`) | 状态 |
+| 序号 | 任务目录 / ID | 幕次与年份 | 注册 `sites` | 动作级 `requires` | 规则结算明细（`rules.gd`） | 办妥后推荐读数 (`clarity` / `warmth` / `tokens` / `vetoes` / `nextRebate`) | 状态 |
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| 00 | `old_walk` | 序章 · 2014冬 | 7 大地标 | 无 | 纯踏勘无数值变动 | `20` / `-1` / `0` / `0` | 已实装 |
-| 01 | `chen_accounts` | 一幕 · 2015春 | `["market"]` | 无 | `warmth = 35`；获`缺口柴刀` | `20` / `35` / `0` / `0` | 已实装 |
-| 02 | `reservoir_sample` | 一幕 · 2015春 | `["lake"]` | 无 | 记 `spot = "LW-N1"`（延迟法则：不改水质） | `20` / `35` / `0` / `0` | 已实装 |
-| 03 | `fund_charter` | 一幕 · 2015春 | *(微地标)* | `{"seal": ["chen_accounts"]}` | `open_spring()`, `vetoes = 2`, 共情 `warmth +6`；`tokens` 零变动 | `20` / `41`*(或35)* / `0` / `2` | 已实装 |
-| 04 | `shanshui_ledger` | 一幕 · 2015秋 | `["hall"]` | `{"seal_ledger": ["chen_accounts", "reservoir_sample", "fund_charter"]}` | **`tokens +33`**（万向信托首期启动款入账） | `20` / `41` / `33` / `2` | 待开发 |
-| 05 | `spring_thunder` | 一幕 · 2016–17 | `["lake"]` | `{"patrol_xiaolin": ["shanshui_ledger"], "retest_water": ["shanshui_ledger"]}` | 托底三户 `tokens -6`、`warmth +8`；三年复测 **`clarity +32`** | `52`*(Ⅲ类)* / `49` / `27` / `2` | 新规划 |
-| 06 | `east_hall_beam` | 二幕 · 2018春 | `["library"]` | `{"inspect_beam": ["spring_thunder"], "raise_beam": ["spring_thunder"]}` | 礼堂修缮配套 `tokens -4`；榫卯共修 **`warmth +12`** | `52` / `61` / `23` / `2` | 新规划 |
-| 07 | `nature_school_bell` | 二幕 · 2019秋 | `["nature"]` | `{"plan_school": ["spring_thunder"], "ring_bell": ["spring_thunder"]}` | 改造配套 `tokens -4`、`nextRebate +3`；小微湿地 **`clarity +16`**、`warmth +4` | `68`*(Ⅱ类)* / `65` / `19` / `2` | 新规划 |
-| 08 | `craft_and_stay` | 二幕 · 2020秋 | `["market"]` | `{"co_create_basket": ["east_hall_beam"], "open_market": ["east_hall_beam"]}` | 工坊与茶宿合规分成 **`tokens +8`**、**`warmth +10`** | `68` / `75` / `27` / `2` | 新规划 |
-| 09 | `good_neighbor_pact` | 二幕 · 2022秋 | `["visitor"]` | `{"draft_pact": ["nature_school_bell", "craft_and_stay"], "hang_plaque": ["nature_school_bell", "craft_and_stay"]}` | 60户反哺闭环 **`tokens +10`**、`nextRebate +5`、`clarity +10`、`warmth +8` | `78`*(Ⅱ类高)* / `83` / `37` / `2` | 新规划 |
-| 10 | `viral_weekend` | 三幕 · 2023夏 | `["lake"]` | `{"guide_ajie": ["good_neighbor_pact"], "veto_camp": ["good_neighbor_pact"]}` | 拍印护水 `vetoes -1`、**`clarity +10`（跨过 `86` 达Ⅰ类水！）**、疏导阿杰 `warmth +5` | **`88`*(Ⅰ类!)*** / `88` / `37` / `1` | 新规划 |
-| 11 | `longwuli_home` | 三幕 · 2023–24 | `["school"]` | `{"share_dinner": ["good_neighbor_pact"], "hire_manager": ["good_neighbor_pact"]}` | 百名新村民共居 **`warmth +10`**；绿水公司运营 **`tokens +12`** | `88` / `98` / `49` / `1` | 新规划 |
-| 12 | `dual_directors_charter` | 三幕 · 2025夏 | `["school", "library", "nature"]` | `{"sign_directors": ["viral_weekend", "longwuli_home"], "watch_fireflies": ["viral_weekend", "longwuli_home"]}` | 二期 800 亩配套 `tokens -5`；穹宇萤回归 **`clarity +8`**、`warmth +2` | **`96`*(Ⅰ类巅峰)*** / `100` / `44` / `1` | 新规划 |
-| 13 | `five_villages_river` | 终幕 · 2025–35 | `["hall"]` | `{"convene_villages": ["dual_directors_charter"], "seal_shanshui_v2": ["dual_directors_charter"]}` | 五村联署善水基金 2.0，写入终局结局档位与十年回响志 | `96` / `100` / `44` / `1` | 新规划 |
+| 00 | `old_walk` | 序章 · 2014冬 | 7 大地标 | 无 | 纯踏勘无数值变动 | `20` / `-1` / `0` / `0` / `0` | 已实装 |
+| 01 | `chen_accounts` | 一幕 · 2015春 | `["market"]` | 无 | `warmth = 35`；获`缺口柴刀` | `20` / `35` / `0` / `0` / `0` | 已实装 |
+| 02 | `reservoir_sample` | 一幕 · 2015春 | `["lake"]` | 无 | 记 `spot = "LW-N1"`（延迟法则：不改水质） | `20` / `35` / `0` / `0` / `0` | 已实装 |
+| 03 | `fund_charter` | 一幕 · 2015春 | *(微地标)* | `{"seal": ["chen_accounts"]}` | `open_spring()`, `vetoes = 2`, 共情 `warmth +6`；`tokens` 零变动 | `20` / `41`*(或35)* / `0` / `2` / `0` | 已实装 |
+| 04 | `shanshui_ledger` | 一幕 · 2015秋 | `["hall"]` | 全部 2 动作均前置 `[01, 02, 03]` | **`tokens +33`**（万向信托首期启动款入账） | `20` / `41` / `33` / `2` / `0` | 已实装 |
+| 05 | `spring_thunder` | 一幕 · 2016–17 | `["lake"]` | 全部 4 动作均前置 `[04]` | 托底三户 `tokens -6`、`warmth +8`（强硬通报 `T+0, W-4` / 强买 `W-2`）；三年复测 **`clarity +32`** | `52`*(Ⅲ类)* / `49` / `27` / `2` / `0` | 已实装 |
+| 06 | `east_hall_beam` | 二幕 · 2018春 | `["library"]` | 全部 3 动作均前置 `[05]` | 礼堂修缮配套 `tokens -4`；榫卯共修 **`warmth +12`**（租约施压 `+6`） | `52` / `61` / `23` / `2` / `0` | 已实装 |
+| 07 | `nature_school_bell` | 二幕 · 2019秋 | `["nature"]` | 全部 3 动作均前置 `[05]` | 改造配套 `tokens -4`、`nextRebate +3`；小微湿地 **`clarity +16`**、`warmth +4` | `68`*(Ⅱ类)* / `65` / `19` / `2` / `3` | 已实装 |
+| 08 | `craft_and_stay` | 二幕 · 2020秋 | `["market"]` | 全部 3 动作均前置 `[06]` | 竹篮十份分账三方博弈（默认 `7/2/1`: `W+5, T+4, R+0`；手艺 `6/7/8→W+3/+5/+6`，工坊 `1/2/3→T+3/+4/+5`，护林 `1/2/3→R+0/+1/+2`）+ 茶宿/开集 `T+4, W+5` | `68` / `75` / `27` / `2` / `3` | 已实装 |
+| 09 | `good_neighbor_pact` | 二幕 · 2022秋 | `["visitor"]` | 全部 3 动作均前置 `[07, 08]` | 60户反哺闭环首次兑现：**`tokens +(7 + nextRebate)`**（默认 `+10`）、`nextRebate +5`、`clarity +10`、`warmth +6` | `78`*(Ⅱ类高)* / `81` / `37` / `2` / `8` | 已实装 |
+| 10 | `viral_weekend` | 三幕 · 2023夏 | `["lake"]` | 全部 3 动作均前置 `[09]` | 疏导阿杰 `warmth +5`（禁拍 `-4`）；拍印护水 `vetoes -1, clarity +10`（跨过 `86` 达Ⅰ类）；妥协暴雨 `clarity -6, nextRebate -3` 后清淤 `tokens -12, clarity +4` | **`88`*(Ⅰ类!)*** / `86` / `37` / `1` / `8` | 已实装 |
+| 11 | `longwuli_home` | 三幕 · 2023–24 | `["school"]` | 全部 3 动作均前置 `[09]` | 百名新村民共居 **`warmth +5`**；双向夜校与职业经理 **`warmth +3, tokens +12`** | `88` / `94` / `49` / `1` / `8` | 已实装 |
+| 12 | `dual_directors_charter` | 三幕 · 2025夏 | `["school", "library", "nature"]` | 全部 3 动作均前置 `[10, 11]` | 二期 800 亩配套 `tokens -5`；穹宇萤回归 **`clarity +8`**、`warmth +2`（带 `warmth >= 0` 防护）并二次兑现 **`tokens +nextRebate`** | **`96`*(Ⅰ类巅峰)*** / `96` / `52` / `1` / `8` | 已实装 |
+| 13 | `five_villages_river` | 终幕 · 2025–35 | `["hall"]` | 全部 2 动作均前置 `[12]` | 五村联署善水基金 2.0，按 `86 / 85` 双门槛写入终局三档与十年回响志 | `96` / `96` / `52` / `1` / `8` | 已实装 |
 
 ---
 
@@ -133,7 +133,7 @@ flowchart TD
     "seal_ledger": ["chen_accounts", "reservoir_sample", "fund_charter"]
   },
   "map_pin": {
-    "point": [1585, 1620],
+    "point": [1540, 1490],
     "avatar": "assets/portraits/accountant_avatar.webp",
     "title": "礼堂里的第一笔公账",
     "subtitle": "善水基金 · 三证归档 · 33万入账",

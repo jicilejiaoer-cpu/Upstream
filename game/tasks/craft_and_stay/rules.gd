@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Settlement = preload("res://src/sim/map_settlement.gd")
+const MAKER_WARMTH := {6: 3, 7: 5, 8: 6}
 const INITIAL_RECORD := {
 	"wire_count": 0,
 	"maker_share": 0,
@@ -68,20 +69,33 @@ static func _install_next(tx: Settlement, field: String) -> void:
 		tx.note(field, index)
 
 
+static func split_rewards(maker: int, workshop: int, forest: int) -> Dictionary:
+	# Each ticket represents ten shares. The makers keep a majority, with a share for each fund.
+	if maker < 6 or maker > 8 or workshop < 1 or workshop > 3 or forest < 1 or forest > 3:
+		return {}
+	if maker + workshop + forest != 10:
+		return {}
+	return {
+		"warmth": int(MAKER_WARMTH[maker]),
+		"tokens": 2 + workshop,
+		"rebate": forest - 1,
+	}
+
+
 static func _sign_split(tx: Settlement) -> void:
 	var maker: Variant = tx.args.get("maker")
 	var workshop: Variant = tx.args.get("workshop")
 	var forest: Variant = tx.args.get("forest")
 	if not (maker is int and workshop is int and forest is int):
 		return
-	# Each ticket represents ten shares. The makers keep a majority, with a share for each fund.
-	if maker < 6 or maker > 8 or workshop < 1 or workshop > 3 or forest < 1 or forest > 3:
-		return
-	if maker + workshop + forest != 10:
+	var rewards := split_rewards(maker, workshop, forest)
+	if rewards.is_empty():
 		return
 	tx.note("maker_share", maker)
 	tx.note("workshop_share", workshop)
 	tx.note("forest_share", forest)
 	tx.mark("basket_created")
-	tx.add_progress("warmth", 5)
-	tx.add_progress("tokens", 4)
+	tx.add_progress("warmth", int(rewards["warmth"]))
+	tx.add_progress("tokens", int(rewards["tokens"]))
+	if int(rewards["rebate"]) > 0:
+		tx.add_progress("nextRebate", int(rewards["rebate"]))
