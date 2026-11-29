@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: 安装项目使用的 Godot 标准版
         shell: bash
         run: |
@@ -43,7 +43,7 @@ jobs:
         run: tools/game_smoke.sh "$RUNNER_TEMP/game-smoke-logs"
       - name: 保留回归日志
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: game-smoke-logs
           path: ${{ runner.temp }}/game-smoke-logs/
