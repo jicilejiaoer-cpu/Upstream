@@ -1,5 +1,5 @@
 extends SceneTree
-## Trace the physical book, panoramic map and seven arrival cameras without starting a task.
+## Trace the physical book, free village exploration and the first guided task.
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const VILLAGE := "res://scenes/world/old_qingshan.tscn"
@@ -34,6 +34,16 @@ func _click(point: Vector2) -> void:
 		click.pressed = down
 		root.push_input(click, true)
 	await physics_frame
+	await physics_frame
+	await process_frame
+
+
+func _key(keycode: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.pressed = down
+		root.push_input(event, true)
 	await physics_frame
 	await process_frame
 
@@ -145,6 +155,7 @@ func _exercise_routes() -> void:
 	_check(meters.has_area() and screen.encloses(meters) and meters.get_center().y < screen.get_center().y,
 			"The three readings float at the upper edge of the survey")
 	await _capture("village_hub")
+	await _choose_free_exploration()
 	root.get_node("EntryPreferences").set_reduced_motion(true)
 	await _contents_button("%MenuCover")
 	if not await _map_visible(false):
@@ -152,6 +163,8 @@ func _exercise_routes() -> void:
 	await _item("book")
 	if not await _map_visible(true):
 		return
+	var first_guide := map.get_node_or_null("FirstVisitGuide") as Control
+	_check(first_guide != null and not first_guide.is_visible_in_tree(), "Closing and reopening the map honors the skipped guide")
 
 	await _item("enter")
 	if not await _arrived(VILLAGE):
@@ -209,6 +222,99 @@ func _exercise_routes() -> void:
 	_check(current_scene.get_node("Panorama").is_visible_in_tree(), "Closing the journal leaves the panorama visible")
 
 
+func _choose_free_exploration() -> void:
+	var hub = current_scene
+	var guide: Control = hub.panorama.get_node_or_null("FirstVisitGuide")
+	if guide == null or not guide.is_visible_in_tree():
+		failures.append("A first-time visitor sees the guide on the map")
+		return
+	await _item("water")
+	if not hub.records.is_visible_in_tree() or hub.records.active_page != "water":
+		failures.append("The guide leaves map readings directly accessible")
+		return
+	await _click(hub.records.get_node("%BackMap").get_global_rect().get_center())
+	if not guide.is_visible_in_tree():
+		await _item("first_visit_guide")
+	var skip := guide.find_child("GuideSkip", true, false) as Button
+	if skip == null:
+		failures.append("The first-visit guide offers free exploration")
+		return
+	await _click(skip.get_global_rect().get_center())
+	var prefs = root.get_node("EntryPreferences")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(prefs.save_path))
+	_check(not guide.is_visible_in_tree() and saved.get("first_visit_guide_dismissed") == true,
+			"Free exploration closes the guide and persists the player's preference")
+	await _item("first_visit_guide")
+	_check(guide.is_visible_in_tree(), "The map can reopen the skipped guide")
+	await _key(KEY_ESCAPE)
+	_check(not guide.is_visible_in_tree() and hub.panorama.is_visible_in_tree() and not hub.task_card.visible,
+			"Escape closes only the guide, leaving every village destination available")
+
+
+func _check_guided_entry(path: String) -> void:
+	var link = root.get_node("TaskLink")
+	var store = root.get_node("GameStore")
+	var visits = root.get_node("OldVisit")
+	var prefs = root.get_node("EntryPreferences")
+	if not prefs.has_method("set_first_visit_guide_dismissed"):
+		failures.append("The device preferences must remember the first-visit guide")
+		return
+	prefs.set_first_visit_guide_dismissed(false)
+	visits.save_path = path.path_join("guided-visits.json")
+	store.map_save_path = path.path_join("returning-chapter.json")
+	# Older partial chapter saves may have an action recorded without a revision counter.
+	var partial: Dictionary = link.tasks().chen_accounts.fixtures.partial
+	var file := FileAccess.open(store.map_save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "map": partial}))
+	file.close()
+	store.begin_chapter_map()
+	if not await _open_map_with_keyboard():
+		return
+	var guide: Control = current_scene.panorama.get_node_or_null("FirstVisitGuide")
+	if guide == null:
+		failures.append("The map has a first-visit guide")
+		return
+	_check(not guide.is_visible_in_tree(), "An existing chapter with unfinished business suppresses automatic guidance")
+	await _item("first_visit_guide")
+	_check(guide.is_visible_in_tree(), "A returning player can explicitly read the same guidance")
+	await _key(KEY_ESCAPE)
+
+	prefs.set_first_visit_guide_dismissed(false)
+	visits.save_path = path.path_join("new-player-visits.json")
+	store.map_save_path = path.path_join("new-player-chapter.json")
+	store.begin_chapter_map()
+	if not await _open_map_with_keyboard():
+		return
+	var hub = current_scene
+	guide = hub.panorama.get_node("FirstVisitGuide")
+	var go := guide.find_child("GuideGo", true, false) as Button
+	_check(guide.is_visible_in_tree() and go != null and go.has_focus(), "Keyboard entry focuses the first walk on the new guide")
+	var pin: Dictionary = link.map_pin("chen_accounts")
+	var reason: String = guide.get_node("%Reason").text
+	_check(guide.get_node("%Title").text == pin.title and guide.get_node("%Place").text == pin.place
+			and not reason.is_empty() and reason in String(pin.summary), "The guide gives Old Chen's location and a reason for the visit")
+	await _key(KEY_ENTER)
+	var card = hub.task_card
+	var enter := card.get_node("%EnterTask") as Button
+	if not card.is_visible_in_tree() or not enter.has_focus():
+		failures.append("Enter on the guide opens and focuses the first task's ordinary task card")
+		return
+	_check(enter.text == pin.action_label, "The card offers the first visit to Old Chen")
+	await _key(KEY_ENTER)
+	if await _arrived(link.resources("chen_accounts")[0]):
+		_check(link.active() == "chen_accounts" and "compensation" in link.entry().available,
+				"Confirming the card enters the playable accounting task with its first action available")
+
+
+func _open_map_with_keyboard() -> bool:
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	if not await _arrived(HUB):
+		return false
+	_check(current_scene.book.is_visible_in_tree(), "Start from the normal closed cover")
+	await _key(KEY_ENTER)
+	return await _map_visible(true)
+
+
 func _run() -> void:
 	var store = root.get_node("GameStore")
 	var scratch := DirAccess.create_temp("qingshan-route-test")
@@ -216,6 +322,8 @@ func _run() -> void:
 	root.get_node("OldVisit").save_path = path.path_join("visits.json")
 	var preferences = root.get_node("EntryPreferences")
 	preferences.save_path = path.path_join("prefs.json")
+	if preferences.has_method("set_first_visit_guide_dismissed"):
+		preferences.set_first_visit_guide_dismissed(false)
 	preferences.set_reduced_motion(false)
 	store.save_path = path.path_join("campaign.json")
 	store.map_save_path = path.path_join("chapter.json")
@@ -231,6 +339,7 @@ func _run() -> void:
 		_check(store.phase == phase_before and store.sim == sim_before, "Touring preserves simulation progress")
 		_check(not FileAccess.file_exists(store.map_save_path) and not FileAccess.file_exists(store.save_path),
 				"Touring must not create a campaign or task checkpoint")
+		await _check_guided_entry(path)
 	unload_current_scene()
 	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
 	for frame in 6:
@@ -238,5 +347,5 @@ func _run() -> void:
 	for message in failures:
 		push_error(message)
 	if failures.is_empty():
-		print("PASS: book, full-screen panorama and seven village routes")
+		print("PASS: book, full-screen panorama, seven village routes and first guided task")
 	quit(0 if failures.is_empty() else 1)

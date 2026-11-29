@@ -217,6 +217,12 @@ static func apply(tx: Settlement, op: String) -> void:
 
 变化到画面的对应关系集中在村图的 `_react(event)` 里。现在有水质、烟火、筹码和竹林四种画面，其余变化只更新读数。任务需要新的演出时，在规则里发一个 `cue`，请地图负责人在 `_react` 里加一个分支。[村图的播放与反应](../game/src/ui/village_hub.gd) · [转场与预载](../game/src/ui/field_arrival.gd)
 
+### 首次走访引导
+
+村图从 `TaskLink.act_guide()` 取当前幕次和推荐图钉的 `next_pin_id`、`next_pin_title`。判断是否已有主线行动时读取 `TaskLink.snapshot()`。第一项委托只办了一步时，章节完成数仍可能为零。已访地点和停留位置可从走访手记读取。
+
+`EntryPreferences.first_visit_guide_dismissed` 是这台设备上的偏好，保存在 `user://entry_preferences.json`。新设备和缺少此字段的旧设置均默认为 `false`。玩家收起引导后调用 `set_first_visit_guide_dismissed(true)`，以后启动及另开主线都能记住选择。调用同一方法并传入 `false` 可以恢复自动提示。两种设置都保留原有音量、字幕与减少动态偏好。
+
 ## 5. 各自试跑
 
 任务开发者用演练脚本打开自己的现场。存档写在临时目录，不影响本机进度。离开现场后会进入村图，可以直接看到这次结算的演出。不带参数运行会列出可演练的任务和预设。

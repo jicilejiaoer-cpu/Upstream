@@ -12,6 +12,8 @@ const TASK_PREFIX := "task:"
 const PAPER_HEIGHT := 6.13
 const Navigation := preload("res://src/ui/field_map_navigation.gd")
 
+@onready var first_visit_guide = $FirstVisitGuide
+@onready var _guide_replay: Button = $FirstVisitReplay
 @onready var _chart: Navigation = $ChartClip
 @onready var _ink: Control = $ChartClip/MapInk
 @onready var _illustration: Atlas = %FieldIllustration
@@ -61,6 +63,10 @@ func _ready() -> void:
 	_underline.border_color = Color("91442f")
 	_underline.border_width_bottom = 2
 	_build_act_guide()
+	_guide_replay.text = _copy.guide.replay
+	_guide_replay.pressed.connect(func() -> void: chosen.emit("first_visit_guide"))
+	first_visit_guide.go.connect(_open_guided_pin)
+	first_visit_guide.skipped.connect(dismiss_first_visit_guide)
 	_build_survey()
 	resized.connect(_layout)
 	_viewport.size_changed.connect(_apply_view.call_deferred)
@@ -156,9 +162,48 @@ func celebrate_unlocked_pins(new_ids: Array[String]) -> void:
 		focus_task_pin(primary, 1.52, false)
 
 
+func has_fresh_campaign() -> bool:
+	return TaskLink.snapshot() == Rules.initial_state()
+
+
+func open_first_visit_guide() -> void:
+	if _previewing or not is_visible_in_tree():
+		return
+	var target := String(_act_guide_data.get("next_pin_id", ""))
+	var pin := TaskLink.map_pin(target) if not target.is_empty() else {}
+	if pin.is_empty():
+		return
+	_guide_replay.hide()
+	first_visit_guide.present(pin, _copy.guide)
+	_layout_first_visit_guide()
+	_link_focus()
+
+
+func close_first_visit_guide() -> void:
+	first_visit_guide.hide()
+	_guide_replay.visible = _act_guide.visible and not _previewing and not String(_act_guide_data.get("next_pin_id", "")).is_empty()
+	_link_focus()
+
+
+func dismiss_first_visit_guide() -> void:
+	EntryPreferences.set_first_visit_guide_dismissed(true)
+	close_first_visit_guide()
+	_guide_replay.grab_focus()
+
+
+func _open_guided_pin(task_id: String) -> void:
+	if not first_visit_guide.visible:
+		return
+	close_first_visit_guide()
+	focus_task_pin(task_id)
+	chosen.emit(TASK_PREFIX + task_id)
+
+
 func _on_act_guide_pressed() -> void:
 	if _previewing or _act_guide_data.is_empty():
 		return
+	if first_visit_guide.visible:
+		close_first_visit_guide()
 	var pending: Array = _act_guide_data.get("pending_pins", [])
 	var target_id := ""
 	if not pending.is_empty():
@@ -178,6 +223,9 @@ func _refresh_act_guide(snapshot: Dictionary, developer_preview: bool) -> void:
 	_act_guide_data = TaskLink.act_guide(snapshot)
 	var visible_bar := not developer_preview and not _previewing and int(_act_guide_data.get("total_tasks", 0)) > 0
 	_act_guide.visible = visible_bar
+	if not visible_bar or (first_visit_guide.visible and first_visit_guide.task_id != _act_guide_data.next_pin_id):
+		first_visit_guide.hide()
+	_guide_replay.visible = visible_bar and not first_visit_guide.visible and not String(_act_guide_data.next_pin_id).is_empty()
 	if not visible_bar:
 		return
 	var pending: Array = _act_guide_data.get("pending_pins", [])
@@ -235,6 +283,20 @@ func _layout_act_guide() -> void:
 		centered_x = zoom_left - w
 	_act_guide.size = Vector2(w, h)
 	_act_guide.position = Vector2(maxf(min_left, centered_x), _chart.position.y + 9.0).round()
+	_layout_first_visit_guide()
+
+
+func _layout_first_visit_guide() -> void:
+	var left: float = _chart.position.x + 12.0
+	var top: float = _chart.position.y + 7.0
+	var replay_size := _guide_replay.get_combined_minimum_size().max(Vector2(104, 48))
+	if left + replay_size.x + 10.0 > _act_guide.position.x:
+		top = _act_guide.get_rect().end.y + 6.0
+	_guide_replay.position = Vector2(left, top).round()
+	_guide_replay.size = replay_size
+	first_visit_guide.position = Vector2(left, _act_guide.get_rect().end.y + 8.0).round()
+	first_visit_guide.custom_minimum_size.x = minf(clampf(_chart.size.x * 0.35, 290.0, 388.0), _chart.size.x - 24.0)
+	first_visit_guide.reset_size()
 
 
 func _build_survey() -> void:
@@ -375,6 +437,7 @@ func hud_rect() -> Rect2:
 func set_sample_active(on: bool) -> void:
 	_previewing = on
 	_chart.cancel_gesture()
+	close_first_visit_guide()
 	$Footer.set_sample_active(on)
 	if _act_guide != null:
 		_act_guide.visible = not on and int(_act_guide_data.get("total_tasks", 0)) > 0
@@ -435,6 +498,7 @@ func _refresh_visibility() -> void:
 	var active := is_visible_in_tree()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
 	if not active:
+		first_visit_guide.hide()
 		_highlight("")
 		clear_field_echo()
 		return
@@ -613,6 +677,12 @@ func _link_focus() -> void:
 	for key: String in _task_pins:
 		if _task_pins[key].visible and _focus.has(key):
 			order.append(_focus[key])
+	if _act_guide.visible:
+		order.append(_act_guide)
+	if _guide_replay.visible:
+		order.append(_guide_replay)
+	if first_visit_guide.visible:
+		order.append_array(first_visit_guide.choices())
 	order.append_array([_actions.fund, _actions.hearth, _actions.water])
 	order.append_array($ZoomBar.get_node("Marks").get_children())
 	if _actions.enter.visible:
@@ -624,6 +694,8 @@ func _link_focus() -> void:
 
 
 func item_rect(id: String) -> Rect2:
+	if id == "first_visit_guide":
+		return _guide_replay.get_global_rect() if _guide_replay.is_visible_in_tree() else Rect2()
 	if _actions.has(id):
 		return _actions[id].get_global_rect() if _actions[id].is_visible_in_tree() else Rect2()
 	if not _hit_rects.has(id):

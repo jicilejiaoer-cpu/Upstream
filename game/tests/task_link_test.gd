@@ -40,6 +40,7 @@ func _run() -> void:
 
 	_check_packages(link)
 	_check_history(link)
+	_check_first_visit_preferences(folder)
 	_check_boundary(link)
 	_check_settlement()
 	_check_visit(link, journal)
@@ -50,6 +51,46 @@ func _run() -> void:
 	if failures.is_empty():
 		print("PASS: task packages, map and scene boundary, typed settlement, visits and ordered map feedback")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _open_device_preferences(path: String) -> Node:
+	var preferences: Node = preload("res://src/store/entry_preferences.gd").new()
+	preferences.save_path = path
+	root.add_child(preferences)
+	return preferences
+
+
+func _check_first_visit_preferences(folder: String) -> void:
+	var path := folder.path_join("guide-device.json")
+	var master := AudioServer.get_bus_index("Master")
+	var saved_db := AudioServer.get_bus_volume_db(master)
+	var prefs := _open_device_preferences(path)
+	_check(not prefs.first_visit_guide_dismissed and not FileAccess.file_exists(path), "A fresh device can see the guide without writing a settings file")
+	prefs.free()
+
+	var legacy := '{"master_volume":0.35,"subtitles_enabled":false,"reduced_motion":true}'
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(legacy)
+	file.close()
+	prefs = _open_device_preferences(path)
+	_check(not prefs.first_visit_guide_dismissed and is_equal_approx(prefs.master_volume, 0.35) and not prefs.subtitles_enabled and prefs.reduced_motion, "Earlier device settings keep their values and default to showing the guide")
+	_check(FileAccess.get_file_as_string(path) == legacy, "Opening older settings leaves their original bytes intact")
+	prefs.set_first_visit_guide_dismissed(true)
+	prefs.free()
+
+	prefs = _open_device_preferences(path)
+	_check(prefs.first_visit_guide_dismissed and is_equal_approx(prefs.master_volume, 0.35) and not prefs.subtitles_enabled and prefs.reduced_motion, "Dismissing the guide survives a fresh settings instance alongside the other preferences")
+	prefs.set_reduced_motion(false)
+	prefs.free()
+	prefs = _open_device_preferences(path)
+	_check(prefs.first_visit_guide_dismissed and not prefs.reduced_motion, "Saving an unrelated setting preserves guide dismissal")
+	prefs.set_first_visit_guide_dismissed(false)
+	prefs.free()
+
+	prefs = _open_device_preferences(path)
+	_check(not prefs.first_visit_guide_dismissed, "Re-enabling the guide survives the next launch")
+	prefs.free()
+	AudioServer.set_bus_volume_db(master, saved_db)
 
 
 func _check_history(link: Node) -> void:

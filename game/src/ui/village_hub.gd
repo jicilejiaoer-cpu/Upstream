@@ -13,6 +13,7 @@ var page := Page.COVER
 var _reveal: Tween
 var _echo: Tween
 var _resume_after_turn := false
+var _offer_first_visit := false
 var _came_from_task := false
 var _previous_aspect: Window.ContentScaleAspect
 var _uses_full_window := false
@@ -107,6 +108,10 @@ func _show_cover() -> void:
 func _display_map(from_book: bool, mark_opened := true) -> void:
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
+	# Read the bookmark before mark_opened records the first turn of the book.
+	_offer_first_visit = (mark_opened and not OldVisit.has_opened and not _resume_after_turn
+			and not _came_from_task and not EntryPreferences.first_visit_guide_dismissed
+			and OldVisit.visited.is_empty() and OldVisit.last_site.is_empty() and panorama.has_fresh_campaign())
 	$SaveNotice.visible = mark_opened and not OldVisit.mark_opened()
 	panorama.modulate.a = 1.0
 	panorama.show_map()
@@ -134,6 +139,9 @@ func _finish_reveal() -> void:
 		arrival.travel("", panorama.item_rect(OldVisit.last_site))
 	else:
 		_play_feedback()
+		if _offer_first_visit:
+			panorama.open_first_visit_guide()
+	_offer_first_visit = false
 
 
 func _turn_book(resume: bool, from_register := false) -> void:
@@ -177,6 +185,11 @@ func activate_item(id: String) -> void:
 		return
 	if page != Page.MAP:
 		return
+	if id == "first_visit_guide":
+		panorama.open_first_visit_guide()
+		return
+	if panorama.first_visit_guide.visible:
+		panorama.close_first_visit_guide()
 	match id:
 		"archive", "fund", "hearth", "water":
 			$Sound.turn_page()
@@ -384,6 +397,10 @@ func _return_to_archive() -> void:
 
 func _input(event: InputEvent) -> void:
 	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible or task_card.visible:
+		return
+	if panorama.first_visit_guide.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		panorama.dismiss_first_visit_guide()
 		return
 	if not records.visible and panorama.handle_zoom_key(event):
 		get_viewport().set_input_as_handled()

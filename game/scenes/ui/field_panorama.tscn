@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/field_atlas/paper.webp" id="AtlasPaper"]
 [ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="Pen"]
 [ext_resource type="Script" path="res://src/ui/field_map_navigation.gd" id="Navigation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_first_visit_guide.tscn" id="FirstGuide"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_map_zoom.tscn" id="ZoomBar"]
 
 [sub_resource type="Environment" id="PaperRoom"]
@@ -110,3 +111,14 @@ mouse_filter = 2
 script = ExtResource("FooterScript")
 
 [node name="ZoomBar" parent="." instance=ExtResource("ZoomBar")]
+
+
+[node name="FirstVisitReplay" type="Button" parent="."]
+visible = false
+layout_mode = 0
+theme_type_variation = &"MapAction"
+theme_override_font_sizes/font_size = 16
+mouse_default_cursor_shape = 2
+
+[node name="FirstVisitGuide" parent="." instance=ExtResource("FirstGuide")]
+layout_mode = 0
