@@ -19,8 +19,11 @@ func _ready() -> void:
 	_stamp.stream = STAMP
 	_stamp.volume_db = -9.0
 	add_child(_stamp)
-	_wind.finished.connect(_wind.play.bind(0.0))
-	_wind.play()
+	# Global seasonal pentatonic soundscape replaces the static winter wind loop when available.
+	var soundscape := get_node_or_null("/root/FieldMusic")
+	if soundscape == null:
+		_wind.finished.connect(_wind.play.bind(0.0))
+		_wind.play()
 
 
 func _exit_tree() -> void:

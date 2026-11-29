@@ -6,10 +6,13 @@ extends RefCounted
 const AMBIENCE_DB := -16.0
 const SFX_DB := -5.0
 const SOFT_SFX_DB := -8.0
+const FOOTSTEP_DB := -21.0
 
 const AMBIENCE_BAMBOO := "res://assets/field_desk/sound/winter_bamboo.wav"
 const SFX_PAPER := "res://assets/field_desk/sound/turn_sheet.wav"
 const SFX_STAMP := "res://assets/field_desk/sound/registry_stamp.wav"
+
+static var _footstep_cache: Array[AudioStreamWAV] = []
 
 
 static func is_headless() -> bool:
@@ -37,5 +40,49 @@ static func play_sfx(player: AudioStreamPlayer) -> void:
 static func play_ambience(player: AudioStreamPlayer) -> void:
 	if is_headless() or player == null or player.stream == null:
 		return
+	# When the global seasonal soundscape is active, keep duplicate bamboo wind whisper-quiet.
+	if player.stream.resource_path == AMBIENCE_BAMBOO:
+		var loop := Engine.get_main_loop() as SceneTree
+		var music := loop.root.get_node_or_null("FieldMusic") if loop != null else null
+		if music != null and music.has_method("is_active") and music.is_active():
+			player.volume_db = minf(player.volume_db, AMBIENCE_DB - 12.0)
 	if not player.playing:
 		player.play()
+
+
+static func footstep_streams() -> Array[AudioStreamWAV]:
+	if _footstep_cache.is_empty():
+		for variant in 4:
+			_footstep_cache.append(_synth_footstep(variant))
+	return _footstep_cache
+
+
+static func _synth_footstep(variant: int) -> AudioStreamWAV:
+	const RATE := 22050
+	var dur := 0.068 + float(variant % 2) * 0.008
+	var count := int(RATE * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4100 + variant * 97
+	var lp := 0.0
+	var prev := 0.0
+	var body_freq := 112.0 + float(variant) * 11.0
+	for i in count:
+		var t := float(i) / float(RATE)
+		var u := t / dur
+		var attack := clampf(t / 0.006, 0.0, 1.0)
+		var decay := exp(-t * 44.0)
+		var white := rng.randf_range(-1.0, 1.0)
+		lp = lp * 0.62 + white * 0.38
+		var grit := (lp - prev * 0.55) * exp(-t * 58.0) * 0.36
+		prev = lp
+		var thud := sin(TAU * (body_freq * (1.0 - 0.35 * u)) * t) * decay * 0.34
+		var sample := clampf((thud + grit) * attack * 0.65, -0.85, 0.85)
+		data.encode_s16(i * 2, clampi(int(roundf(sample * 32767.0)), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	wav.data = data
+	return wav

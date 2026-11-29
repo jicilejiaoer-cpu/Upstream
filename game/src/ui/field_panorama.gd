@@ -28,6 +28,10 @@ var _stamps: Dictionary[String, Label] = {}
 var _task_pins: Dictionary[String, Control] = {}
 var _task_points: Dictionary[String, Array] = {}
 var _actions: Dictionary[String, Button] = {}
+var _act_guide: Button
+var _act_guide_data: Dictionary = {}
+var _act_cycle_index := 0
+var _act_font: Font
 var _copy: Dictionary
 var _shown_tokens := -1
 var _token_change := 0
@@ -56,6 +60,7 @@ func _ready() -> void:
 	_underline.bg_color = Color("aa583219")
 	_underline.border_color = Color("91442f")
 	_underline.border_width_bottom = 2
+	_build_act_guide()
 	_build_survey()
 	resized.connect(_layout)
 	_viewport.size_changed.connect(_apply_view.call_deferred)
@@ -63,6 +68,176 @@ func _ready() -> void:
 	mouse_exited.connect(_highlight.bind(""))
 	_layout()
 	_refresh_visibility()
+
+
+func _build_act_guide() -> void:
+	var sys := SystemFont.new()
+	sys.font_names = PackedStringArray(["Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "PingFang SC", "SimSun"])
+	sys.fallbacks = [preload("res://assets/field_desk/register/visit_hand.ttf")]
+	_act_font = sys
+
+	_act_guide = Button.new()
+	_act_guide.name = "ActGuideBar"
+	_act_guide.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_act_guide.clip_text = true
+	_act_guide.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_act_guide.add_theme_font_override("font", _act_font)
+	_act_guide.add_theme_font_size_override("font_size", 13)
+	_act_guide.add_theme_color_override("font_color", Color("2e271d"))
+	_act_guide.add_theme_color_override("font_hover_color", Color("8f2e1f"))
+	_act_guide.add_theme_color_override("font_pressed_color", Color("7a2518"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("f4ecd8ea")
+	normal.border_color = Color("8c543bc8")
+	normal.set_border_width_all(1)
+	normal.border_width_left = 3
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 13
+	normal.content_margin_right = 13
+	normal.content_margin_top = 4
+	normal.content_margin_bottom = 4
+	normal.shadow_color = Color(0.14, 0.11, 0.08, 0.16)
+	normal.shadow_size = 6
+	normal.shadow_offset = Vector2(0, 2)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("faf3e2f7")
+	hover.border_color = Color("b63724")
+	var focus_sb := hover.duplicate() as StyleBoxFlat
+	_act_guide.add_theme_stylebox_override("normal", normal)
+	_act_guide.add_theme_stylebox_override("hover", hover)
+	_act_guide.add_theme_stylebox_override("pressed", hover)
+	_act_guide.add_theme_stylebox_override("focus", focus_sb)
+	_act_guide.pressed.connect(_on_act_guide_pressed)
+	add_child(_act_guide)
+
+
+func act_guide_button() -> Button:
+	return _act_guide
+
+
+func act_guide_data() -> Dictionary:
+	return _act_guide_data.duplicate(true)
+
+
+func visible_task_pin_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for key: String in _task_pins:
+		if _task_pins[key].visible:
+			ids.append(key.trim_prefix(TASK_PREFIX))
+	ids.sort()
+	return ids
+
+
+func focus_task_pin(task_id: String, zoom_target := 1.62, pulse := true) -> bool:
+	var key := TASK_PREFIX + task_id
+	if not _task_pins.has(key) or not _task_pins[key].visible or not _task_points.has(key):
+		return false
+	var plate := _illustration.plate_rect()
+	if plate.size.x <= 0.0 or plate.size.y <= 0.0:
+		return false
+	var anchor := _illustration.world_point(_task_points[key])
+	var norm := (anchor - plate.position) / plate.size
+	var desired_zoom := maxf(map_zoom, zoom_target) if zoom_target > 0.0 else map_zoom
+	_chart.animate_to(norm, desired_zoom, 0.68)
+	if pulse and _task_pins[key].has_method("play_ink_drop"):
+		_task_pins[key].call("play_ink_drop")
+	return true
+
+
+func celebrate_unlocked_pins(new_ids: Array[String]) -> void:
+	if new_ids.is_empty() or _previewing:
+		return
+	var primary := ""
+	for id: String in new_ids:
+		var key := TASK_PREFIX + id
+		if _task_pins.has(key) and _task_pins[key].visible:
+			if primary.is_empty():
+				primary = id
+			if _task_pins[key].has_method("play_ink_drop"):
+				_task_pins[key].call("play_ink_drop")
+	if not primary.is_empty():
+		focus_task_pin(primary, 1.52, false)
+
+
+func _on_act_guide_pressed() -> void:
+	if _previewing or _act_guide_data.is_empty():
+		return
+	var pending: Array = _act_guide_data.get("pending_pins", [])
+	var target_id := ""
+	if not pending.is_empty():
+		_act_cycle_index = posmod(_act_cycle_index, pending.size())
+		target_id = String(pending[_act_cycle_index].get("id", ""))
+		_act_cycle_index = posmod(_act_cycle_index + 1, pending.size())
+	else:
+		target_id = String(_act_guide_data.get("next_pin_id", ""))
+	if not target_id.is_empty():
+		focus_task_pin(target_id, 1.68, true)
+		_update_act_guide_text()
+
+
+func _refresh_act_guide(snapshot: Dictionary, developer_preview: bool) -> void:
+	if _act_guide == null:
+		return
+	_act_guide_data = TaskLink.act_guide(snapshot)
+	var visible_bar := not developer_preview and not _previewing and int(_act_guide_data.get("total_tasks", 0)) > 0
+	_act_guide.visible = visible_bar
+	if not visible_bar:
+		return
+	var pending: Array = _act_guide_data.get("pending_pins", [])
+	if _act_cycle_index >= pending.size():
+		_act_cycle_index = 0
+	_update_act_guide_text()
+	_layout_act_guide()
+
+
+func _update_act_guide_text() -> void:
+	if _act_guide == null or _act_guide_data.is_empty():
+		return
+	var narrow_view := _illustration.narrow() if _illustration != null else false
+	var base_label := String(_act_guide_data.get("label", ""))
+	var pending: Array = _act_guide_data.get("pending_pins", [])
+	var tip := "点击平滑摇镜定位下一个待办任务图钉"
+	var display := "◈  " + base_label
+	if not pending.is_empty():
+		var idx := posmod(_act_cycle_index, pending.size())
+		var next_title := String(pending[idx].get("title", ""))
+		if narrow_view:
+			display = "◈  %s · %s (%d/%d) ›" % [
+				String(_act_guide_data.get("act_name", "")),
+				String(_act_guide_data.get("year", "")),
+				int(_act_guide_data.get("done_in_act", 0)),
+				int(_act_guide_data.get("total_in_act", 0)),
+			]
+		elif not next_title.is_empty():
+			display += "   ·   " + next_title + " ›"
+		if pending.size() > 1:
+			tip = "当前有 %d 处并行走访，连续点击依次摇镜聚焦" % pending.size()
+	else:
+		display += "   ›"
+		tip = "十三段走访已齐备，点击定位终幕新文化礼堂"
+	_act_guide.text = display
+	_act_guide.tooltip_text = tip
+	_act_guide.accessibility_name = base_label
+	_act_guide.accessibility_description = tip
+
+
+func _layout_act_guide() -> void:
+	if _act_guide == null or not _act_guide.visible or _chart.size.x <= 0.0:
+		return
+	var font_px := 12 if _illustration.narrow() else 13
+	_act_guide.add_theme_font_size_override("font_size", font_px)
+	var text_w := _act_font.get_string_size(_act_guide.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x if _act_font != null else 320.0
+	var needed_w := ceilf(text_w) + 34.0
+	var zoom_left: float = $ZoomBar.position.x - 10.0
+	var min_left := _chart.position.x + 12.0
+	var max_w := maxf(200.0, minf(_chart.size.x - 24.0, (zoom_left - min_left) if zoom_left > min_left + 200.0 else _chart.size.x - 24.0))
+	var w := minf(needed_w, max_w)
+	var h := float(font_px) + 16.0
+	var centered_x := _chart.position.x + (_chart.size.x - w) * 0.5
+	if centered_x + w > zoom_left and zoom_left - w >= min_left:
+		centered_x = zoom_left - w
+	_act_guide.size = Vector2(w, h)
+	_act_guide.position = Vector2(maxf(min_left, centered_x), _chart.position.y + 9.0).round()
 
 
 func _build_survey() -> void:
@@ -154,6 +329,7 @@ func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> 
 		var known := _illustration.site_label(id)
 		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if OldVisit.is_visited(id) else "")
 	_sync_task_pins(snapshot, developer_preview)
+	_refresh_act_guide(snapshot, developer_preview)
 	if _screen.size.y > 0.0:
 		_place_signs()
 
@@ -203,6 +379,8 @@ func set_sample_active(on: bool) -> void:
 	_previewing = on
 	_chart.cancel_gesture()
 	$Footer.set_sample_active(on)
+	if _act_guide != null:
+		_act_guide.visible = not on and int(_act_guide_data.get("total_tasks", 0)) > 0
 	for key: String in _task_pins:
 		_task_pins[key].visible = not on
 		if _focus.has(key):
@@ -326,6 +504,7 @@ func _layout() -> void:
 	$Footer.size = size
 	$Footer.fit(sheet, size)
 	$ZoomBar.fit(Rect2(_chart.position, _chart.size), size)
+	_layout_act_guide()
 	_place_signs()
 	_apply_view()
 	_link_focus()

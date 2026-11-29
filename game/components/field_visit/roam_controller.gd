@@ -17,6 +17,7 @@ signal player_moved(feet: Vector3)
 @export var max_pitch := 0.92
 @export var pin_show_distance := 5.5
 @export var pin_label_distance := 2.6
+@export var footsteps_enabled := true
 
 var player: Fieldworker
 var camera: Camera3D
@@ -31,6 +32,7 @@ var cam_distance := 5.2
 var roaming := true
 var active_focus := ""
 var input_enabled := true
+var footstep_count := 0
 
 var _height_fn: Callable
 var _walkable_fn: Callable
@@ -42,6 +44,12 @@ var _hotspots: Dictionary = {}
 var _pin_buttons: Dictionary = {}
 var _pending_hotspot := ""
 var _walk_ring: MeshInstance3D
+var _footstep_player: AudioStreamPlayer
+var _footstep_streams: Array[AudioStreamWAV] = []
+var _footstep_rng := RandomNumberGenerator.new()
+var _has_last_feet := false
+var _last_feet := Vector2.ZERO
+var _step_distance := 0.0
 
 var _focus_eye := Vector3(0.0, 2.0, 2.0)
 var _focus_look := Vector3.ZERO
@@ -94,6 +102,7 @@ func setup(
 		player.moved.connect(_on_player_moved)
 	if not player.route_finished.is_connected(_on_route_finished):
 		player.route_finished.connect(_on_route_finished)
+	_ensure_footstep_audio()
 
 	if _walk_ring == null:
 		var rmat := StandardMaterial3D.new()
@@ -168,12 +177,16 @@ func set_input_enabled(enabled: bool) -> void:
 
 func teleport(xz: Vector2, yaw: float) -> void:
 	_pending_hotspot = ""
+	_has_last_feet = false
+	_step_distance = 0.0
 	if _walk_ring:
 		_walk_ring.hide()
 	cam_yaw = yaw
 	var y := float(_height_fn.call(xz.x, xz.y)) if _height_fn.is_valid() else 0.0
 	if player:
 		player.place(Vector3(xz.x, y, xz.y), yaw)
+		_last_feet = xz
+		_has_last_feet = true
 
 
 func approach_hotspot(id: String, shortcut := false) -> void:
@@ -218,7 +231,17 @@ func bind_dialogue(overlay: Control) -> void:
 
 
 func _dialogue_blocks_roam() -> bool:
-	return dialogue_overlay != null and dialogue_overlay.visible
+	if dialogue_overlay != null:
+		if dialogue_overlay.visible:
+			return true
+		if dialogue_overlay.has_method("is_history_open") and bool(dialogue_overlay.call("is_history_open")):
+			return true
+	var tree := get_tree()
+	if tree != null:
+		for node in tree.get_nodes_in_group("field_quick_settings"):
+			if node.has_method("is_open") and bool(node.call("is_open")):
+				return true
+	return false
 
 
 func _sync_visit_hud_visibility() -> void:
@@ -426,7 +449,42 @@ func _on_route_finished(reached: bool) -> void:
 
 
 func _on_player_moved(feet: Vector3) -> void:
+	var xz := Vector2(feet.x, feet.z)
+	if _has_last_feet and roaming and footsteps_enabled:
+		var delta_dist := xz.distance_to(_last_feet)
+		if delta_dist > 0.0005 and delta_dist < 0.9:
+			_step_distance += delta_dist
+			var jogging := player != null and player.pose == &"jog"
+			var stride := 0.96 if jogging else 0.72
+			if _step_distance >= stride:
+				_step_distance = fmod(_step_distance, stride)
+				_play_footstep(jogging)
+	_last_feet = xz
+	_has_last_feet = true
 	player_moved.emit(feet)
+
+
+func _ensure_footstep_audio() -> void:
+	if _footstep_player != null:
+		return
+	_footstep_rng.randomize()
+	_footstep_player = AudioStreamPlayer.new()
+	_footstep_player.name = "FootstepAudio"
+	_footstep_player.volume_db = FieldAudio.FOOTSTEP_DB
+	add_child(_footstep_player)
+	if not FieldAudio.is_headless():
+		_footstep_streams = FieldAudio.footstep_streams()
+
+
+func _play_footstep(jogging: bool) -> void:
+	footstep_count += 1
+	if FieldAudio.is_headless() or _footstep_player == null or _footstep_streams.is_empty():
+		return
+	var stream: AudioStreamWAV = _footstep_streams[_footstep_rng.randi_range(0, _footstep_streams.size() - 1)]
+	_footstep_player.stream = stream
+	_footstep_player.pitch_scale = _footstep_rng.randf_range(0.92, 1.08)
+	_footstep_player.volume_db = FieldAudio.FOOTSTEP_DB + (2.0 if jogging else 0.0) + _footstep_rng.randf_range(-1.4, 0.9)
+	_footstep_player.play()
 
 
 func _physics_process(delta: float) -> void:

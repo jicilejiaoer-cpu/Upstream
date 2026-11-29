@@ -188,6 +188,9 @@ static func apply(tx: Settlement, op: String) -> void:
 | `TaskLink.tasks() -> Dictionary` | 全部清单，键为任务 ID。 |
 | `TaskLink.tasks_at(site) -> Array[String]` | 挂在该地点且有场景的任务，默认入口排第一。同一地点出现多个任务时，由地图决定各自的入口。 |
 | `TaskLink.map_pins(state := {}) -> Array[Dictionary]` | 全部在清单里声明了 `map_pin` 的任务标，含已解析的头像路径、当前状态（`new`/`active`/`waiting`/`refused`/`done`）、角标与目标清单。只读快照，不触发写盘。 |
+| `TaskLink.task_meta(task) -> Dictionary` | 根据清单 `order`、`map_pin` 与 `keepsake` 派生结构化的卷轴转场元数据（幕次名、年份季节、标题、地点、组合眉签 `eyebrow`）。 |
+| `TaskLink.act_guide(state := {}) -> Dictionary` | 统计当前幕次进度（`act_name`/`year`/`headline`/`done_in_act`/`total_in_act`/`label`）与待办可见图钉列表 `pending_pins`，供村图幕次引导条平滑摇镜定位。 |
+| `TaskLink.keepsake_gallery(state := {}) -> Dictionary` | 整理全部 13 件走访信物的手账图鉴状态（解锁与否、年份、玩家关键抉择摘要）及终局档案 `ending`，供村志信物墙展示而不触碰任务 ID。 |
 | `TaskLink.resources(task) -> PackedStringArray` | 转场前要加载的资源，第一项是现场场景。 |
 | `TaskLink.begin(task, {site, home, back}) -> bool` | 切换场景前调用。`home` 是任务结束后要回到的场景，缺省为项目主场景。把现场挂在自己内部的地图传 `home = ""`，并监听 `left(task)` 信号来收起现场。 |
 | `TaskLink.end()` | 场景没切成功时撤销 `begin`，或收起内嵌的现场。 |

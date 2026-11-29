@@ -2,6 +2,7 @@ extends Control
 ## Generic 2D ink-wash task avatar pin with red exclamation badge rendered on the village panorama.
 
 const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
+const INK_DROP_DURATION := 1.45
 
 var pin_data: Dictionary = {}
 var _avatar: TextureRect
@@ -11,6 +12,7 @@ var _diameter := 58.0
 var _view_zoom := 1.0
 var _unit := 1.0
 var _pulse_time := 0.0
+var _drop_t := -1.0
 var _badge_center := Vector2.ZERO
 var _badge_radius := 12.0
 var _medallion_center := Vector2.ZERO
@@ -38,9 +40,38 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	var dirty := false
 	if String(pin_data.get("badge", "")) == "!" and not EntryPreferences.reduced_motion:
 		_pulse_time += delta
+		dirty = true
+	if _drop_t >= 0.0:
+		_drop_t += delta / INK_DROP_DURATION
+		if _drop_t >= 1.0:
+			_drop_t = -1.0
+		_position_avatar()
+		dirty = true
+	if dirty:
 		queue_redraw()
+
+
+func play_ink_drop() -> void:
+	if EntryPreferences.reduced_motion:
+		_drop_t = 0.25
+		queue_redraw()
+		var tw := create_tween()
+		tw.tween_interval(0.9)
+		tw.tween_callback(func() -> void:
+			_drop_t = -1.0
+			queue_redraw()
+		)
+		return
+	_drop_t = 0.0
+	_position_avatar()
+	queue_redraw()
+
+
+func is_ink_dropping() -> bool:
+	return _drop_t >= 0.0
 
 
 func apply_pin(data: Dictionary) -> void:
@@ -90,7 +121,11 @@ func fit_at(anchor: Vector2, unit_x: float, view_zoom: float, narrow: bool) -> R
 func _position_avatar() -> void:
 	if not _avatar:
 		return
-	var lift := -2.2 * _unit / maxf(1.0, _view_zoom / 1.85) if _hovered else 0.0
+	var zoom_comp := maxf(1.0, _view_zoom / 1.85)
+	var lift := -2.2 * _unit / zoom_comp if _hovered else 0.0
+	if _drop_t >= 0.0 and _drop_t < 0.28 and not EntryPreferences.reduced_motion:
+		var settle := 1.0 - (_drop_t / 0.28)
+		lift -= 6.5 * settle * settle * _unit / zoom_comp
 	var r := _diameter * 0.5
 	_avatar.position = _medallion_center + Vector2(-r, -r + lift)
 	_avatar.size = Vector2(_diameter, _diameter)
@@ -101,9 +136,26 @@ func _draw() -> void:
 		return
 	var zoom_comp := maxf(1.0, _view_zoom / 1.85)
 	var lift := -2.2 * _unit / zoom_comp if _hovered else 0.0
+	if _drop_t >= 0.0 and _drop_t < 0.28 and not EntryPreferences.reduced_motion:
+		var settle := 1.0 - (_drop_t / 0.28)
+		lift -= 6.5 * settle * settle * _unit / zoom_comp
 	var mc := _medallion_center + Vector2(0.0, lift)
 	var r := _diameter * 0.5
 	var stroke := maxf(0.9, 1.35 * _unit / zoom_comp)
+
+	# Vermilion ink-seal landing ripples when a newly unlocked pin appears or is spotlighted.
+	if _drop_t >= 0.0:
+		var t1 := clampf(_drop_t / 0.78, 0.0, 1.0)
+		var ease1 := 1.0 - pow(1.0 - t1, 2.4)
+		var alpha1 := (1.0 - t1) * 0.74
+		draw_arc(mc, lerpf(r * 0.85, r * 2.15, ease1), 0.0, TAU, 44, Color(0.757, 0.185, 0.125, alpha1), maxf(1.0, stroke * lerpf(2.4, 0.7, t1)), true)
+		draw_arc(_anchor_local, lerpf(4.0, 26.0, ease1) * _unit / zoom_comp, 0.0, TAU, 32, Color(0.757, 0.185, 0.125, alpha1 * 0.9), maxf(0.9, stroke * 1.6), true)
+		if _drop_t > 0.18:
+			var t2 := clampf((_drop_t - 0.18) / 0.82, 0.0, 1.0)
+			var ease2 := 1.0 - pow(1.0 - t2, 2.0)
+			var alpha2 := (1.0 - t2) * 0.46
+			draw_arc(mc, lerpf(r * 0.95, r * 2.55, ease2), 0.0, TAU, 44, Color(0.560, 0.208, 0.160, alpha2), maxf(0.8, stroke * 1.25), true)
+			draw_circle(mc, lerpf(r * 1.02, r * 1.45, ease2), Color(0.780, 0.220, 0.145, alpha2 * 0.20), true, -1.0, true)
 
 	# Geographic anchor tack and delicate ink leader line.
 	draw_line(_anchor_local, Vector2(_anchor_local.x, _plate_rect.end.y), Color("704b34d8"), stroke, true)
