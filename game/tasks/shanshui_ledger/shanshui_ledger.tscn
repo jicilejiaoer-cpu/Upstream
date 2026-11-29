@@ -51,6 +51,7 @@ omni_range = 9.5
 omni_attenuation = 0.85
 
 [node name="Fieldworker" parent="." instance=ExtResource("8_player")]
+automatic_input = false
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true

@@ -54,8 +54,6 @@ mouse_filter = 2
 [node name="DialogueOverlay" parent="HudLayer/HUD" instance=ExtResource("dialogue")]
 
 [node name="HoldSealDock" parent="HudLayer/HUD" instance=ExtResource("seal")]
-offset_top = -349.0
-offset_bottom = -271.0
 
 [node name="TopRightActions" parent="HudLayer/HUD" instance=ExtResource("actions")]
 

@@ -102,10 +102,6 @@ func _build_desk_seal_ring() -> void:
 
 
 func _setup_roam_and_hotspots() -> void:
-	roam.min_distance = 2.8
-	roam.max_distance = 9.5
-	roam.pin_show_distance = 7.0
-	roam.pin_label_distance = 5.5
 	roam.setup(player, %Camera3D, %WorldPins, %Targets, _floor_height, _walkable, Rect2i(-14, -8, 34, 16), 0.5, visit, dialogue)
 	roam.player_moved.connect(_on_player_moved)
 	roam.hotspot_arrived.connect(_activate_hotspot)
@@ -134,11 +130,13 @@ func _setup_roam_and_hotspots() -> void:
 
 func _connect_ui() -> void:
 	visit.bind_scene(player, %Targets, _current_action_labels(), String(copy.chapter), String(copy.places.pavilion))
+	visit.set_help(String(copy.roam_help))
 	visit.interaction_requested.connect(_on_visit_interaction)
 
 	var back_label := String(entry.get("back", ""))
 	top_actions.set_map_back_text(String(copy.back_default) if back_label.is_empty() else back_label)
 	top_actions.set_journal_labels("手记", "收起", String(copy.buttons.guide_toggle), String(copy.buttons.guide_close))
+	top_actions.escape_handler = _handle_escape
 	top_actions.map_requested.connect(_leave_scene)
 	top_actions.journal_toggled.connect(_on_journal_toggled)
 
@@ -197,14 +195,10 @@ func _restore_from_entry() -> void:
 	roam.exit_focus()
 	if done:
 		_teleport_player(Vector2(-2.25, -0.22), 2.85)
-		roam.cam_pitch = 0.24
 	elif sampled:
 		_teleport_player(Vector2(-2.15, -0.25), 2.75)
-		roam.cam_pitch = 0.24
 	else:
 		_teleport_player(Vector2(-0.35, 0.35), 0.88)
-		roam.cam_pitch = 0.24
-		roam.cam_distance = 5.0
 
 	_sync_world_visuals()
 	_refresh_ui()
@@ -461,7 +455,7 @@ func _on_seal_cancelled(_count: int) -> void:
 		"茶棚取样案头 · 落印未成",
 		"抬手早了些，朱砂印还没吃进监测单。按稳长按按钮或空格键，等印环闭合即归档。",
 		_build_dialogue_choices(true, false, entry.get("available", [])),
-		{"capture_confirm_keys": false, "choices_bottom": 152.0}
+		{"capture_confirm_keys": false}
 	)
 
 
@@ -601,7 +595,7 @@ func _refresh_ui() -> void:
 	var record_tag := String(copy.meters.record_done) % spot_id if done else (
 		String(copy.meters.record_partial) % spot_id if sampled else String(copy.meters.record_none)
 	)
-	meter_strip.set_standard_readings(prog, record_tag, {"show_vetoes": false})
+	meter_strip.set_standard_readings(prog, record_tag)
 
 	var guide_open: bool = top_actions.is_journal_open()
 	top_actions.set_journal_labels("手记", "收起", String(copy.buttons.guide_toggle), String(copy.buttons.guide_close))
@@ -619,8 +613,7 @@ func _refresh_ui() -> void:
 	# Update primary guidance highlights on WorldPins
 	for k: String in ["tea_farmer", "tasting_cup", "desk_reservoir", "creek_mouth", "inlet_sample"]:
 		var is_primary := (not sampled and k in ["tea_farmer", "inlet_sample"]) or (sampled and not done and k == "desk_reservoir") or (done and k in ["desk_reservoir", "inlet_sample"])
-		if roam._hotspots.has(k):
-			roam._hotspots[k]["primary"] = is_primary
+		roam.set_hotspot_primary(k, is_primary)
 
 	visit.bind_scene(player, %Targets, _current_action_labels(), String(copy.chapter), String(copy.places.pavilion))
 	_update_location_tag()
@@ -661,10 +654,8 @@ func _set_beat(key: String, choices: Array = [], holding_ready := false) -> void
 	if final_choices.is_empty():
 		var rec: Dictionary = entry.get("record", {})
 		final_choices = _build_dialogue_choices(bool(rec.get("sampled", false)), bool(rec.get("done", false)), entry.get("available", []))
-	var choices_bottom := 152.0 if focus_mode == FocusMode.DESK_REVIEW else 168.0
 	dialogue.show_beat(speaker, line, final_choices, {
 		"hint": hint,
-		"choices_bottom": choices_bottom,
 		"capture_confirm_keys": not holding_ready,
 	})
 
@@ -686,18 +677,14 @@ func _animate_ambient(delta: float) -> void:
 		(world_refs.inlet_beacon as Node3D).scale = Vector3(pulse, 1.0, pulse)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-			if top_actions.is_journal_open():
-				top_actions.set_journal_open(false)
-			elif focus_mode != FocusMode.ROAM:
-				_exit_focus_to_roam()
-			else:
-				_leave_scene()
-			return
+func _handle_escape() -> bool:
+	if focus_mode != FocusMode.ROAM:
+		_exit_focus_to_roam()
+		return true
+	return false
 
+
+func _unhandled_input(event: InputEvent) -> void:
 	if focus_mode == FocusMode.ROAM:
 		return
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:

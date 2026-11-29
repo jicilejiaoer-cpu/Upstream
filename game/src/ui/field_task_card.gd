@@ -32,7 +32,7 @@ func _build_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.11, 0.10, 0.08, 0.48)
+	backdrop.color = Color(0.04, 0.07, 0.06, 0.56)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(_on_backdrop_input)
 	add_child(backdrop)
@@ -50,11 +50,8 @@ func _build_ui() -> void:
 	paper.bg_color = Color("f5edd9")
 	paper.border_color = Color("6d553c")
 	paper.set_border_width_all(2)
-	paper.corner_radius_top_left = 8
-	paper.corner_radius_top_right = 8
-	paper.corner_radius_bottom_left = 8
-	paper.corner_radius_bottom_right = 8
-	paper.shadow_color = Color(0.12, 0.09, 0.06, 0.34)
+	paper.set_corner_radius_all(6)
+	paper.shadow_color = Color(0.08, 0.07, 0.05, 0.40)
 	paper.shadow_size = 18
 	paper.shadow_offset = Vector2(0, 6)
 	paper.content_margin_left = 26
@@ -227,6 +224,26 @@ func _build_ui() -> void:
 	_back_button = Button.new()
 	_back_button.name = "BackMap"
 	_back_button.text = "返回村图"
+	_back_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_back_button.add_theme_font_size_override("font_size", 15)
+	_back_button.add_theme_color_override("font_color", Color("2b261d"))
+	_back_button.add_theme_color_override("font_hover_color", Color("8f2e1e"))
+	_back_button.add_theme_color_override("font_pressed_color", Color("8f2e1e"))
+	var back_normal := StyleBoxFlat.new()
+	back_normal.bg_color = Color("e8ddc0")
+	back_normal.border_color = Color("8c7456")
+	back_normal.set_border_width_all(1)
+	back_normal.set_corner_radius_all(4)
+	back_normal.content_margin_left = 16
+	back_normal.content_margin_right = 16
+	back_normal.content_margin_top = 8
+	back_normal.content_margin_bottom = 8
+	var back_hover := back_normal.duplicate() as StyleBoxFlat
+	back_hover.bg_color = Color("dfd1ad")
+	back_hover.border_color = Color("9c442f")
+	_back_button.add_theme_stylebox_override("normal", back_normal)
+	_back_button.add_theme_stylebox_override("hover", back_hover)
+	_back_button.add_theme_stylebox_override("pressed", back_hover)
 	_back_button.pressed.connect(close_card.bind(true))
 	actions.add_child(_back_button)
 	_back_button.owner = self
@@ -234,7 +251,9 @@ func _build_ui() -> void:
 
 	_enter_button = Button.new()
 	_enter_button.name = "EnterTask"
+	_enter_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_enter_button.theme_type_variation = &"MapAction"
+	_enter_button.add_theme_font_size_override("font_size", 15)
 	_enter_button.text = "前往现场"
 	_enter_button.pressed.connect(_confirm_enter)
 	actions.add_child(_enter_button)

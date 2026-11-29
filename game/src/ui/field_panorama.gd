@@ -71,10 +71,7 @@ func _ready() -> void:
 
 
 func _build_act_guide() -> void:
-	var sys := SystemFont.new()
-	sys.font_names = PackedStringArray(["Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "PingFang SC", "SimSun"])
-	sys.fallbacks = [preload("res://assets/field_desk/register/visit_hand.ttf")]
-	_act_font = sys
+	_act_font = preload("res://components/field_visit/qingshan_serif.tres")
 
 	_act_guide = Button.new()
 	_act_guide.name = "ActGuideBar"

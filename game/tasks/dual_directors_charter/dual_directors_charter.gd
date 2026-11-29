@@ -45,6 +45,7 @@ func _ready() -> void:
 	world.set_valley(in_valley)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -117,7 +118,7 @@ func _refresh(animate := false) -> void:
 	world.set_progress(record, animate)
 	hud.set_location(copy.valley_period if in_valley else copy.campus_period, copy.valley if in_valley else copy.campus)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": true})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var marks := [record.map_inspected, record.phase_two_expanded, record.directors_signed, record.creek_arrived, record.done]
 	var steps := []
 	var shortcuts := []
@@ -139,11 +140,11 @@ func _beat(speaker: String, line: String, ids: Array, minimal := false, holding 
 		var label: String = copy.choices[id]
 		if id in DIRECTORS and _signed(DIRECTORS.find(id)):
 			label += " ✓"
-		choices.append({"id": id, "label": label})
+		choices.append({"id": id, "label": label, "accent": id == "leave"})
 	dialogue.fog.visible = not minimal
 	dialogue.show_beat("" if speaker.is_empty() else String(copy.speakers[speaker]), line, choices, {
 		"minimal": minimal, "instant": minimal or EntryPreferences.reduced_motion,
-		"capture_confirm_keys": not holding, "choices_bottom": 158.0, "show_continue": false,
+		"capture_confirm_keys": not holding, "show_continue": false,
 	})
 
 
@@ -347,7 +348,7 @@ func _replay() -> void:
 	hud.hide()
 	_view("watch", "swarm", 51.0)
 	world.set_watch(watch_elapsed, true, true)
-	_beat("", "", ["open_note", "continue"], true)
+	_beat("", "", ["open_note", "continue", "leave"], true)
 
 
 func _open_note() -> void:
@@ -411,14 +412,21 @@ func _on_choice(id: String) -> void:
 			_open_note()
 
 
+func _handle_escape() -> bool:
+	if seal.visible:
+		dialogue.trigger_choice("put_down")
+		return true
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if drawer.visible or not dialogue.is_open() or not _missing().is_empty():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
-			_close()
-			get_viewport().set_input_as_handled()
-		elif seal.visible and event.keycode == KEY_F:
+		if seal.visible and event.keycode == KEY_F:
 			dialogue.trigger_choice("put_down")
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:

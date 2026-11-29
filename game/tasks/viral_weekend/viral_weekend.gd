@@ -30,6 +30,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -90,10 +91,13 @@ func _refresh(animate := false) -> void:
 	var storm: bool = record.compromise_accepted and not record.done
 	if ambience_sound:
 		ambience_sound.pitch_scale = 0.78 if storm else 1.0
-		ambience_sound.volume_db = (FieldAudio.AMBIENCE_DB + 3.0) if storm else FieldAudio.AMBIENCE_DB
+		FieldAudio.set_ambience_boost(ambience_sound, 3.0 if storm else 0.0)
+	var music := get_node_or_null("/root/FieldMusic")
+	if music != null and music.has_method("set_mood"):
+		music.call("set_mood", "rain_night" if storm else "summer_dusk")
 	hud.set_location(copy.open_period if record.done else (copy.storm_period if storm else copy.period), copy.place)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": true})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var marks := [_seen("litter"), _seen("sample"), _seen("habitat"), record.ajie_guided, record.done]
 	var steps := []
 	var shortcuts := []
@@ -114,9 +118,9 @@ func _beat(speaker: String, line: String, ids: Array, holding := false) -> void:
 		var label: String = copy.choices[id]
 		if RULES.EVIDENCE.has(id) and _seen(id):
 			label += " ✓"
-		choices.append({"id": id, "label": label})
+		choices.append({"id": id, "label": label, "accent": id == "leave"})
 	dialogue.show_beat(copy.speakers[speaker], line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 158.0, "show_continue": false,
+		"capture_confirm_keys": not holding, "show_continue": false,
 	})
 
 
@@ -299,10 +303,20 @@ func _on_choice(id: String) -> void:
 				_receipt()
 
 
+func _handle_escape() -> bool:
+	if seal.visible:
+		dialogue.trigger_choice("put_down")
+		return true
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if drawer.visible or not dialogue.is_open() or _locked():
 		return
-	if seal.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_F]:
+	if seal.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
 		dialogue.trigger_choice("put_down")
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:

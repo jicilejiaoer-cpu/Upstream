@@ -25,6 +25,7 @@ var accent := false
 
 var _font: Font
 var _font_size := 15
+var _compact := false
 var _hover_blend := 0.0
 var _slide_x := 0.0
 var _bg_normal: GradientTexture2D
@@ -45,10 +46,24 @@ func configure(data: Dictionary, serif_font: Font) -> void:
 	accent = bool(data.get("accent", false))
 	_font = serif_font
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
-	var text_w := _font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x if _font != null else 0.0
-	custom_minimum_size = Vector2(clampf(text_w + 108.0, 316.0, 560.0), 40.0)
+	_sync_size()
 	_ensure_textures()
 	queue_redraw()
+
+
+func set_compact(compact: bool) -> void:
+	if _compact == compact:
+		return
+	_compact = compact
+	_font_size = 14 if compact else 15
+	_sync_size()
+	queue_redraw()
+
+
+func _sync_size() -> void:
+	var text_w := _font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x if _font != null else 0.0
+	var h := 34.0 if _compact else 40.0
+	custom_minimum_size = Vector2(clampf(text_w + 108.0, 316.0, 560.0), h)
 
 
 func _reduced_motion() -> bool:
@@ -115,21 +130,21 @@ func _ensure_textures() -> void:
 	_bg_normal = _h_grad(
 		PackedFloat32Array([0.0, 0.08, 0.17, 0.78, 1.0]),
 		PackedColorArray([
-			Color(0.047, 0.063, 0.055, 0.0),
-			Color(0.055, 0.075, 0.063, 0.56),
-			Color(0.055, 0.075, 0.063, 0.76),
-			Color(0.055, 0.075, 0.063, 0.58),
-			Color(0.047, 0.063, 0.055, 0.0),
+			Color(0.050, 0.105, 0.094, 0.0),
+			Color(0.058, 0.122, 0.108, 0.64),
+			Color(0.062, 0.130, 0.116, 0.84),
+			Color(0.058, 0.122, 0.108, 0.64),
+			Color(0.050, 0.105, 0.094, 0.0),
 		])
 	)
 	_bg_active = _h_grad(
 		PackedFloat32Array([0.0, 0.07, 0.15, 0.74, 1.0]),
 		PackedColorArray([
-			Color(0.110, 0.141, 0.122, 0.0),
-			Color(0.110, 0.141, 0.122, 0.72),
-			Color(0.110, 0.141, 0.122, 0.88),
-			Color(0.086, 0.114, 0.098, 0.72),
-			Color(0.047, 0.063, 0.055, 0.0),
+			Color(0.108, 0.198, 0.172, 0.0),
+			Color(0.118, 0.215, 0.186, 0.78),
+			Color(0.125, 0.230, 0.198, 0.92),
+			Color(0.096, 0.180, 0.156, 0.76),
+			Color(0.050, 0.105, 0.094, 0.0),
 		])
 	)
 	_bg_accent = _h_grad(

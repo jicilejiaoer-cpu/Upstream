@@ -25,6 +25,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.journal_toggled.connect(_toggle_journal)
 	actions.map_requested.connect(_leave)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -80,9 +81,12 @@ func _refresh(animate_season := false) -> void:
 	world.set_sample_drawn(done or sampled)
 	world.set_retest_stamped(done)
 	$Fieldworker/Torch.visible = not winter
+	var music := get_node_or_null("/root/FieldMusic")
+	if music != null and music.has_method("set_mood"):
+		music.call("set_mood", "daylight" if winter else "rain_night")
 	hud.set_location(copy.winter if winter else copy.night, copy.winter_place if winter else copy.night_place)
 	hud.set_help(copy.winter_guide if winter else copy.guide)
-	meter.set_standard_readings(entry.progress, copy.finished if done else "", {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.finished if done else "")
 	var steps := []
 	for i in OPS.size():
 		steps.append({"text": copy.stations[i].step, "done": i < current or done})
@@ -131,9 +135,10 @@ func _beat(speaker: String, line: String, ids: Array, stamping := false) -> void
 	var choices := []
 	for id: String in ids:
 		choices.append({"id": id, "label": copy.choices[id],
-			"disabled": id == "advance" and int(entry.progress.tokens) < PAYMENT})
+			"disabled": id == "advance" and int(entry.progress.tokens) < PAYMENT,
+			"accent": id == "leave"})
 	dialogue.show_beat(speaker, line, choices, {"capture_confirm_keys": not stamping,
-		"choices_bottom": 162.0, "show_continue": false})
+		"show_continue": false})
 
 
 func _receipt(key: String, ids: Array) -> void:
@@ -178,7 +183,7 @@ func _submit(op: String, args: Dictionary, receipt: String) -> void:
 	if op == "retest_water":
 		world.set_retest_stamped(true)
 	FieldAudio.play_sfx(stamp_sfx if op == "retest_water" else paper_sfx)
-	meter.set_standard_readings(entry.progress, copy.finished if entry.record.done else "", {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.finished if entry.record.done else "")
 	_receipt(receipt, ["leave", "back"] if entry.record.done else ["continue"])
 
 
@@ -192,6 +197,13 @@ func _stamp() -> void:
 		seal.hide()
 		world.set_seal_progress(0.0)
 		_submit("retest_water", {}, "done")
+
+
+func _handle_escape() -> bool:
+	if not roam.roaming or dialogue.is_open():
+		_resume_walk()
+		return true
+	return false
 
 
 func _resume_walk() -> void:

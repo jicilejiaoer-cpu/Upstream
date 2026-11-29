@@ -7,7 +7,7 @@
 [node name="Location" type="PanelContainer"]
 unique_name_in_owner = true
 offset_left = 34.0
-offset_top = 29.0
+offset_top = 24.0
 grow_horizontal = 1
 grow_vertical = 1
 mouse_filter = 2
@@ -17,23 +17,24 @@ script = ExtResource("script")
 
 [node name="LocationRow" type="HBoxContainer" parent="."]
 mouse_filter = 2
-theme_override_constants/separation = 13
+theme_override_constants/separation = 12
 
 [node name="MapMark" type="Control" parent="LocationRow"]
-custom_minimum_size = Vector2(42, 44)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 40)
 mouse_filter = 2
 script = ExtResource("mark")
 
 [node name="Names" type="VBoxContainer" parent="LocationRow"]
 mouse_filter = 2
-theme_override_constants/separation = -3
+theme_override_constants/separation = -2
 
 [node name="Region" type="Label" parent="LocationRow/Names"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.75, 0.55, 1)
 
 [node name="Place" type="Label" parent="LocationRow/Names"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.98, 0.95, 0.86, 1)

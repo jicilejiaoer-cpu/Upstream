@@ -36,6 +36,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -84,7 +85,7 @@ func _refresh(animate := false) -> void:
 	hud.set_location(copy.open_season if record.done else copy.season, copy.place)
 	hud.set_help(copy.help)
 	var rebate := int(entry.progress.get("nextRebate", 0))
-	meter.set_standard_readings(entry.progress, copy.rebate % rebate if rebate > 0 else "", {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.rebate % rebate if rebate > 0 else "")
 	var marks := [record.basket_created, record.homestay_eco, record.done]
 	var steps := []
 	var routes := []
@@ -109,9 +110,9 @@ func _beat(who: String, line: String, ids: Array, holding := false, instant := f
 			disabled = WIRES.find(id) < record.wire_count
 		elif id in PIPES:
 			disabled = PIPES.find(id) < record.filter_count
-		choices.append({"id": id, "label": copy.choices[id], "disabled": disabled})
+		choices.append({"id": id, "label": copy.choices[id], "disabled": disabled, "accent": id == "leave"})
 	dialogue.show_beat(copy.speakers[who], line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 124.0 if ids.size() >= 5 else 158.0,
+		"capture_confirm_keys": not holding,
 		"show_continue": false, "instant": instant,
 	})
 
@@ -188,9 +189,9 @@ func _market() -> void:
 	var ids := ["look_basket", "look_tea", "look_goods"]
 	if record.done:
 		_overlook_market()
+		ids.append_array(["back", "leave"])
 	else:
-		ids.append("take_lamp")
-	ids.append("back")
+		ids.append_array(["take_lamp", "back"])
 	_beat("zhou", copy.market_record if record.done else copy.market_ready, ids)
 
 
@@ -392,6 +393,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		lamp_pointer = NO_POINTER
 		world.set_lamp_pull(0.0)
+
+
+func _handle_escape() -> bool:
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
 
 
 func _close() -> void:

@@ -35,16 +35,22 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.54, 0.20, 0.14, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.561, 0.18, 0.118, 1)
+theme_override_font_sizes/font_size = 16
 text = "走访手记"
 
 [node name="DrawerSubtitle" type="Label" parent="DrawerCard/DrawerCol/HeaderRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.20, 0.36, 0.24, 1)
+theme_override_colors/font_color = Color(0.16, 0.32, 0.23, 1)
 theme_override_font_sizes/font_size = 13
+
+[node name="HeaderRule" type="ColorRect" parent="DrawerCard/DrawerCol"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.482, 0.392, 0.29, 0.35)
 
 [node name="DrawerScroll" type="ScrollContainer" parent="DrawerCard/DrawerCol"]
 unique_name_in_owner = true
@@ -61,13 +67,13 @@ theme_override_constants/separation = 8
 [node name="StepsList" type="VBoxContainer" parent="DrawerCard/DrawerCol/DrawerScroll/ScrollCol"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
 [node name="DrawerNote" type="Label" parent="DrawerCard/DrawerCol/DrawerScroll/ScrollCol"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.34, 0.28, 1)
+theme_override_colors/font_color = Color(0.36, 0.32, 0.25, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 

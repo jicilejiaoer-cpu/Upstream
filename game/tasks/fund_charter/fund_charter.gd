@@ -248,14 +248,6 @@ func _create_clue_beacon(id: String, parent_node: Node3D, radius: float) -> void
 
 
 func _setup_roam_and_hotspots() -> void:
-	roam.min_distance = 4.2
-	roam.max_distance = 13.5
-	roam.min_pitch = 0.18
-	roam.max_pitch = 0.92
-	roam.cam_distance = 5.5
-	roam.cam_pitch = 0.18
-	roam.pin_show_distance = 7.5
-	roam.pin_label_distance = 3.2
 	# Pass null for dialogue so passive refusal banner on ROAM re-entry never locks walking;
 	# _refresh_ui manages visit.set_active cleanly.
 	roam.setup(player, %Camera3D, %WorldPins, $Targets, _floor_height, _walkable, Rect2i(-23, -37, 47, 85), 0.5, visit, null)
@@ -294,11 +286,13 @@ func _setup_roam_and_hotspots() -> void:
 
 func _connect_ui() -> void:
 	visit.bind_scene(player, $Targets, copy.actions, copy.chapter, copy.stages.wang)
+	visit.set_help(String(copy.roam_help))
 	visit.interaction_requested.connect(func(aid: StringName) -> void: _click_hotspot(String(aid), false))
 
 	var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
 	top_actions.set_map_back_text(back_label)
 	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
+	top_actions.escape_handler = _handle_escape
 	top_actions.journal_toggled.connect(func(_open: bool) -> void: _refresh_ui())
 	top_actions.map_requested.connect(_leave_task)
 
@@ -682,7 +676,6 @@ func inspect_clue(id: String) -> void:
 
 
 func choose_dialogue(choice_id: String) -> void:
-	FieldAudio.play_sfx(%SfxPaper)
 	_active_clue_id = ""
 	if choice_id == "step_roam":
 		_exit_focus_to_roam()
@@ -1063,6 +1056,7 @@ func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
 		if done:
 			var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
 			options.append({"id": "back_wang", "label": String(copy.buttons.back_wang)})
+			options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 			options.append({"id": "finish_return", "label": back_label, "accent": true})
 		else:
 			options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
@@ -1082,7 +1076,8 @@ func _refresh_ui() -> void:
 
 	var notebook_open: bool = top_actions.is_journal_open()
 	top_actions.set_journal_labels("手记", "收起", String(copy.notebook), String(copy.close_notebook))
-	visit.set_location(copy.chapter, copy.stages.wang if stage == Stage.WANG else copy.stages.camphor)
+	var eyebrow := String(copy.chapter if stage == Stage.WANG else copy.chapter_camphor)
+	visit.set_location(eyebrow, copy.stages.wang if stage == Stage.WANG else copy.stages.camphor)
 	visit.visible = true
 	visit.set_active(focus_mode == FocusMode.ROAM and not notebook_open)
 	roam.set_input_enabled(not notebook_open)
@@ -1091,7 +1086,7 @@ func _refresh_ui() -> void:
 		roam.set_hotspot_enabled(key, _is_hotspot_available(key))
 
 	var extra_tag := "已立委托契" if done else ("已留试点意向" if pledged else "")
-	meter_strip.set_standard_readings(prog, extra_tag, {"tokens_fmt": "筹码 %d", "show_vetoes": true})
+	meter_strip.set_standard_readings(prog, extra_tag)
 
 	var emp_text := "推心置腹（签约烟火 +6）" if empathy_score >= 2 else ("渐生信任（%d/2）" % empathy_score if empathy_score == 1 else ("话不投机" if wang_phase == WangPhase.REFUSED else "初访戒备"))
 	journal_drawer.set_header("院落实情 %d/4" % discovered_clues.size(), emp_text)
@@ -1147,11 +1142,9 @@ func _refresh_ui() -> void:
 		return
 
 	var choices := _build_dialogue_choices(pledged, done, avail)
-	var choices_bottom := 156.0 if focus_mode in [FocusMode.WANG_DESK, FocusMode.CAMPHOR_SEAL] else 174.0
 	var hold_keys_owned := (focus_mode == FocusMode.CAMPHOR_SEAL)
 	dialogue.show_beat(_last_speaker, _last_line, choices, {
 		"hint": hint_out,
-		"choices_bottom": choices_bottom,
 		"capture_confirm_keys": not hold_keys_owned,
 	})
 
@@ -1168,20 +1161,14 @@ func _set_beat(key: String) -> void:
 	_last_hint = String(beat.get("hint", ""))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-			if top_actions.is_journal_open():
-				top_actions.set_journal_open(false)
-			elif holding:
-				seal_dock.cancel_hold(true)
-			elif focus_mode != FocusMode.ROAM:
-				_exit_focus_to_roam()
-			else:
-				_leave_task()
-			return
+func _handle_escape() -> bool:
+	if focus_mode != FocusMode.ROAM:
+		_exit_focus_to_roam()
+		return true
+	return false
 
+
+func _unhandled_input(event: InputEvent) -> void:
 	if focus_mode == FocusMode.ROAM:
 		return
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:

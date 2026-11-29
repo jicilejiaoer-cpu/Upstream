@@ -3,7 +3,7 @@ extends Button
 ## Frameless sculpted Chinese-ink HUD icon button (Scheme A1) with a crisp
 ## ivory-gold micro-caption, subtle ink ambient halo, and hover/active feedback.
 
-const DEFAULT_FONT := preload("res://assets/fonts/village_print.otf")
+const DEFAULT_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 const COLOR_CAPTION := Color(0.969, 0.933, 0.820, 0.98)
 const COLOR_CAPTION_ACTIVE := Color(1.0, 0.972, 0.865, 1.0)
 const COLOR_SHADOW := Color(0.032, 0.062, 0.054, 0.90)

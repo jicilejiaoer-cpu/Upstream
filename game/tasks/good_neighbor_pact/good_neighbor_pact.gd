@@ -32,6 +32,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -90,7 +91,7 @@ func _refresh(animate := false) -> void:
 	world.set_progress(record, animate)
 	hud.set_location(copy.autumn if record.done else copy.period, copy.place)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var marks := [record.merchants_surveyed, record.pact_drafted, record.sealed, record.wall_hung, record.door_hung]
 	var steps := []
 	var shortcuts := []
@@ -119,9 +120,9 @@ func _beat(speaker: String, line: String, ids: Array, holding := false) -> void:
 			if index < record.clause_count:
 				label += " ✓"
 			disabled = index > record.clause_count
-		choices.append({"id": id, "label": label, "disabled": disabled})
+		choices.append({"id": id, "label": label, "disabled": disabled, "accent": id == "leave"})
 	dialogue.show_beat(copy.speakers[speaker], line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 158.0, "show_continue": false,
+		"capture_confirm_keys": not holding, "show_continue": false,
 	})
 
 
@@ -400,6 +401,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		brand_pointer = NO_POINTER
 		world.set_brand_press(0.0)
+
+
+func _handle_escape() -> bool:
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
 
 
 func _close() -> void:

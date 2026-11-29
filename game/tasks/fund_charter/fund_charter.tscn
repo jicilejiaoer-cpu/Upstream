@@ -172,12 +172,12 @@ transform = Transform3D(0.997, 0, -0.070, 0, 1, 0, 0.070, 0, 0.997, 2.02, 0.01, 
 [node name="Ambience" type="AudioStreamPlayer" parent="Audio"]
 unique_name_in_owner = true
 stream = ExtResource("13_ambience")
-volume_db = -17.0
+volume_db = -16.0
 
 [node name="SfxPaper" type="AudioStreamPlayer" parent="Audio"]
 unique_name_in_owner = true
 stream = ExtResource("14_turn")
-volume_db = -6.0
+volume_db = -8.0
 
 [node name="SfxAbacus" type="AudioStreamPlayer" parent="Audio"]
 unique_name_in_owner = true
@@ -197,7 +197,7 @@ volume_db = -9.0
 [node name="SfxStamp" type="AudioStreamPlayer" parent="Audio"]
 unique_name_in_owner = true
 stream = ExtResource("18_stamp")
-volume_db = -2.0
+volume_db = -5.0
 
 [node name="SfxCancel" type="AudioStreamPlayer" parent="Audio"]
 unique_name_in_owner = true

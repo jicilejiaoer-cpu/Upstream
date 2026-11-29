@@ -11,6 +11,7 @@ var _actor: Node3D
 var _points: Node
 var _labels: Dictionary
 
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var copy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COPY))
@@ -24,10 +25,25 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 
+
 func _layout() -> void:
+	var compact := size.x > 1.0 and size.x <= 1020.0
+	%Help.add_theme_font_size_override("font_size", 12 if compact else 13)
+	%Action.add_theme_font_size_override("font_size", 16 if compact else 18)
+	%Key.add_theme_font_size_override("font_size", 14 if compact else 16)
+	%HelpTag.reset_size()
 	var extra := 56.0 if size.x < 680.0 else 0.0
-	$PromptAnchor.offset_top = -103.0 - extra
-	$PromptAnchor.offset_bottom = -40.0 - extra
+	if %Prompt.visible and %HelpTag.visible:
+		var prompt_ctrl := %Prompt as Control
+		var help_ctrl := %HelpTag as Control
+		var prompt_w: float = maxf(prompt_ctrl.custom_minimum_size.x, prompt_ctrl.size.x)
+		var prompt_left: float = size.x * 0.5 - prompt_w * 0.5
+		var help_right: float = help_ctrl.offset_left + maxf(help_ctrl.get_combined_minimum_size().x, help_ctrl.size.x)
+		if help_right + 16.0 > prompt_left:
+			extra = maxf(extra, 42.0)
+	$PromptAnchor.offset_top = -96.0 - extra
+	$PromptAnchor.offset_bottom = -36.0 - extra
+
 
 ## All descendant FieldInteractionPoints of points_root belong to this HUD's scene.
 func bind_scene(actor: Node3D, points_root: Node, labels: Dictionary, region: String, place: String) -> void:
@@ -38,20 +54,27 @@ func bind_scene(actor: Node3D, points_root: Node, labels: Dictionary, region: St
 	set_location(region, place)
 	refresh()
 
+
 func set_location(region: String, place: String) -> void:
 	%Location.set_location(region, place)
+
 
 func set_help(value: String) -> void:
 	%Help.text = value
 	%HelpTag.visible = active and not value.is_empty()
+	_layout()
+
 
 func set_active(value: bool) -> void:
 	active = value
 	%HelpTag.visible = active and not %Help.text.is_empty()
 	refresh()
+	_layout()
+
 
 func _process(_delta: float) -> void:
 	refresh()
+
 
 func refresh() -> void:
 	var nearest: FieldInteractionPoint
@@ -76,15 +99,18 @@ func refresh() -> void:
 			var label := str(_labels[String(current.action_id)])
 			%Action.text = label
 			%Prompt.accessibility_name = label
-			%Prompt.custom_minimum_size = %ActionRow.get_combined_minimum_size() + Vector2(32, 16)
+			%Prompt.custom_minimum_size = %ActionRow.get_combined_minimum_size() + Vector2(30, 14)
+		_layout()
 	if current and show_aim_marker:
 		var point_px := camera.unproject_position(current.global_position)
 		%Aim.global_position = point_px - %Aim.size * 0.5 - Vector2(0, 18)
+
 
 func _request() -> void:
 	refresh()
 	if current:
 		interaction_requested.emit(current.action_id)
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and active and current and event is InputEventKey and event.pressed and not event.echo:

@@ -1,81 +1,113 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=8 format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/village_print.otf" id="font"]
+[ext_resource type="Font" path="res://components/field_visit/qingshan_serif.tres" id="1_serif"]
 
 [sub_resource type="StyleBoxFlat" id="Night"]
-bg_color = Color(0.094, 0.185, 0.166, 0.96)
-content_margin_left = 18.0
-content_margin_top = 9.0
-content_margin_right = 18.0
-content_margin_bottom = 9.0
-border_color = Color(0.71, 0.66, 0.52, 0.62)
+bg_color = Color(0.075, 0.155, 0.138, 0.95)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
+border_color = Color(0.81, 0.72, 0.5, 0.68)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
+shadow_color = Color(0.02, 0.04, 0.035, 0.42)
+shadow_size = 10
+shadow_offset = Vector2(0, 3)
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="NightHover"]
-bg_color = Color(0.155, 0.277, 0.233, 1)
-content_margin_left = 18.0
-content_margin_top = 9.0
-content_margin_right = 18.0
-content_margin_bottom = 9.0
-border_color = Color(0.85, 0.72, 0.46, 1)
+bg_color = Color(0.135, 0.245, 0.21, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
+border_color = Color(0.91, 0.81, 0.56, 0.98)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
+shadow_color = Color(0.02, 0.04, 0.035, 0.48)
+shadow_size = 12
+shadow_offset = Vector2(0, 3)
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Location"]
-bg_color = Color(0.078, 0.16, 0.149, 0.94)
-content_margin_left = 17.0
-content_margin_top = 11.0
-content_margin_right = 21.0
-content_margin_bottom = 12.0
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
+bg_color = Color(0.068, 0.14, 0.125, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.81, 0.72, 0.5, 0.58)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+shadow_color = Color(0.02, 0.04, 0.035, 0.36)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+content_margin_left = 15.0
+content_margin_top = 9.0
+content_margin_right = 19.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="HelpTag"]
+bg_color = Color(0.068, 0.14, 0.125, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.81, 0.72, 0.5, 0.54)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+shadow_color = Color(0.02, 0.04, 0.035, 0.32)
+shadow_size = 6
+shadow_offset = Vector2(0, 2)
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="Keycap"]
-bg_color = Color(0.958, 0.933, 0.856, 1)
-content_margin_left = 8.0
-content_margin_top = 2.0
-content_margin_right = 8.0
-content_margin_bottom = 2.0
+bg_color = Color(0.961, 0.929, 0.851, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
+content_margin_left = 7.0
+content_margin_top = 2.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="Focus"]
-bg_color = Color(0, 0, 0, 0)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_color = Color(0.68, 0.39, 0.16, 1)
+draw_center = false
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
+border_color = Color(0.88, 0.75, 0.46, 0.95)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
-draw_center = false
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
 
 [resource]
-default_font = ExtResource("font")
-default_font_size = 18
+default_font = ExtResource("1_serif")
+default_font_size = 16
 Prompt/base_type = &"Button"
 Prompt/styles/normal = SubResource("Night")
 Prompt/styles/hover = SubResource("NightHover")
@@ -83,5 +115,7 @@ Prompt/styles/pressed = SubResource("NightHover")
 Prompt/styles/focus = SubResource("Focus")
 Location/base_type = &"PanelContainer"
 Location/styles/panel = SubResource("Location")
+HelpTag/base_type = &"PanelContainer"
+HelpTag/styles/panel = SubResource("HelpTag")
 Keycap/base_type = &"PanelContainer"
 Keycap/styles/panel = SubResource("Keycap")

@@ -74,6 +74,13 @@ func _test_theme() -> void:
 	_check(theme.get_stylebox("panel", "SealDock") != null, "task_theme defines SealDock stylebox")
 	_check(theme.get_stylebox("normal", "SealButton") != null, "task_theme defines SealButton stylebox")
 	_check(theme.get_stylebox("normal", "PaperTab") != null, "task_theme defines PaperTab stylebox")
+	_check(theme.get_stylebox("normal", "WorldPin") != null, "task_theme defines WorldPin stylebox")
+	_check(theme.get_stylebox("normal", "WorldPinPrimary") != null, "task_theme defines WorldPinPrimary stylebox")
+	var visit_theme := load("res://components/field_visit/field_visit_theme.tres") as Theme
+	var map_theme := load("res://scenes/ui/chapter_map_theme.tres") as Theme
+	var shared_font := load("res://components/field_visit/qingshan_serif.tres") as Font
+	_check(shared_font != null and theme.default_font == shared_font and visit_theme.default_font == shared_font and map_theme.default_font == shared_font,
+		"task_theme, field_visit_theme and chapter_map_theme share qingshan_serif.tres")
 
 
 func _test_meter_and_journal(hud: Control) -> void:
@@ -94,6 +101,8 @@ func _test_meter_and_journal(hud: Control) -> void:
 	var txt2 := meter.summary_text()
 	_check("水质 52／Ⅲ 类" in txt2 and "烟火 35" in txt2 and "筹码 33" in txt2 and "否决印 2 次" in txt2 and "已归档" in txt2,
 		"FieldMeterStrip formats active readings with vetoes and extra tag (%s)" % txt2)
+	meter.set_standard_readings({"clarity": 80, "warmth": 70, "tokens": 20, "vetoes": 0, "spring": true})
+	_check("否决印 0 次" in meter.summary_text(), "FieldMeterStrip keeps veto reading visible after spring opens")
 	_check(FieldMeterStrip.water_class(75) == "Ⅱ 类" and FieldMeterStrip.water_class(90) == "Ⅰ 类",
 		"FieldMeterStrip water_class thresholds match IV/III/II/I tiers")
 

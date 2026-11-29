@@ -41,6 +41,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_shortcut)
@@ -103,7 +104,7 @@ func _refresh(animate := false) -> void:
 	world.set_progress(record, animate)
 	hud.set_location(copy.period, copy.place)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": true})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var count := _round_count()
 	var steps := []
 	var shortcuts := []
@@ -124,9 +125,9 @@ func _beat(speaker: String, line: String, ids: Array, holding := false, hint := 
 		var label: String = copy.relics[relic] if relic >= 0 else copy.choices[id]
 		if relic >= 0 and _placed(relic):
 			label += " ✓"
-		choices.append({"id": id, "label": label})
+		choices.append({"id": id, "label": label, "accent": id == "leave"})
 	dialogue.show_beat(speaker, line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 145.0,
+		"capture_confirm_keys": not holding,
 		"show_continue": false, "minimal": speaker.is_empty(), "hint": hint,
 	})
 
@@ -207,7 +208,7 @@ func _answer() -> void:
 
 func _seal_table() -> void:
 	if record.done:
-		_beat(copy.worker, copy.archive, ["read_book", "epilogue", "look_basin", "continue"])
+		_beat(copy.worker, copy.archive, ["read_book", "epilogue", "look_basin", "continue", "leave"])
 	elif record.villages_convened:
 		world.show_seal_ceremony(true)
 		seal.show()
@@ -431,18 +432,25 @@ func _on_choice(id: String) -> void:
 		"skip_epilogue": _finish_epilogue()
 
 
+func _handle_escape() -> bool:
+	if epilogue_playing:
+		_finish_epilogue()
+		return true
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if drawer.visible or not dialogue.is_open() or _locked():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if epilogue_playing and event.keycode in [KEY_ESCAPE, KEY_F, KEY_ENTER, KEY_SPACE]:
+		if epilogue_playing and event.keycode in [KEY_F, KEY_ENTER, KEY_SPACE]:
 			_finish_epilogue()
 			get_viewport().set_input_as_handled()
-		elif seal.visible and event.keycode in [KEY_F, KEY_ESCAPE]:
-			if event.keycode == KEY_F:
-				dialogue.trigger_choice(dialogue.active_choice_id())
-			else:
-				_close()
+		elif seal.visible and event.keycode == KEY_F:
+			dialogue.trigger_choice(dialogue.active_choice_id())
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -485,7 +493,6 @@ func _input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_LEFT: _turn_page(-1)
 			KEY_RIGHT: _turn_page(1)
-			KEY_ESCAPE: actions.set_journal_open(false)
 			_: return
 		get_viewport().set_input_as_handled()
 		return

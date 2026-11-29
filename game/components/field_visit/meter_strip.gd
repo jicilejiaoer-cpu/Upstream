@@ -116,7 +116,8 @@ func set_standard_readings(progress: Dictionary, extra_text := "", options := {}
 		"text": (String(options.get("tokens_fmt", "筹码 %d")) % tokens),
 		"color": COLOR_TOKENS,
 	})
-	if bool(options.get("show_vetoes", vetoes > 0)):
+	var default_vetoes := vetoes > 0 or bool(progress.get("spring", false))
+	if bool(options.get("show_vetoes", default_vetoes)):
 		items.append({"text": "否决印 %d 次" % vetoes, "color": COLOR_VETO})
 	if not extra_text.strip_edges().is_empty():
 		items.append({

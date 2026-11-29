@@ -1,0 +1,7 @@
+[gd_resource type="SystemFont" load_steps=2 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/village_print.otf" id="1_print"]
+
+[resource]
+font_names = PackedStringArray("Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "PingFang SC", "SimSun")
+fallbacks = [ExtResource("1_print")]
