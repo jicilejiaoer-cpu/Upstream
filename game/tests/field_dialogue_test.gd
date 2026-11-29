@@ -75,6 +75,12 @@ func _six_choices(overlay: FieldDialogueOverlay, picked: Array[String]) -> void:
 		return
 	var visible_rows := root.get_visible_rect().intersection(scroll.get_global_rect())
 	var previous := Rect2()
+	# Resizing a native window can place the OS cursor over any choice.
+	# Move to the first row before exercising both keyboard wrap directions.
+	var hover := InputEventMouseMotion.new()
+	hover.position = root.get_final_transform() * overlay.choice_item("0").get_global_rect().get_center()
+	root.push_input(hover)
+	await process_frame
 	await _key(KEY_UP)
 	_check(overlay.active_choice_id() == "5", "Keyboard can focus the last row from the first")
 	await _key(KEY_S)
@@ -249,6 +255,9 @@ func _run() -> void:
 	overlay.hide_dialogue()
 	_check(not overlay.is_open(), "hide_dialogue closes overlay cleanly")
 
+	if DisplayServer.get_name() != "headless":
+		# Let the final confirmation chime finish before tearing the window down.
+		await create_timer(0.6).timeout
 	layer.queue_free()
 	await process_frame
 	for failure in failures:
