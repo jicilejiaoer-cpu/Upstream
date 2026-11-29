@@ -13,6 +13,7 @@ var _view_zoom := 1.0
 var _unit := 1.0
 var _pulse_time := 0.0
 var _drop_t := -1.0
+var _still_drop: Tween
 var _badge_center := Vector2.ZERO
 var _badge_radius := 12.0
 var _medallion_center := Vector2.ZERO
@@ -52,17 +53,24 @@ func _process(delta: float) -> void:
 
 
 func play_ink_drop() -> void:
+	clear_ink_drop()
 	if EntryPreferences.reduced_motion:
 		_drop_t = 0.25
 		queue_redraw()
-		var tw := create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void:
-			_drop_t = -1.0
-			queue_redraw()
-		)
+		_still_drop = create_tween()
+		_still_drop.tween_interval(0.9)
+		_still_drop.tween_callback(clear_ink_drop)
 		return
 	_drop_t = 0.0
+	_position_avatar()
+	queue_redraw()
+
+
+func clear_ink_drop() -> void:
+	if _still_drop:
+		_still_drop.kill()
+		_still_drop = null
+	_drop_t = -1.0
 	_position_avatar()
 	queue_redraw()
 

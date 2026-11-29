@@ -16,6 +16,7 @@ var _resume_after_turn := false
 var _came_from_task := false
 var _previous_aspect: Window.ContentScaleAspect
 var _uses_full_window := false
+var _volume_copy: Dictionary
 
 @onready var book = $Book
 @onready var panorama = $Panorama
@@ -23,6 +24,8 @@ var _uses_full_window := false
 @onready var task_card = $TaskCard
 @onready var developer_panel = $DeveloperPanel
 @onready var prompt = $RestartPrompt
+@onready var volume_panel = $VolumePanel
+@onready var volume_button: Button = $VolumeButton
 @onready var menu = $FieldMenu
 @onready var arrival = $Arrival
 
@@ -49,6 +52,10 @@ func _ready() -> void:
 	book.index_requested.connect(activate_item.bind("index"))
 	book.opened.connect(_display_map.bind(true))
 	var copy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/book_progress.json"))
+	_volume_copy = copy.volumes
+	volume_button.pressed.connect(activate_item.bind("volumes"))
+	volume_panel.dismissed.connect(_leave_volumes)
+	volume_panel.changed.connect(_volume_changed)
 	prompt.configure(copy, book)
 	$SaveNotice.text = copy.unsaved
 	prompt.cancelled.connect(_keep_journal)
@@ -98,6 +105,9 @@ func _show_cover() -> void:
 	book.set_input_enabled(true)
 	book.reset_cover()
 	book.refresh_progress(OldVisit.has_opened, OldVisit.site_name(OldVisit.last_site), OldVisit.visited.size(), OldVisit.site_count(), OldVisit.last_site)
+	book.link_cover_action(volume_button)
+	_refresh_volume_button()
+	volume_button.show()
 	book.focus_default()
 	var music := get_node_or_null("/root/FieldMusic")
 	if music and music.has_method("set_context"):
@@ -105,6 +115,7 @@ func _show_cover() -> void:
 
 
 func _display_map(from_book: bool, mark_opened := true) -> void:
+	volume_button.hide()
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
 	$SaveNotice.visible = mark_opened and not OldVisit.mark_opened()
@@ -137,6 +148,7 @@ func _finish_reveal() -> void:
 
 
 func _turn_book(resume: bool, from_register := false) -> void:
+	volume_button.hide()
 	page = Page.TURNING
 	_resume_after_turn = resume
 	if not from_register:
@@ -144,7 +156,44 @@ func _turn_book(resume: bool, from_register := false) -> void:
 	book.play_open(EntryPreferences.reduced_motion)
 
 
+func _refresh_volume_button() -> void:
+	volume_button.text = _volume_copy.title
+	for volume: Dictionary in TaskLink.volumes():
+		if volume.active:
+			volume_button.text = _volume_copy.cover % int(volume.id)
+			break
+	volume_button.accessibility_name = volume_button.text
+
+
+func _turn_volume_page() -> void:
+	if not FieldAudio.is_headless():
+		$Sound.turn_page()
+
+
+func _leave_volumes() -> void:
+	_turn_volume_page()
+	book.set_input_enabled(true)
+	volume_button.show()
+	volume_button.grab_focus()
+
+
+func _volume_changed() -> void:
+	if _echo:
+		_echo.kill()
+		_echo = null
+	_has_known_pins = false
+	_known_pin_ids.clear()
+	_returning_from_visit = false
+	_came_from_task = false
+	_resume_after_turn = false
+	panorama.reset_for_volume(TaskLink.display_snapshot())
+	_turn_volume_page()
+	_show_cover()
+	volume_button.grab_focus()
+
+
 func _keep_journal() -> void:
+	volume_button.show()
 	$Sound.turn_page()
 	book.set_input_enabled(true)
 	book.focus_restart()
@@ -163,14 +212,20 @@ func _restart_journal() -> void:
 
 
 func activate_item(id: String) -> void:
-	if prompt.visible or menu.visible or records.visible or task_card.visible or developer_panel.visible or arrival.busy:
+	if prompt.visible or volume_panel.visible or menu.visible or records.visible or task_card.visible or developer_panel.visible or arrival.busy:
 		return
 	if page == Page.COVER:
 		if id == "book":
 			_turn_book(not OldVisit.last_site.is_empty())
 		elif id == "index" and OldVisit.has_opened:
 			_turn_book(false)
+		elif id == "volumes":
+			_turn_volume_page()
+			book.set_input_enabled(false)
+			volume_button.hide()
+			volume_panel.open()
 		elif id == "restart" and OldVisit.has_opened:
+			volume_button.hide()
 			$Sound.turn_page()
 			book.set_input_enabled(false)
 			prompt.ask(OldVisit.site_name(OldVisit.last_site), OldVisit.visited.size(), OldVisit.site_count())
@@ -408,6 +463,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func screen_point(id: String) -> Vector2:
 	if page == Page.COVER:
+		if id == "volumes" and volume_button.is_visible_in_tree():
+			return volume_button.get_global_rect().get_center()
 		if id == "book":
 			return book.screen_point()
 		if id == "restart":

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/field_menu.tscn" id="menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_arrival.tscn" id="arrival"]
 [ext_resource type="PackedScene" path="res://scenes/ui/restart_journal.tscn" id="restart"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_volumes.tscn" id="volumes"]
 [ext_resource type="Script" path="res://src/audio/field_desk_audio.gd" id="sound"]
 [ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="theme"]
 
@@ -35,6 +36,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="VolumeButton" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 20.0
+offset_right = -22.0
+offset_bottom = 78.0
+theme_type_variation = &"MapAction"
 
 [node name="Panorama" parent="." instance=ExtResource("map")]
 layout_mode = 1
@@ -87,6 +98,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="VolumePanel" parent="." instance=ExtResource("volumes")]
+layout_mode = 1
 
 [node name="FieldMenu" parent="." instance=ExtResource("menu")]
 layout_mode = 1

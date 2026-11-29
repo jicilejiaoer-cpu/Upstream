@@ -247,6 +247,15 @@ func set_input_enabled(value: bool) -> void:
 	_show_focus()
 
 
+func link_cover_action(action: Button) -> void:
+	# The projected book, its two bookmarks, and the volume index share one Tab ring.
+	var last: Control = _restart_target if _has_history else self
+	last.focus_next = last.get_path_to(action)
+	action.focus_previous = action.get_path_to(last)
+	action.focus_next = action.get_path_to(self)
+	focus_previous = get_path_to(action)
+
+
 func focus_default() -> void:
 	if _enabled and is_visible_in_tree():
 		grab_focus()

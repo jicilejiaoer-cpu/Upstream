@@ -50,6 +50,7 @@ var debug_override: Dictionary = {}
 var content := ContentCatalog.new()
 var save_path := SAVE_PATH
 var map_save_path := "user://upstream_chapter_map.json"
+var volume_write_check: Callable
 var _map_slot := ""
 var _map_presented: Dictionary = {}
 var _map_feedback: Array[Dictionary] = []
@@ -537,6 +538,8 @@ func chapter_map_snapshot() -> Dictionary:
 
 
 func submit_map_task(id: String, op: String, args: Dictionary = {}) -> bool:
+	if volume_write_check.is_valid() and not volume_write_check.call(map_save_path):
+		return false
 	if _map_slot != map_save_path or not sim.has("chapterMap"):
 		begin_chapter_map()
 	var result := SimStep.step(sim, {"type": "mapTask", "id": id, "op": op, "args": args})

@@ -7,5 +7,23 @@
   "keep": "保留这册",
   "start": "开始新一册",
   "error": "新手记未能保存。\n旧册记录仍在，可重试或合回旧册。",
-  "unsaved": "本次翻页未能保存。"
+  "unsaved": "本次翻页未能保存。",
+  "volumes": {
+    "title": "主线分册",
+    "cover": "主线分册 · 第 %d 册",
+    "active": "第 %d 册　·　当前使用",
+    "switch_to": "打开第 %d 册",
+    "new_button": "新开一册",
+    "close": "返回封面",
+    "cancel": "取消",
+    "new_title": "新开一册？",
+    "switch_title": "打开第 %d 册？",
+    "new_note": "从主线开头走访。当前册的进度和书签会保留。",
+    "switch_note": "接着这册的主线进度和走访书签继续。",
+    "new_confirm": "开新册",
+    "switch_confirm": "换到这册",
+    "new_error": "新册未能保存，请重试。",
+    "switch_error": "这册未能打开，请重试。",
+    "list_error": "未能读取分册目录。请返回封面重试。"
+  }
 }

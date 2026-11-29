@@ -185,6 +185,9 @@ static func apply(tx: Settlement, op: String) -> void:
 
 | 调用 | 作用 |
 | --- | --- |
+| `TaskLink.volumes() -> Array[Dictionary]` | 按册号返回 `{id: int, active: bool}`。首册为 1，当前册的 `active` 为真。无法读取分册索引时返回空列表。 |
+| `TaskLink.new_volume() -> bool` | 保留已有各册，另建一册，从主线初始读数与村图首页开始。 |
+| `TaskLink.switch_volume(id: int) -> bool` | 续读指定册的主线、地点印记和上次停留位置。重选当前册成功且不会重放地图反馈。 |
 | `TaskLink.tasks() -> Dictionary` | 全部清单，键为任务 ID。 |
 | `TaskLink.tasks_at(site) -> Array[String]` | 挂在该地点且有场景的任务，默认入口排第一。同一地点出现多个任务时，由地图决定各自的入口。 |
 | `TaskLink.map_pins(state := {}) -> Array[Dictionary]` | 全部在清单里声明了 `map_pin` 的任务标，含已解析的头像路径、当前状态（`new`/`active`/`waiting`/`refused`/`done`）、角标与目标清单。只读快照，不触发写盘。 |
@@ -198,6 +201,10 @@ static func apply(tx: Settlement, op: String) -> void:
 | `TaskLink.snapshot()`、`TaskLink.display_snapshot()` | 前者是已存档的数值，后者是地图已经演到的数值。画读数用后者。 |
 | `TaskLink.next_feedback()`、`TaskLink.acknowledge(event)` | 取队首的一条变化，演完后确认。确认会让 `display_snapshot()` 前进一步。 |
 | 信号 `settled`、`checkpoint_loaded` | 有新的结算入队，或换了存档槽。 |
+
+书封在没有任务进行时调用分册接口。开新册或换册成功后，`checkpoint_loaded` 通知地图重读读数、任务标记与信物。写盘失败时保留当前册的数值和书签；现场有活动任务时，两种请求均返回 `false`。音量、字幕、减少动态、六季经营存档和序章标记沿用原设置。
+
+已有主线地图与走访书签始终是第一册，分别使用 `user://upstream_chapter_map.json` 和 `user://old_qingshan_visits.json`。新册按号各存一对文件。索引记录上次选择，下一次启动会恢复该册。索引不存在且已有分册目录、或索引内容损坏时，保留现有文件并停止主线与书签写入。临时测试可用 `TaskLink.configure_volume_storage(旧主线文件路径, 旧书签文件路径)` 将整组分册绑定到隔离目录，返回值表示选中册是否可读。
 
 一条变化的格式如下。同一次 `submit` 产生的各条共用 `revision`，`index` 从 0 起，最后一条 `last` 为真。
 

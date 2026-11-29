@@ -44,11 +44,12 @@ func _run() -> void:
 	_check_settlement()
 	_check_visit(link, journal)
 	await _check_map(link, store, preferences)
+	_check_volumes(link, store, journal)
 
 	for failure in failures:
 		push_error(failure)
 	if failures.is_empty():
-		print("PASS: task packages, map and scene boundary, typed settlement, visits and ordered map feedback")
+		print("PASS: task packages, map and scene boundary, typed settlement, visits, ordered feedback and campaign volumes")
 	quit(0 if failures.is_empty() else 1)
 
 
@@ -385,6 +386,105 @@ func _check_map(link: Node, store: Node, preferences: Node) -> void:
 	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
 	for frame in 6:
 		await physics_frame
+
+
+func _check_volumes(link: Node, store: Node, journal: Node) -> void:
+	for method in ["volumes", "new_volume", "switch_volume", "configure_volume_storage"]:
+		if not link.has_method(method):
+			_check(false, "Missing campaign volume method: " + method)
+			return
+	var original_map: String = store.map_save_path
+	var original_journal: String = journal.save_path
+	var finished: Dictionary = link.tasks().five_villages_river.fixtures.done
+	var file := FileAccess.open(original_map, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "map": finished}, "\t") + "\n  \n")
+	file.close()
+	var pose := {"x": 1.25, "z": 2.75, "yaw": 0.45}
+	journal.record_stop("hall", pose, "five_villages_river")
+	file = FileAccess.open(original_journal, FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_string("\n  \t\n")
+	file.close()
+	var chapter_bytes := FileAccess.get_file_as_bytes(original_map)
+	var journal_bytes := FileAccess.get_file_as_bytes(original_journal)
+	_check(link.configure_volume_storage(original_map, original_journal), "Adopt pre-volume files in place")
+	store.begin_chapter_map()
+	_check_volume_rows(link, [1], 1)
+	var first_state: Dictionary = link.snapshot()
+	var first_gallery: Dictionary = link.keepsake_gallery()
+	_check(first_gallery.ending.tier == "true_upstream" and first_gallery.unlocked_count > 0,
+			"The existing ending and keepsakes are available in volume one")
+	var loads := [0]
+	link.checkpoint_loaded.connect(func() -> void: loads[0] += 1)
+	if not link.new_volume():
+		_check(false, "Create the second campaign volume")
+		return
+	_check_volume_rows(link, [1, 2], 2)
+	_check(store.map_save_path != original_map and journal.save_path != original_journal,
+			"Each volume owns its chapter checkpoint and walking journal")
+	_check(link.snapshot() == Rules.initial_state() and journal.has_opened and journal.visited.is_empty()
+			and journal.last_task.is_empty() and journal.walk_pose.is_empty(), "The new volume opens on a fresh map")
+	var new_gallery: Dictionary = link.keepsake_gallery()
+	_check(new_gallery.unlocked_count == 0 and not new_gallery.ending.unlocked, "An unopened chapter grants no inherited keepsakes or ending")
+	_check(link.switch_volume(2) and not link.switch_volume(0) and not link.switch_volume(99) and loads[0] == 1,
+			"Reselecting the current volume or requesting an unknown one does not reload it")
+	link.begin("reservoir_sample", {"home": ""})
+	link.entry()
+	_check(link.submit("sample"), "Save new progress in the second volume")
+	link.remember("lake", {"x": -4.0, "z": 2.0, "yaw": 0.1})
+	_check(not link.new_volume() and not link.switch_volume(1) and link.active() == "reservoir_sample",
+			"An ongoing visit stays bound to its volume")
+	link.end()
+	var sampled: Dictionary = link.snapshot()
+	var event: Dictionary = link.next_feedback()
+	_check(not event.is_empty(), "The second volume has its own pending feedback")
+	var staging := original_map.get_basename() + ".volumes/index.json.%d.tmp" % OS.get_process_id()
+	if DirAccess.make_dir_absolute(staging) != OK:
+		_check(false, "Create the write-failure fixture for the volume index")
+		return
+	var errors := Engine.print_error_messages
+	Engine.print_error_messages = false
+	var switched: bool = link.switch_volume(1)
+	var created: bool = link.new_volume()
+	Engine.print_error_messages = errors
+	DirAccess.remove_absolute(staging)
+	_check(not switched and not created and loads[0] == 1, "A failed index write cannot move the player to a different volume")
+	_check_volume_rows(link, [1, 2], 2)
+	_check(link.snapshot() == sampled and journal.last_site == "lake" and link.next_feedback() == event,
+			"Failed switches keep the in-memory task state, bookmark and queued feedback")
+	_check(link.switch_volume(1) and loads[0] == 2, "Switch back to the original volume")
+	_check_volume_rows(link, [1, 2], 1)
+	_check(link.snapshot() == first_state and link.keepsake_gallery() == first_gallery and link.next_feedback().is_empty(),
+			"Returning restores the sealed ending and choices without displaying the other volume's events")
+	_check(journal.last_site == "hall" and journal.last_task == "five_villages_river" and journal.walk_pose == pose,
+			"Returning restores the exact original task bookmark")
+	_check(FileAccess.get_file_as_bytes(original_map) == chapter_bytes and FileAccess.get_file_as_bytes(original_journal) == journal_bytes,
+			"Migration, creating, failing and switching all preserve the original two files byte for byte")
+	_check(link.switch_volume(2) and link.snapshot() == sampled and journal.last_task == "reservoir_sample",
+			"The new playthrough can itself be resumed")
+	file = FileAccess.open(original_map, FileAccess.WRITE)
+	file.store_string("{damaged")
+	file.close()
+	_check(not link.switch_volume(1) and link.snapshot() == sampled
+			and FileAccess.get_file_as_string(original_map) == "{damaged", "Refuse an unreadable target without resetting either playthrough")
+	var index_path := original_map.get_basename() + ".volumes/index.json"
+	file = FileAccess.open(index_path, FileAccess.WRITE)
+	file.store_string("{damaged")
+	file.close()
+	_check(link.volumes().is_empty() and not link.new_volume() and not link.switch_volume(2)
+			and FileAccess.get_file_as_string(index_path) == "{damaged", "A damaged catalog cannot be replaced by a fresh one")
+
+
+func _check_volume_rows(link: Node, ids: Array, selected: int) -> void:
+	var listed: Array = []
+	var active: Array = []
+	for row: Dictionary in link.volumes():
+		_check(row.get("id") is int and row.get("active") is bool, "Volume identifiers and selection flags are typed")
+		listed.append(row.get("id"))
+		if row.get("active", false):
+			active.append(row.get("id"))
+	listed.sort()
+	_check(listed == ids and active == [selected], "The volume list must contain %s with volume %d selected" % [ids, selected])
 
 
 func _check(ok: bool, message: String) -> void:

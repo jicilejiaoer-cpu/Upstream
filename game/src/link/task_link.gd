@@ -10,6 +10,7 @@ signal checkpoint_loaded
 ## A task hosted inside the map asked to close. The host removes it.
 signal left(task: String)
 
+const ChapterVolumes = preload("res://src/store/chapter_volumes.gd")
 const Registry = preload("res://src/sim/task_registry.gd")
 const Rules = preload("res://src/sim/chapter_map.gd")
 const DEFAULT_ORDER := 100.0
@@ -38,14 +39,105 @@ const ENDING_CATALOG := {
 var _visit: Dictionary = {}
 var _returned: Dictionary = {}
 var _serial := 0
+var _volumes: ChapterVolumes
+var _bound_id := 1
+var _bound_map := ""
+var _bound_visits := ""
+var _readable_volume := false
 
 
 func _ready() -> void:
 	GameStore.map_feedback_available.connect(settled.emit)
 	GameStore.map_checkpoint_loaded.connect(checkpoint_loaded.emit)
+	GameStore.volume_write_check = _allow_volume_write
+	OldVisit.volume_write_check = _allow_volume_write
+	configure_volume_storage(GameStore.map_save_path, OldVisit.save_path)
 
 
 # ---- Map side ----------------------------------------------------------------
+
+## Bind the original pair and restore the durable selection. Tests and previews
+## can pass paths under their private directory without touching the player's books.
+func configure_volume_storage(legacy_map: String, legacy_journal: String) -> bool:
+	if not active().is_empty() or legacy_map.is_empty() or legacy_journal.is_empty() or legacy_map == legacy_journal:
+		return false
+	var storage := ChapterVolumes.new(legacy_map, legacy_journal)
+	var catalog := storage.index()
+	var id := int(catalog.get("active", 1))
+	var readable := not catalog.is_empty() and storage.readable(id)
+	if not readable and _volumes != null and legacy_map == _volumes.legacy_map and legacy_journal == _volumes.legacy_visits:
+		_readable_volume = false
+		return false
+	_volumes = storage
+	_readable_volume = readable
+	if id == 1 and GameStore.map_save_path == legacy_map and OldVisit.save_path == legacy_journal:
+		# A normal first launch used to load only the travel journal. Preserve the
+		# lazy chapter snapshot (including the independent six-season simulation).
+		_bound_id = 1
+		_bound_map = legacy_map
+		_bound_visits = legacy_journal
+	else:
+		_bind_volume(id)
+	return readable
+
+
+func _check_volume_paths() -> void:
+	if _volumes == null or GameStore.map_save_path != _bound_map or OldVisit.save_path != _bound_visits:
+		configure_volume_storage(GameStore.map_save_path, OldVisit.save_path)
+
+
+func _bind_volume(id: int) -> void:
+	_bound_id = id
+	_bound_map = _volumes.map_path(id)
+	_bound_visits = _volumes.visits_path(id)
+	_visit.clear()
+	_returned.clear()
+	OldVisit.save_path = _bound_visits
+	GameStore.map_save_path = _bound_map
+	GameStore.begin_chapter_map()
+
+
+func _allow_volume_write(path: String) -> bool:
+	# Existing isolated consumers can still override an individual save path.
+	if path != _bound_map and path != _bound_visits:
+		return true
+	var catalog := _volumes.index(false)
+	return _readable_volume and not catalog.is_empty() and int(catalog.active) == _bound_id
+
+
+## Ordered main-story volumes, including the original save as number one.
+func volumes() -> Array[Dictionary]:
+	_check_volume_paths()
+	var catalog := _volumes.index()
+	var result: Array[Dictionary] = []
+	for id: int in catalog.get("ids", []):
+		result.append({"id": id, "active": id == catalog.active})
+	return result
+
+
+func new_volume() -> bool:
+	if not active().is_empty():
+		return false
+	_check_volume_paths()
+	var id := _volumes.create()
+	if id == 0:
+		return false
+	_readable_volume = true
+	_bind_volume(id)
+	return true
+
+
+func switch_volume(id: int) -> bool:
+	if not active().is_empty():
+		return false
+	_check_volume_paths()
+	if not _volumes.select(id):
+		return false
+	if id != _bound_id or not _readable_volume:
+		_readable_volume = true
+		_bind_volume(id)
+	return true
+
 
 func tasks() -> Dictionary:
 	return Registry.manifests()
