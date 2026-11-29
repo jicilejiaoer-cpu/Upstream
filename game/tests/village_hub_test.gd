@@ -259,6 +259,17 @@ func _check_guided_entry(path: String) -> void:
 	if not prefs.has_method("set_first_visit_guide_dismissed"):
 		failures.append("The device preferences must remember the first-visit guide")
 		return
+	visits.save_path = path.path_join("skipped-device-visits.json")
+	store.map_save_path = path.path_join("skipped-device-chapter.json")
+	store.begin_chapter_map()
+	if not await _open_map_with_keyboard():
+		return
+	var guide: Control = current_scene.panorama.get_node_or_null("FirstVisitGuide")
+	if guide == null:
+		failures.append("The map has a first-visit guide")
+		return
+	_check(not guide.is_visible_in_tree(), "The device's skip preference is honored even on a second fresh campaign")
+
 	prefs.set_first_visit_guide_dismissed(false)
 	visits.save_path = path.path_join("guided-visits.json")
 	store.map_save_path = path.path_join("returning-chapter.json")
@@ -270,10 +281,7 @@ func _check_guided_entry(path: String) -> void:
 	store.begin_chapter_map()
 	if not await _open_map_with_keyboard():
 		return
-	var guide: Control = current_scene.panorama.get_node_or_null("FirstVisitGuide")
-	if guide == null:
-		failures.append("The map has a first-visit guide")
-		return
+	guide = current_scene.panorama.get_node("FirstVisitGuide")
 	_check(not guide.is_visible_in_tree(), "An existing chapter with unfinished business suppresses automatic guidance")
 	await _item("first_visit_guide")
 	_check(guide.is_visible_in_tree(), "A returning player can explicitly read the same guidance")
