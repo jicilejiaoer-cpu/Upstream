@@ -15,6 +15,21 @@ var captures := ""
 var failed := false
 
 
+class PackRequest extends RefCounted:
+	signal finished(success: bool)
+	var key: String
+
+
+class DelayedRecordPacks extends "res://src/link/field_resource_packs.gd":
+	var requests: Array[PackRequest] = []
+
+	func prepare(task: String, _progress := Callable()) -> bool:
+		var request := PackRequest.new()
+		request.key = task
+		requests.append(request)
+		return await request.finished
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -54,10 +69,10 @@ func _mouse_button(point: Vector2, down: bool) -> void:
 	root.push_input(mouse, true)
 
 
-func _escape() -> void:
+func _key(code: Key) -> void:
 	for down in [true, false]:
 		var key := InputEventKey.new()
-		key.keycode = KEY_ESCAPE
+		key.keycode = code
 		key.pressed = down
 		root.push_input(key, true)
 	await process_frame
@@ -196,6 +211,74 @@ func _inspect_specimen(records: Control) -> void:
 	_check(turned and specimen.texture is ViewportTexture, "Dragging the illustration turns its three-dimensional original: " + asset)
 
 
+func _touch_turn(start: Vector2, amount: float) -> void:
+	for down in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.pressed = down
+		touch.position = start if down else start + Vector2(amount, 0.0)
+		root.push_input(touch, true)
+		if down:
+			var drag := InputEventScreenDrag.new()
+			drag.index = 0
+			drag.relative = Vector2(amount, 0.0)
+			drag.position = start + drag.relative
+			root.push_input(drag, true)
+	await process_frame
+
+
+func _check_delayed_art(loader: DelayedRecordPacks) -> void:
+	var specimen := current_scene.get_node("FieldRecords/%Specimen") as TextureRect
+	if not await _page("fund"):
+		return
+	var photo := specimen.texture
+	_check(photo != null and loader.requests.is_empty(), "The record opens with its illustration before any model request")
+	await _click(specimen.get_global_rect().get_center())
+	if not _check(loader.requests.size() == 1 and loader.requests[0].key == "record_objects", "Inspecting the object requests its shared pack"):
+		return
+	loader.requests[0].finished.emit(false)
+	_check(specimen.texture == photo, "A failed download leaves the illustrated record readable")
+	await _touch_turn(specimen.get_global_rect().get_center(), 38.0)
+	specimen.grab_focus()
+	await _key(KEY_ENTER)
+	if not _check(loader.requests.size() == 2 and specimen.texture == photo, "Touch retries once and the pending keyboard turn keeps the photograph"):
+		return
+	loader.requests[1].finished.emit(true)
+	var models := specimen.find_children("*", "Node3D", true, false)
+	var expected := photo.resource_path.get_basename() + ".glb"
+	var touch_amount := 38.0 / specimen.get_global_transform().get_scale().x * .016
+	var correct_angle := false
+	for model: Node3D in models:
+		if model.scene_file_path == expected:
+			correct_angle = absf(model.get_parent_node_3d().rotation.y - touch_amount - PI / 5) < 0.001
+	_check(specimen.texture is ViewportTexture and correct_angle, "The first touch drag and keyboard turn both reach the mounted model")
+	await _key(KEY_ESCAPE)
+	await _page("water")
+	specimen.grab_focus()
+	await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
+	await _page("water")
+	var reopened := specimen.texture
+	specimen.grab_focus()
+	await _key(KEY_ENTER)
+	if not _check(loader.requests.size() == 4, "Closing and reopening the same record starts independent view requests"):
+		return
+	loader.requests[2].finished.emit(true)
+	_check(specimen.texture == reopened and not specimen.texture is ViewportTexture, "A previous request cannot replace the newly opened photograph")
+	await _key(KEY_ENTER)
+	_check(loader.requests.size() == 4, "An obsolete completion cannot restart or cancel the current request")
+	loader.requests[3].finished.emit(true)
+	_check(specimen.texture is ViewportTexture, "The current page can still reveal its own model")
+	await _key(KEY_ESCAPE)
+	await _page("hearth")
+	await _click(specimen.get_global_rect().get_center())
+	await _key(KEY_ESCAPE)
+	if _check(loader.requests.size() == 5, "A final request is pending when the page closes"):
+		loader.requests[4].finished.emit(true)
+		_check(not specimen.texture is ViewportTexture and specimen.find_children("*", "SubViewport", true, false).is_empty(),
+				"A hidden record does not create a model when its request finishes")
+
+
 func _check_details(expected: Dictionary, photograph: bool) -> bool:
 	var records: Control = current_scene.get_node("FieldRecords")
 	var files := _files()
@@ -211,7 +294,7 @@ func _check_details(expected: Dictionary, photograph: bool) -> bool:
 		if photograph and id == "water":
 			await _capture("water_model")
 		if id == "hearth":
-			await _escape()
+			await _key(KEY_ESCAPE)
 		else:
 			await _button("BackMap")
 		_check(_on_map() and not records.visible, "Return from " + id + " to the map")
@@ -246,7 +329,7 @@ func _exercise_sample(files: Dictionary, actual: Dictionary) -> bool:
 	await _capture("spring_before")
 	if not await _wait_for(func(): return records.sample_state.tokens == 4, "the sample to spend two tokens"):
 		return false
-	await _escape()
+	await _key(KEY_ESCAPE)
 	if not _check(not records.sample_active and not records.visible and _on_map(), "Escape from a running sample returns to the real map"):
 		return false
 	_unchanged(files, "Cancelling the sample")
@@ -292,13 +375,21 @@ func _exercise() -> void:
 	_check(files.size() == 1 and files.has("journal.json"), "Opening the book creates just its reading bookmark")
 	_check(store.field_map_snapshot() == ChapterMap.initial_state(), "An empty slot reads the winter defaults")
 	_check(_readings() == ["待立契", "待访", "20"], "The winter map shows the unopened fund, unvisited households and first water reading")
+	var link := root.get_node("TaskLink")
+	var native_packs = link._field_packs
+	var delayed := DelayedRecordPacks.new()
+	link._field_packs = delayed
+	await _check_delayed_art(delayed)
+	link._field_packs = native_packs
+	if failed:
+		return
 	if not await _check_details({"fund": "待入账", "hearth": "待走访", "water": "20/100"}, true):
 		return
 	await _capture("field_map")
 	if not await _page("archive"):
 		return
 	await _capture("field_contents")
-	await _escape()
+	await _key(KEY_ESCAPE)
 	_unchanged(files, "Opening and cancelling the map contents")
 
 	# Model a returning user with a chapter on disk but no chapter loaded into GameStore.sim.

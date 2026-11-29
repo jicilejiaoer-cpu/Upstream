@@ -259,7 +259,11 @@ godot --path game --script res://tests/task_preview.gd -- old_walk fresh lake
 
 ### Web 分包
 
-Web 分包导出在首包内写入 `res://web_field_packs.json`。版本 1 的 `tasks` 按任务 ID（展馆使用 `village_exhibits`）列出 `file`、`size` 和小写 `sha256`。文件位于导出页面同源的 `packs/` 目录。加载器按实际字节数和 SHA-256 校验文件，挂载后才报告完成。相同内容的并发访问共用一次请求，后续启动会校验并复用 `user://field-packs/` 内的对应文件。完整包和未列入分包的任务直接就绪。
+Web 首包内的 `res://web_field_packs.json` 列出每个资源包的 `file`、`size` 和小写 `sha256`。封面调用 `prepare_field_resources("village_map")` 展开村图。玩家转动手记实物或前往某个地标时，宿主再分别准备 `record_objects` 或 `arrival_photo_<地点>`。进入现场或展馆时，加载器按版本 1 清单可选的 `dependencies` 列表，先挂载共用资源，再挂载目的地资源。总进度按各包字节数计算。
+
+`village_map`、`field_shared`、`village_exhibits`、`record_objects`、`desktop_book` 和前缀 `arrival_photo_` 保留给导出器。`desktop_book` 保存原三维书桌，Web 正式封面使用同一书桌的渲染图。未声明分包的桌面版本直接就绪。
+
+文件位于导出页面同源的 `packs/` 目录。加载器检查实际字节数和 SHA-256，挂载成功后才报告完成。相同内容的并发访问共用一次请求。后续启动会校验并复用 `user://field-packs/` 内的对应文件。
 
 ## 6. 合并前
 

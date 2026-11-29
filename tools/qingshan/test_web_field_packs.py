@@ -52,6 +52,13 @@ class FieldPackBuildTest(unittest.TestCase):
                 "site.scn": b"scene",
                 "rules.gdc": b"rules",
                 "assets/models/qingshan/landscape.scn": b"terrain",
+                "assets/field_entry/cover.webp": b"cover",
+                ".godot/uid_cache.bin": b"engine index",
+                "assets/field_atlas/valley.webp": b"map",
+                "assets/field_desk/views/lake.webp": b"arrival",
+                "assets/field_records/fund.glb": b"model",
+                "assets/field_desk/writing_desk.glb": b"original desk",
+                "characters/fieldworker/fieldworker.glb": b"worker",
             }
         )
         packs.write_pack(self.base, None, [], self.original)
@@ -77,15 +84,30 @@ class FieldPackBuildTest(unittest.TestCase):
                     combined[key] = pack.read(key)
                 if path == self.base:
                     self.assertIn("tasks/alpha/site.tscn.remap", pack.entries)
-                    self.assertIn(".godot/imported/alpha_avatar.ctex", pack.entries)
-                    self.assertIn(".godot/imported/beta_detail.ctex", pack.entries)
+                    self.assertIn("assets/field_entry/cover.webp", pack.entries)
+                    self.assertIn(".godot/uid_cache.bin", pack.entries)
+                    self.assertNotIn(".godot/imported/alpha_avatar.ctex", pack.entries)
                     self.assertNotIn(".godot/imported/alpha_detail.ctex", pack.entries)
+                if path == self.folder / tasks["village_map"]["file"]:
+                    self.assertIn(".godot/imported/alpha_avatar.ctex", pack.entries)
+                    self.assertIn("assets/field_atlas/valley.webp", pack.entries)
+                    self.assertNotIn("assets/field_records/fund.glb", pack.entries)
+                if path == self.folder / tasks["arrival_photo_lake"]["file"]:
+                    self.assertIn("assets/field_desk/views/lake.webp", pack.entries)
+                if path == self.folder / tasks["record_objects"]["file"]:
+                    self.assertIn("assets/field_records/fund.glb", pack.entries)
+                if path == self.folder / tasks["desktop_book"]["file"]:
+                    self.assertIn("assets/field_desk/writing_desk.glb", pack.entries)
+                if path == self.folder / tasks["field_shared"]["file"]:
+                    self.assertIn(".godot/imported/beta_detail.ctex", pack.entries)
+                    self.assertIn("characters/fieldworker/fieldworker.glb", pack.entries)
                 if path == self.folder / tasks["alpha"]["file"]:
                     self.assertEqual(
                         pack.entries[".godot/imported/alpha_copy.ctex"].offset,
                         pack.entries[".godot/imported/alpha_detail.ctex"].offset,
                     )
         self.assertEqual(json.loads(combined.pop(packs.MANIFEST)), manifest)
+        self.assertEqual(manifest["dependencies"]["beta"], ["village_map", "field_shared"])
         self.assertEqual(combined, self.original)
         sizes = packs.html_config(self.html.read_text())[0]["fileSizes"]
         self.assertEqual(

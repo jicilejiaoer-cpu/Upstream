@@ -49,7 +49,18 @@ func _ready() -> void:
 		TaskLink.checkpoint_loaded.connect(_on_task_state_changed)
 	current_snapshot = TaskLink.display_snapshot()
 	_sync_scene_context.call_deferred()
-	_start_synthesis()
+	# Browser audio is unlocked by a player gesture. Avoid synthesizing tracks
+	# on the single Web thread while the first cover frame is being drawn.
+	set_process_input(OS.has_feature("web"))
+	if not OS.has_feature("web"):
+		_start_synthesis()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+		if event.is_pressed():
+			set_process_input(false)
+			_start_synthesis()
 
 
 func _exit_tree() -> void:
@@ -135,6 +146,9 @@ func _sync_scene_context() -> void:
 	dialogue_duck = false
 	if path.ends_with("scenes/main.tscn"):
 		context = "legacy"
+		mood = "daylight"
+	elif path.ends_with("web_field_entry.tscn"):
+		context = "cover"
 		mood = "daylight"
 	elif path.ends_with("village_hub.tscn"):
 		var page_val: Variant = scene.get("page")

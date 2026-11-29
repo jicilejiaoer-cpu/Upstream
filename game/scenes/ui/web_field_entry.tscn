@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/web_field_entry.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/ui/chapter_map_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_volumes.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/field_entry/cover.webp" id="4"]
+
+[node name="WebFieldEntry" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Mat" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.17, 0.13, 0.095, 1)
+
+[node name="Desk" type="Control" parent="."]
+offset_right = 1280.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="Print" type="TextureRect" parent="Desk"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("4")
+
+[node name="Stop" type="Label" parent="Desk"]
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.18, 0.21, 0.18, 1)
+theme_override_font_sizes/font_size = 27
+vertical_alignment = 1
+
+[node name="Count" type="Label" parent="Desk"]
+mouse_filter = 2
+offset_left = 770
+offset_top = 501
+offset_right = 1065
+offset_bottom = 552
+theme_override_colors/font_color = Color(0.22, 0.24, 0.2, 1)
+theme_override_font_sizes/font_size = 25
+vertical_alignment = 1
+
+[node name="Scope" type="Label" parent="Desk"]
+mouse_filter = 2
+offset_left = 700
+offset_top = 407
+offset_right = 1080
+offset_bottom = 506
+theme_override_colors/font_color = Color(0.22, 0.24, 0.2, 1)
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 3
+
+[node name="Underline" type="Line2D" parent="Desk"]
+width = 2.5
+default_color = Color(0.79, 0.63, 0.37, 1)
+antialiased = true
+
+[node name="VolumeButton" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240
+offset_top = 20
+offset_right = -22
+offset_bottom = 78
+theme_type_variation = &"MapAction"
+
+[node name="VolumePanel" parent="." instance=ExtResource("3")]
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="LoadPanel" type="CenterContainer" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+
+[node name="Sheet" type="PanelContainer" parent="LoadPanel"]
+custom_minimum_size = Vector2(370, 0)
+
+[node name="Body" type="VBoxContainer" parent="LoadPanel/Sheet"]
+theme_override_constants/separation = 16
+
+[node name="Status" type="Label" parent="LoadPanel/Sheet/Body"]
+unique_name_in_owner = true
+text = "正在展开村图"
+horizontal_alignment = 1
+
+[node name="Progress" type="ProgressBar" parent="LoadPanel/Sheet/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+show_percentage = false
+
+[node name="Buttons" type="HBoxContainer" parent="LoadPanel/Sheet/Body"]
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Retry" type="Button" parent="LoadPanel/Sheet/Body/Buttons"]
+unique_name_in_owner = true
+text = "重试"
+
+[node name="Cancel" type="Button" parent="LoadPanel/Sheet/Body/Buttons"]
+unique_name_in_owner = true
+text = "返回封面"

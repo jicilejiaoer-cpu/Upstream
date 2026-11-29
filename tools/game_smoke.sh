@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the three release gates with the project's pinned standard Godot editor.
+# Run the release gates with the project's pinned standard Godot editor.
 set -euo pipefail
 
 if [[ $# -gt 1 ]]; then
@@ -15,7 +15,7 @@ expected_version=$(cat "$repo_dir/.godot-version")
 mkdir -p "$log_dir"
 log_dir=$(cd "$log_dir" && pwd)
 # A rejected version or import must not leave results from an earlier run on display.
-for stage in import task_link village_hub book_progress; do
+for stage in import task_link village_hub book_progress web_field_entry; do
     echo "Not run" > "$log_dir/$stage.log"
 done
 
@@ -72,4 +72,5 @@ result=0
 run_stage task_link "PASS: task packages," --script res://tests/task_link_test.gd || result=1
 run_stage village_hub "PASS: book, full-screen panorama" --script res://tests/village_hub_test.gd || result=1
 run_stage book_progress "PASS: cover progression," --script res://tests/book_progress_test.gd || result=1
+run_stage web_field_entry "PASS: Web desk volumes," --script res://tests/web_field_entry_test.gd || result=1
 exit "$result"

@@ -8,6 +8,8 @@ var _down := Vector2.ZERO
 var _tracking := false
 var _touch_id := -1
 var _yaw := 0.0
+var _record_version := 0
+var _preparing := false
 
 
 func set_record(art: String, description: String, hint: String) -> void:
@@ -20,6 +22,9 @@ func set_record(art: String, description: String, hint: String) -> void:
 
 
 func release_object() -> void:
+	_record_version += 1
+	_preparing = false
+	_art = ""
 	if is_instance_valid(_viewport):
 		texture = null
 		_viewport.queue_free()
@@ -36,7 +41,14 @@ func _show_model() -> bool:
 	var path := "res://assets/field_records/%s.glb" % _art
 	if not ResourceLoader.exists(path):
 		return false
-	var model := (load(path) as PackedScene).instantiate() as Node3D
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var model := packed.instantiate() as Node3D
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		model.free()
+		return false
 	_viewport = SubViewport.new()
 	_viewport.world_3d = World3D.new()
 	_viewport.transparent_bg = true
@@ -49,14 +61,11 @@ func _show_model() -> bool:
 	_pivot.add_child(model)
 	var bound: AABB
 	var have_bounds := false
-	for item in model.find_children("*", "MeshInstance3D", true, false):
+	for item in meshes:
 		var mesh := item as MeshInstance3D
 		var box := mesh.global_transform * mesh.get_aabb()
 		bound = bound.merge(box) if have_bounds else box
 		have_bounds = true
-	if not have_bounds:
-		release_object()
-		return false
 	model.position -= bound.get_center()
 	_pivot.scale = Vector3.ONE * 2.0 / maxf(.001, bound.size.length())
 	var environment := Environment.new()
@@ -84,10 +93,25 @@ func _show_model() -> bool:
 
 
 func _turn(amount: float) -> void:
-	if _show_model():
-		_yaw += amount
-		_pivot.rotation.y = _yaw
-		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _art.is_empty():
+		return
+	_yaw += amount
+	if not is_instance_valid(_pivot):
+		if _preparing:
+			return
+		_preparing = true
+		var version := _record_version
+		var ready := await TaskLink.prepare_field_resources("record_objects")
+		if version != _record_version:
+			return
+		_preparing = false
+		if not ready or not is_visible_in_tree() or not _show_model():
+			_yaw = 0.0
+			_tracking = false
+			_touch_id = -1
+			return
+	_pivot.rotation.y = _yaw
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -95,7 +119,7 @@ func _gui_input(event: InputEvent) -> void:
 		_tracking = event.pressed
 		_down = event.position
 		if event.pressed:
-			_show_model()
+			_turn(0.0)
 		accept_event()
 	elif event is InputEventMouseMotion and _tracking:
 		_turn((event.position.x - _down.x) * .016)
@@ -105,7 +129,7 @@ func _gui_input(event: InputEvent) -> void:
 		_touch_id = event.index if event.pressed else -1
 		_down = event.position
 		if event.pressed:
-			_show_model()
+			_turn(0.0)
 		accept_event()
 	elif event is InputEventScreenDrag and event.index == _touch_id:
 		_turn((event.position.x - _down.x) * .016)

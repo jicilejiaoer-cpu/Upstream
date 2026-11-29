@@ -61,11 +61,14 @@ func travel(site_id: String, from_rect: Rect2, restore_cover := Callable()) -> v
 		if OldVisit.last_task in ["", task] and target == OldVisit.last_site:
 			entry_site = ""
 
+	%Caption.text = _copy.travel % OldVisit.site_name(target)
+	if not await TaskLink.prepare_field_resources("arrival_photo_" + target):
+		_load_failed(_copy.pack_error)
+		return
 	$Print.texture = load(VIEW % target) as Texture2D
 	if $Print.texture == null:
 		_load_failed()
 		return
-	%Caption.text = _copy.travel % OldVisit.site_name(target)
 	var start := Time.get_ticks_msec()
 	while not _skip:
 		var t := clampf((Time.get_ticks_msec() - start) / (1000.0 * OPEN_SECONDS), 0.0, 1.0)
