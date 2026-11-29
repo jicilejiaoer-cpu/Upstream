@@ -110,9 +110,9 @@ func _overflow_choices(overlay: FieldDialogueOverlay, picked: Array[String]) -> 
 	var text_bar := subtitle.get_v_scroll_bar()
 	_check(text_bar.max_value > text_bar.page and not subtitle.get_global_rect().intersects(scroll.get_global_rect()),
 			"Long subtitles have their own reading area outside the choices")
-	for i in 16:
-		if subtitle.scroll_vertical >= text_bar.max_value - text_bar.page - 1.0:
-			break
+	var previous_offset := -1
+	while subtitle.scroll_vertical > previous_offset and subtitle.scroll_vertical < text_bar.max_value - text_bar.page - 1.0:
+		previous_offset = subtitle.scroll_vertical
 		var wheel := InputEventMouseButton.new()
 		wheel.position = root.get_final_transform() * subtitle.get_global_rect().get_center()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -120,7 +120,7 @@ func _overflow_choices(overlay: FieldDialogueOverlay, picked: Array[String]) -> 
 		root.push_input(wheel)
 		await process_frame
 	_check(subtitle.scroll_vertical > 0 and overlay.subtitle_label.get_global_rect().end.y <= subtitle.get_global_rect().end.y + 1.0,
-			"Scrolling the subtitle reveals the final line without leaving the conversation")
+			"Scrolling the subtitle reveals the final line without leaving the conversation at %s" % root.get_visible_rect().size)
 	picked.clear()
 	await _swipe_up(scroll.get_global_rect())
 	_check(scroll.scroll_vertical > 0 and picked.is_empty(), "Swiping the overflowing choices scrolls without selecting the row under the finger")

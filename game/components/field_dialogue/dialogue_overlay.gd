@@ -170,14 +170,18 @@ func _sync_responsive_layout() -> void:
 	var scale_factor := maxf(0.1, get_viewport().get_final_transform().get_scale().abs().y)
 	var canvas_pixels := size * scale_factor
 	var compact := canvas_pixels.x <= 1024.0 or canvas_pixels.y <= 640.0
-	var sub_width := minf(820.0, maxf(180.0, size.x - 100.0))
+	# Keep the centered lines clear of the bottom-left history button at every width.
+	var reading_gutter := _history_button.offset_right + 12.0
+	var sub_width := minf(820.0, maxf(120.0, size.x - reading_gutter * 2.0))
 	subtitle_label.size.x = sub_width - subtitle_scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	var line_count := maxi(1, subtitle_label.get_line_count())
 	var line_height := subtitle_label.get_line_height()
-	var sub_height := line_count * line_height + (line_count - 1) * subtitle_label.get_theme_constant("line_spacing")
+	var line_spacing := subtitle_label.get_theme_constant("line_spacing")
+	var sub_height := line_count * line_height + (line_count - 1) * line_spacing
+	subtitle_scroll.scroll_vertical_custom_step = line_height + line_spacing
 	subtitle_scroll.custom_minimum_size = Vector2(sub_width, minf(sub_height, size.y * 0.17))
 	subtitle_scroll.mouse_filter = Control.MOUSE_FILTER_STOP if sub_height > subtitle_scroll.custom_minimum_size.y else Control.MOUSE_FILTER_IGNORE
-	hint_label.custom_minimum_size.x = minf(720.0, maxf(180.0, size.x - 120.0))
+	hint_label.custom_minimum_size.x = minf(720.0, sub_width)
 
 	var gap := 4 if compact else 9
 	choice_box.add_theme_constant_override("separation", gap)

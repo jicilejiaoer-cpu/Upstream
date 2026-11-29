@@ -1,5 +1,6 @@
 extends SceneTree
 ## Use -- --capture on a graphical run to save the basket and the newly lit market.
+## Pass -- --layout-captures <directory> for native-size pictures of the interactive price board.
 
 const TASK := "craft_and_stay"
 const HUB := "res://scenes/ui/village_hub.tscn"
@@ -207,6 +208,10 @@ func _check_share_sign() -> void:
 		if DisplayServer.get_name() != "headless":
 			_check(DisplayServer.window_get_size() == physical, "Check the wooden share sign in a real %s window" % physical)
 		var words := ["手艺  7 份", "工坊  2 份", "护林  1 份"]
+		var subtitle: Control = scene.dialogue.get_node("%SubtitleScroll")
+		var history_button: Button = scene.dialogue.history_button()
+		_check(not history_button.is_visible_in_tree() or not history_button.get_global_rect().intersects(subtitle.get_global_rect()),
+				"The dialogue-history button leaves both share-ticket lines readable at %s physical, %s logical" % [physical, logical])
 		var covered: Array[Rect2] = []
 		for id: String in choice_ids:
 			covered.append(scene.dialogue.choice_item(id).get_global_rect())
