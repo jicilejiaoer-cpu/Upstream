@@ -40,7 +40,7 @@ func _fit_height() -> void:
 	var max_drawer_h := maxf(180.0, vp.y - offset_top - 36.0)
 	var header_h := header_row.get_combined_minimum_size().y if header_row else 24.0
 	var shortcuts_h := (shortcuts_box.get_combined_minimum_size().y + 8.0) if (shortcuts_box and shortcuts_box.visible) else 0.0
-	var chrome_h := header_h + shortcuts_h + 44.0
+	var chrome_h := header_h + shortcuts_h + 58.0
 	var content_h := scroll_col.get_combined_minimum_size().y
 	var max_scroll_h := maxf(48.0, max_drawer_h - chrome_h)
 	drawer_scroll.custom_minimum_size.y = minf(content_h, max_scroll_h)

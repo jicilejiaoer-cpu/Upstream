@@ -24,6 +24,7 @@ static func make_player(parent: Node, stream_path: String, volume_db := SFX_DB, 
 	if not player_name.is_empty():
 		p.name = player_name
 	p.volume_db = volume_db
+	p.set_meta(&"base_volume_db", volume_db)
 	if ResourceLoader.exists(stream_path):
 		p.stream = load(stream_path) as AudioStream
 	if parent:
@@ -37,15 +38,34 @@ static func play_sfx(player: AudioStreamPlayer) -> void:
 	player.play()
 
 
-static func play_ambience(player: AudioStreamPlayer) -> void:
+static func _music_active() -> bool:
+	var loop := Engine.get_main_loop() as SceneTree
+	var music := loop.root.get_node_or_null("FieldMusic") if loop != null else null
+	return music != null and music.has_method("is_active") and bool(music.call("is_active"))
+
+
+static func _balanced_ambience_db(player: AudioStreamPlayer, boost_db := 0.0) -> float:
+	if not player.has_meta(&"base_volume_db"):
+		player.set_meta(&"base_volume_db", player.volume_db)
+	var base := float(player.get_meta(&"base_volume_db")) + boost_db
+	if not _music_active():
+		return base
+	var path := player.stream.resource_path if player.stream != null else ""
+	if path == AMBIENCE_BAMBOO:
+		return minf(base, AMBIENCE_DB - 12.0)
+	return base - 5.0
+
+
+static func set_ambience_boost(player: AudioStreamPlayer, boost_db := 0.0) -> void:
+	if player == null:
+		return
+	player.volume_db = _balanced_ambience_db(player, boost_db)
+
+
+static func play_ambience(player: AudioStreamPlayer, boost_db := 0.0) -> void:
 	if is_headless() or player == null or player.stream == null:
 		return
-	# When the global seasonal soundscape is active, keep duplicate bamboo wind whisper-quiet.
-	if player.stream.resource_path == AMBIENCE_BAMBOO:
-		var loop := Engine.get_main_loop() as SceneTree
-		var music := loop.root.get_node_or_null("FieldMusic") if loop != null else null
-		if music != null and music.has_method("is_active") and music.is_active():
-			player.volume_db = minf(player.volume_db, AMBIENCE_DB - 12.0)
+	player.volume_db = _balanced_ambience_db(player, boost_db)
 	if not player.playing:
 		player.play()
 

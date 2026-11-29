@@ -81,7 +81,7 @@ func _sync_dock_position() -> void:
 					bottom_margin = clampf(lifted, DEFAULT_BOTTOM, max_bottom)
 	offset_bottom = -bottom_margin
 	offset_top = -(bottom_margin + DOCK_HEIGHT)
-	var right_margin := 24.0 if vp.x <= 1020.0 else 36.0
+	var right_margin := 24.0 if vp.x <= 1020.0 else 34.0
 	var width := minf(320.0, maxf(240.0, vp.x - right_margin * 2.0))
 	offset_right = -right_margin
 	offset_left = -(right_margin + width)

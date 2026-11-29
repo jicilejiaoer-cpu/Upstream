@@ -1,5 +1,5 @@
 {
   "interact_key": "E",
-  "keyboard_help": "WASD 移动　·　右键环顾",
-  "touch_help": "左侧移动　·　右侧环顾"
+  "keyboard_help": "WASD / 点击行走 · E 互动 · Esc 设置",
+  "touch_help": "左侧移动 · 右侧环顾 · 点击互动"
 }

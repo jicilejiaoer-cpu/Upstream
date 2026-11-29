@@ -38,6 +38,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.journal_toggled.connect(_toggle_journal)
 	actions.map_requested.connect(_leave)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -100,7 +101,7 @@ func _refresh(animate := false) -> void:
 	world.show_ruler(mini(count, 2), joint_offset, count)
 	hud.set_location(copy.opened_region if opened else copy.region, copy.library if opened else copy.place)
 	hud.set_help(copy.guide)
-	meter.set_standard_readings(entry.progress, "", {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, "")
 	var checks := [record.beam_inspected, record.craft_agreed, record.beam_repaired, opened]
 	var steps := []
 	for i in checks.size():
@@ -130,9 +131,10 @@ func _beat(speaker: String, line: String, ids: Array, stamping := false, instant
 		if id in notes_read:
 			label += " ✓"
 		choices.append({"id": id, "label": label,
-			"disabled": id in notes_read or (id == "survey_beam" and notes_read.size() < NOTE_IDS.size())})
+			"disabled": id in notes_read or (id == "survey_beam" and notes_read.size() < NOTE_IDS.size()),
+			"accent": id == "leave"})
 	dialogue.show_beat(copy.names[speaker], line, choices, {"capture_confirm_keys": not stamping,
-		"choices_bottom": 158.0, "show_continue": false, "instant": instant})
+		"show_continue": false, "instant": instant})
 	world.set_actor_pose(speaker, &"talk")
 
 
@@ -360,6 +362,13 @@ func _stamp() -> void:
 		if EntryPreferences.reduced_motion:
 			roam.update_camera(1.0)
 		_beat("carpenter", copy.open_receipt, ["continue", "leave"])
+
+
+func _handle_escape() -> bool:
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
 
 
 func _close() -> void:

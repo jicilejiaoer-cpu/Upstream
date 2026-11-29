@@ -9,14 +9,16 @@ signal hotspot_arrived(hotspot_id: String)
 signal focus_changed(focus_id: String)
 signal player_moved(feet: Vector3)
 
+const TASK_THEME := preload("res://components/field_visit/task_theme.tres")
+
 @export var default_interact_reach := 2.85
 @export var roam_fov := 50.0
 @export var min_distance := 3.6
 @export var max_distance := 12.0
 @export var min_pitch := 0.16
 @export var max_pitch := 0.92
-@export var pin_show_distance := 5.5
-@export var pin_label_distance := 2.6
+@export var pin_show_distance := 6.5
+@export var pin_label_distance := 3.2
 @export var footsteps_enabled := true
 
 var player: Fieldworker
@@ -86,6 +88,8 @@ func setup(
 	_astar_step = astar_step
 	_nav_dirty = true
 	visit_hud = hud
+	if world_pins != null and world_pins.theme == null:
+		world_pins.theme = TASK_THEME
 	if visit_hud != null and world_pins != null:
 		visit_hud.show_aim_marker = false
 	if dialogue != null:
@@ -93,6 +97,7 @@ func setup(
 	else:
 		_sync_visit_hud_visibility()
 
+	player.automatic_input = false
 	player.reduced_motion = _reduced_motion()
 	player.use_heightfield(
 		func(p: Vector2) -> float: return float(_height_fn.call(p.x, p.y)),
@@ -146,7 +151,9 @@ func register_hotspot(id: String, anchor: Vector3, stand_xz: Vector2, label_text
 	if world_pins:
 		var btn := Button.new()
 		btn.name = "Pin_" + id
-		btn.theme_type_variation = &"PaperTab"
+		btn.theme_type_variation = &"WorldPinPrimary" if bool(info["primary"]) else &"WorldPin"
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.text = label_text
 		btn.pressed.connect(approach_hotspot.bind(id, false))
@@ -165,6 +172,14 @@ func set_hotspot_enabled(id: String, enabled: bool) -> void:
 func set_hotspot_label(id: String, label_text: String) -> void:
 	if _hotspots.has(id):
 		_hotspots[id]["label"] = label_text
+
+
+func set_hotspot_primary(id: String, primary: bool) -> void:
+	if not _hotspots.has(id):
+		return
+	_hotspots[id]["primary"] = primary
+	if _pin_buttons.has(id):
+		(_pin_buttons[id] as Button).theme_type_variation = &"WorldPinPrimary" if primary else &"WorldPin"
 
 
 func set_input_enabled(enabled: bool) -> void:
@@ -372,18 +387,32 @@ func update_camera(blend: float) -> void:
 		camera.fov = lerpf(camera.fov, desired_fov, blend)
 
 
+func _is_journal_blocking() -> bool:
+	if world_pins == null or world_pins.get_parent() == null:
+		return false
+	for sibling in world_pins.get_parent().get_children():
+		if sibling is FieldJournalDrawer and (sibling as Control).visible:
+			return true
+		if sibling.has_method("is_journal_open") and bool(sibling.call("is_journal_open")):
+			return true
+	return false
+
+
 func update_world_pins() -> void:
 	if world_pins == null or camera == null or player == null:
 		return
-	var show_pins := roaming and input_enabled and not _dialogue_blocks_roam()
+	var show_pins := roaming and input_enabled and not _dialogue_blocks_roam() and not _is_journal_blocking()
 	world_pins.visible = show_pins
 	if not show_pins:
 		return
 	var vp_rect := get_viewport().get_visible_rect()
-	var safe_rect := Rect2(20.0, 64.0, vp_rect.size.x - 40.0, vp_rect.size.y - 126.0)
-	var tl_exclude := Rect2(0.0, 0.0, minf(530.0, vp_rect.size.x * 0.54), 150.0)
-	var tr_exclude := Rect2(vp_rect.size.x - 208.0, 0.0, 208.0, 104.0)
-	var active_aim := String(visit_hud.current.action_id) if (visit_hud != null and visit_hud.current != null) else ""
+	var safe_rect := Rect2(20.0, 64.0, vp_rect.size.x - 40.0, vp_rect.size.y - 120.0)
+	var tl_exclude := Rect2(0.0, 0.0, minf(520.0, vp_rect.size.x * 0.54), 146.0)
+	var tr_exclude := Rect2(vp_rect.size.x - 208.0, 0.0, 208.0, 108.0)
+	var bl_exclude := Rect2(0.0, vp_rect.size.y - 72.0, minf(420.0, vp_rect.size.x * 0.44), 72.0)
+	var has_prompt := visit_hud != null and visit_hud.current != null
+	var bc_exclude := Rect2(vp_rect.size.x * 0.5 - 150.0, vp_rect.size.y - 112.0, 300.0, 112.0)
+	var active_aim := String(visit_hud.current.action_id) if has_prompt else ""
 	var player_xz := Vector2(player.global_position.x, player.global_position.z)
 	for id: String in _hotspots:
 		var btn: Button = _pin_buttons.get(id)
@@ -407,12 +436,21 @@ func update_world_pins() -> void:
 			btn.visible = false
 			continue
 		var is_current := active_aim == id
-		btn.text = String(info["label"]) if (primary or is_current or dist < pin_label_distance) else "◇"
-		btn.modulate = Color(1.08, 1.02, 0.88, 1.0) if is_current else Color.WHITE
+		var want_var := &"WorldPinPrimary" if primary else &"WorldPin"
+		if btn.theme_type_variation != want_var:
+			btn.theme_type_variation = want_var
+		var raw_label := String(info["label"])
+		if primary:
+			btn.text = raw_label if raw_label.begins_with("◆") else ("◆ " + raw_label)
+		elif is_current or dist < pin_label_distance:
+			btn.text = raw_label if (raw_label.begins_with("◇") or raw_label.begins_with("◆")) else ("◇ " + raw_label)
+		else:
+			btn.text = "◇"
+		btn.modulate = Color(1.08, 1.04, 0.94, 1.0) if is_current else Color.WHITE
 		btn.reset_size()
 		btn.position = scr - btn.size * 0.5
 		var btn_rect := Rect2(btn.position, btn.size)
-		if btn_rect.intersects(tl_exclude) or btn_rect.intersects(tr_exclude):
+		if btn_rect.intersects(tl_exclude) or btn_rect.intersects(tr_exclude) or btn_rect.intersects(bl_exclude) or (has_prompt and btn_rect.intersects(bc_exclude)):
 			btn.visible = false
 			continue
 		btn.visible = true

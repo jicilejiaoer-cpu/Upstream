@@ -96,12 +96,12 @@
   "ui": {
     "close_notes": "继续走访",
     "inspect": "察看%s",
-    "chapter": "第一幕　·　2014",
+    "chapter": "2014 年 · 旧村踏勘",
     "back": "返回主地图",
     "walk": "落地步行",
     "orbit": "环绕看景",
-    "orbit_help": "拖动环顾　·　滚轮缩放",
-    "walk_help": "WASD 或左侧滑动行走　·　拖动环顾",
+    "orbit_help": "拖动环顾 · 滚轮缩放 · V 步行 · Esc 设置",
+    "walk_help": "WASD 行走 · E 察看 · V 环顾 · Esc 设置",
     "previous": "上一处",
     "next": "下一处"
   }

@@ -157,8 +157,8 @@ offset_top = -420.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_right = 56
-theme_override_constants/margin_bottom = 162
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 158
 
 [node name="ChoiceList" type="VBoxContainer" parent="ChoiceAnchor"]
 unique_name_in_owner = true

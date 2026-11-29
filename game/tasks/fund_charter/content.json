@@ -1,5 +1,6 @@
 {
-  "chapter": "竹坡第一印",
+  "chapter": "2015 年春 · 竹坡",
+  "chapter_camphor": "2015 年春 · 村口",
   "actions": {
     "wang_npc": "与王康云交谈",
     "wang_desk": "查看竹林账册",
@@ -20,7 +21,7 @@
     "wang": "王家院落",
     "camphor": "老樟树坪"
   },
-  "roam_help": "WASD / 方向键漫步 · Shift 小跑 · 右键转视角 · 滚轮缩放 · 走近人物或物件按 E / 点击交互",
+  "roam_help": "WASD / 点击行走 · E 互动 · Esc 设置",
   "journal_banner": "手记留记：王家带头签约，竹林纳入护水管理",
   "charter_material_note": "竹林经营权委托契已归入善水基金礼堂立账三份凭据之一；首笔公账将于旧礼堂另行入账（当前余额 %d 万）。",
   "empathy_bonus_note": "推心置腹化解王家顾虑，邻里口耳相传，青山烟火额外 +6。",

@@ -1,5 +1,5 @@
 {
-  "chapter": "上游 · 龙坞水库",
+  "chapter": "2015 年春 · 龙坞水库",
   "title": "库岸取样｜一盏茶的来水",
   "places": {
     "pavilion": "龙坞旧茶棚",
@@ -7,7 +7,7 @@
     "desk": "茶棚取样案头"
   },
   "back_default": "回到村图",
-  "roam_help": "WASD 移动 · 右键环顾 · 点击前行",
+  "roam_help": "WASD / 点击行走 · E 互动 · Esc 设置",
   "spot": {
     "id": "LW-N1",
     "name": "北溪入库口 · 石阶东侧",

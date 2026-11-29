@@ -36,6 +36,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -86,7 +87,7 @@ func _refresh(animate := false) -> void:
 	var location: String = copy.name if record.school_planned else copy.school
 	hud.set_location(copy.opening if record.done else copy.period, location)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var completed := [record.school_planned, record.wetland_built, record.baseline_mounted and record.today_mounted, record.done]
 	var steps := []
 	for i in completed.size():
@@ -112,9 +113,9 @@ func _beat(who: String, line: String, ids: Array, holding := false) -> void:
 	var choices := []
 	for id: String in ids:
 		var disabled: bool = id == "approve_plan" and entry.progress.tokens < PLAN_COST
-		choices.append({"id": id, "label": copy.choices[id], "disabled": disabled})
+		choices.append({"id": id, "label": copy.choices[id], "disabled": disabled, "accent": id == "leave"})
 	dialogue.show_beat(copy.speakers[who], line, choices, {"capture_confirm_keys": not holding,
-		"show_continue": false, "choices_bottom": 158.0})
+		"show_continue": false})
 
 
 func _open_station(site: String) -> void:
@@ -368,6 +369,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		bell_pointer = NO_POINTER
 		world.set_bell_pull(0.0)
+
+
+func _handle_escape() -> bool:
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
 
 
 func _close() -> void:

@@ -261,13 +261,14 @@ func _setup_npcs_and_audio() -> void:
 	_villager_rig = FieldNpcRig.new(villager_node, &"idle", 0.71)
 
 	_ambience = FieldAudio.make_player(self, FieldAudio.AMBIENCE_BAMBOO, FieldAudio.AMBIENCE_DB, "Ambience")
-	_sfx_paper = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SFX_DB, "PaperSfx")
+	_sfx_paper = FieldAudio.make_player(self, FieldAudio.SFX_PAPER, FieldAudio.SOFT_SFX_DB, "PaperSfx")
 	_sfx_stamp = FieldAudio.make_player(self, FieldAudio.SFX_STAMP, FieldAudio.SFX_DB, "StampSfx")
 	FieldAudio.play_ambience(_ambience)
 
 
 func _setup_hud_and_roam() -> void:
 	top_actions.set_map_back_text(String(entry.get("back", "")))
+	top_actions.escape_handler = _handle_escape
 	top_actions.map_requested.connect(_leave_task)
 	journal.bind_top_actions(top_actions)
 	journal.shortcut_pressed.connect(func(sid: String) -> void:
@@ -319,16 +320,14 @@ func _setup_hud_and_roam() -> void:
 			"villager": "听门外竹农说话",
 			"trust_rep": "向信托见证代表询问",
 		},
-		"青山村 · 第一幕",
+		String(content.chapter),
 		String(content.site_title)
 	)
+	interaction_hud.set_help(String(content.roam_help))
 	interaction_hud.interaction_requested.connect(func(aid: StringName) -> void:
 		roam.approach_hotspot(String(aid), false)
 	)
 
-	roam.cam_yaw = 0.0
-	roam.cam_pitch = 0.20
-	roam.cam_distance = 5.4
 	roam.teleport(Vector2(0.0, 4.45), 0.0)
 	roam.update_camera(1.0)
 
@@ -501,7 +500,7 @@ func _on_hotspot_arrived(hotspot_id: String) -> void:
 			var sp := String(dlg.notice_after_speaker if done else dlg.notice_before_speaker)
 			var txt := String(dlg.notice_after_text if done else dlg.notice_before_text)
 			dialogue.show_beat(sp, txt, [
-				{"id": "goto_desk", "label": "转身前往礼堂公账桌", "primary": true},
+				{"id": "goto_desk", "label": "转身前往礼堂公账桌", "accent": true},
 				{"id": "exit_focus", "label": "退回院中"},
 			])
 		"villager":
@@ -510,7 +509,7 @@ func _on_hotspot_arrived(hotspot_id: String) -> void:
 			var sp := String(dlg.villager_after_speaker if done else dlg.villager_before_speaker)
 			var txt := String(dlg.villager_after_text if done else dlg.villager_before_text)
 			dialogue.show_beat(sp, txt, [
-				{"id": "goto_desk", "label": "走进礼堂公账桌", "primary": not done},
+				{"id": "goto_desk", "label": "走进礼堂公账桌", "accent": not done},
 				{"id": "close_dlg", "label": "先四处看看"},
 			])
 		"trust_rep":
@@ -519,7 +518,7 @@ func _on_hotspot_arrived(hotspot_id: String) -> void:
 			var sp := String(dlg.trust_after_speaker if done else dlg.trust_before_speaker)
 			var txt := String(dlg.trust_after_text if done else dlg.trust_before_text)
 			dialogue.show_beat(sp, txt, [
-				{"id": "goto_desk", "label": "回到公账桌核验", "primary": not done},
+				{"id": "goto_desk", "label": "回到公账桌核验", "accent": not done},
 				{"id": "close_dlg", "label": "暂且告辞"},
 			])
 
@@ -540,7 +539,7 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 			{"id": "read_sample", "label": "翻看：LW-N1 水样监测单"},
 			{"id": "read_chen", "label": "翻看：老陈生计核算账页"},
 			{"id": "exit_focus", "label": "离开公账桌"},
-			{"id": "leave_map", "label": "回到全景村图", "primary": true},
+			{"id": "leave_map", "label": "返回全景村图", "accent": true},
 		]
 		dialogue.show_beat(
 			String(dlg.revisit_speaker) if custom_speaker.is_empty() else custom_speaker,
@@ -558,7 +557,7 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 		var msg := String(dlg.missing_prefix) + "、".join(names) + String(dlg.missing_suffix)
 		dialogue.show_beat(String(dlg.missing_speaker), msg, [
 			{"id": "exit_focus", "label": "先退回礼堂参观"},
-			{"id": "leave_map", "label": "回到村图补办前置凭据", "primary": true},
+			{"id": "leave_map", "label": "返回全景村图补办前置凭据", "accent": true},
 		])
 		return
 
@@ -570,7 +569,7 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 			for doc_id in ["wang", "sample", "chen"]:
 				var cfg: Dictionary = content.docs[doc_id]
 				if not bool(_placed_docs[doc_id]):
-					choices.append({"id": "pick_" + doc_id, "label": "拿起「%s」" % String(cfg.title), "primary": choices.is_empty()})
+					choices.append({"id": "pick_" + doc_id, "label": "拿起「%s」" % String(cfg.title), "accent": choices.is_empty()})
 				else:
 					choices.append({"id": "read_" + doc_id, "label": "✓ 已归位：%s（读批注）" % String(cfg.title)})
 			choices.append({"id": "exit_focus", "label": "暂退一步"})
@@ -602,7 +601,7 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 		choices.append({
 			"id": "chk_" + cid,
 			"label": ("%s  ✓" % String(item.short)) if ok else String(item.short),
-			"primary": (not ok) and choices.filter(func(c: Dictionary) -> bool: return bool(c.get("primary", false))).is_empty(),
+			"accent": (not ok) and choices.filter(func(c: Dictionary) -> bool: return bool(c.get("accent", false))).is_empty(),
 		})
 	choices.append({"id": "exit_focus", "label": "退回礼堂"})
 
@@ -613,15 +612,14 @@ func _present_desk_step(custom_text := "", custom_speaker := "") -> void:
 			String(dlg.ready_seal_speaker) if custom_speaker.is_empty() else custom_speaker,
 			String(dlg.ready_seal_text) if custom_text.is_empty() else custom_text,
 			[{"id": "exit_focus", "label": "退回礼堂"}],
-			{"capture_confirm_keys": false, "choices_bottom": 158.0}
+			{"capture_confirm_keys": false}
 		)
 	else:
 		seal_dock.visible = false
 		dialogue.show_beat(
 			String(dlg.desk_ledger_speaker) if custom_speaker.is_empty() else custom_speaker,
 			String(dlg.desk_ledger_text) if custom_text.is_empty() else custom_text,
-			choices,
-			{"choices_bottom": 162.0}
+			choices
 		)
 
 
@@ -763,9 +761,28 @@ func _on_seal_completed() -> void:
 		String(content.dialogue.sealed_text),
 		[
 			{"id": "goto_notice", "label": "出门看宣传栏第 1 期公示榜"},
-			{"id": "leave_map", "label": "带着 33 枚筹码回村图", "primary": true},
+			{"id": "exit_focus", "label": "留在礼堂四处看看"},
+			{"id": "leave_map", "label": "返回全景村图（+33 筹码）", "accent": true},
 		]
 	)
+
+
+func _handle_escape() -> bool:
+	if not _selected_doc.is_empty():
+		_selected_doc = ""
+		_sync_3d_desk_visuals()
+		_present_desk_step()
+		return true
+	if not roam.roaming:
+		seal_dock.cancel_hold(false)
+		seal_dock.visible = false
+		dialogue.hide_dialogue()
+		roam.exit_focus()
+		return true
+	if dialogue.is_open():
+		dialogue.hide_dialogue()
+		return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:

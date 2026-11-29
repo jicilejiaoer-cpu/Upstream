@@ -50,6 +50,7 @@ func _ready() -> void:
 	dialogue.advance_requested.connect(_end_reading)
 	var entry: Dictionary = TaskLink.entry(TASK)
 	top_actions.set_map_back_text(ui.back if entry.back.is_empty() else entry.back)
+	top_actions.escape_handler = _handle_escape
 	top_actions.map_button.add_to_group("village_hub_return")
 	top_actions.map_requested.connect(_return_to_hub)
 	%Previous.text = ui.previous
@@ -240,16 +241,17 @@ func _change_site(offset: int) -> void:
 	rig.show_site(posmod(rig.site_index + offset, rig.sites.size()))
 
 
+func _handle_escape() -> bool:
+	if rig.modal_open:
+		_end_reading()
+		return true
+	return false
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if rig.modal_open:
-		if event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-			_end_reading()
 		return
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_return_to_hub()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
 		get_viewport().set_input_as_handled()
 		rig.toggle_walk()
 

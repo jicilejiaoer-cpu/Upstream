@@ -1,22 +1,26 @@
 class_name FieldQuickSettings
 extends CanvasLayer
-## In-task Esc quick settings overlay (volume, subtitles, reduced motion, keybindings, return).
-## Hosted automatically by FieldTopRightActions so all 13 tasks gain in-scene settings with zero
-## per-task boilerplate and zero cross-boundary references to village_hub or field_menu.
+## In-task Esc quick settings overlay and unified 5-layer Esc exit stack:
+## 1. FieldQuickSettings (controls guide -> close settings)
+## 2. FieldDialogueHistory (handled in FieldDialogueHistory._input)
+## 3. FieldJournalDrawer (via FieldTopRightActions.is_journal_open)
+## 4. FieldHoldSealDock active hold cancel / scene escape_handler focus exit
+## 5. Clean idle roam -> open FieldQuickSettings
 
 signal opened
 signal closed
 
-const FALLBACK_FONT := preload("res://assets/fonts/village_print.otf")
+const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 
 const CONTROLS_GUIDE := (
 	"村中漫步　　　W A S D 或方向键（按住 Shift 快走）\n"
 	+ "寻路前往　　　左键点击地面或热点签\n"
 	+ "环顾缩放　　　拖动鼠标环顾 · 滚动滚轮拉近拉远\n"
-	+ "交谈推进　　　E / F 交谈、切换与确认选项\n"
+	+ "走近互动　　　E 或左键点击现场目标\n"
+	+ "对话推进　　　W / S 切换选项 · F 或左键确认\n"
 	+ "台词回顾　　　H 随时翻阅本场历史台词\n"
 	+ "落印签约　　　长按空格键或长按落印按钮\n"
-	+ "快捷设置　　　Esc 退回漫游或呼出本设置"
+	+ "退出返回　　　Esc 依次收起手记与特写，漫游时呼出设置"
 )
 
 var _owner_actions: Node
@@ -41,15 +45,21 @@ func setup(owner_actions: Node) -> void:
 	_owner_actions = owner_actions
 	layer = 56
 	add_to_group("field_quick_settings")
-	_font = _build_serif_font()
+	_font = SERIF_FONT
 	_build_ui()
 
 
-func _build_serif_font() -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "PingFang SC"])
-	font.fallbacks = [FALLBACK_FONT]
-	return font
+func _make_focus_style() -> StyleBoxFlat:
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = Color("963222")
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(4)
+	focus.expand_margin_left = 2.0
+	focus.expand_margin_top = 2.0
+	focus.expand_margin_right = 2.0
+	focus.expand_margin_bottom = 2.0
+	return focus
 
 
 func _build_ui() -> void:
@@ -65,7 +75,7 @@ func _build_ui() -> void:
 	var shade := ColorRect.new()
 	shade.name = "Shade"
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.05, 0.07, 0.06, 0.62)
+	shade.color = Color(0.04, 0.07, 0.06, 0.64)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	shade.gui_input.connect(_on_shade_input)
 	_root.add_child(shade)
@@ -83,9 +93,9 @@ func _build_ui() -> void:
 	paper.border_color = Color("6d553c")
 	paper.set_border_width_all(2)
 	paper.set_corner_radius_all(6)
-	paper.shadow_color = Color(0.08, 0.07, 0.05, 0.42)
-	paper.shadow_size = 20
-	paper.shadow_offset = Vector2(0, 7)
+	paper.shadow_color = Color(0.08, 0.07, 0.05, 0.4)
+	paper.shadow_size = 18
+	paper.shadow_offset = Vector2(0, 6)
 	paper.content_margin_left = 26
 	paper.content_margin_right = 26
 	paper.content_margin_top = 22
@@ -135,7 +145,7 @@ func _build_ui() -> void:
 	var vol_lbl := _make_label("总音量", 16, Color("2b261d"))
 	vol_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vol_row.add_child(vol_lbl)
-	_volume_value = _make_label("100%", 15, Color("7a3c29"))
+	_volume_value = _make_label("100%", 15, Color("8f2e1e"))
 	_volume_value.name = "VolumeLevel"
 	vol_row.add_child(_volume_value)
 
@@ -151,7 +161,7 @@ func _build_ui() -> void:
 	track.content_margin_bottom = 3.0
 	track.set_corner_radius_all(2)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("344f3e")
+	fill.bg_color = Color("28473b")
 	fill.content_margin_top = 3.0
 	fill.content_margin_bottom = 3.0
 	fill.set_corner_radius_all(2)
@@ -193,13 +203,13 @@ func _build_ui() -> void:
 	_guide_page.add_theme_constant_override("separation", 12)
 	col.add_child(_guide_page)
 
-	var guide_title := _make_label("走访操作说明", 15, Color("7a3c29"))
+	var guide_title := _make_label("走访操作说明", 15, Color("8f2e1e"))
 	_guide_page.add_child(guide_title)
 
 	var guide_body := _make_label(CONTROLS_GUIDE, 14, Color("2b261d"))
 	guide_body.name = "ControlsGuideText"
 	guide_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	guide_body.add_theme_constant_override("line_spacing", 8)
+	guide_body.add_theme_constant_override("line_spacing", 7)
 	_guide_page.add_child(guide_body)
 
 	_back_settings_btn = _make_toggle_button("BackPreferences")
@@ -220,27 +230,33 @@ func _build_ui() -> void:
 
 	_leave_btn = _make_toggle_button("LeaveToMap")
 	_leave_btn.text = "回到村图"
-	_leave_btn.add_theme_color_override("font_color", Color("8a3423"))
+	_leave_btn.add_theme_color_override("font_color", Color("8f2e1e"))
+	_leave_btn.add_theme_color_override("font_hover_color", Color("a8321e"))
+	_leave_btn.add_theme_color_override("font_focus_color", Color("8f2e1e"))
 	_leave_btn.pressed.connect(_on_leave_pressed)
 	footer.add_child(_leave_btn)
 
 	_resume_btn = _make_toggle_button("ResumeTask")
 	_resume_btn.text = "继续走访"
 	var primary := StyleBoxFlat.new()
-	primary.bg_color = Color("2e4738")
-	primary.border_color = Color("1f3227")
+	primary.bg_color = Color(0.082, 0.165, 0.145, 0.98)
+	primary.border_color = Color(0.81, 0.72, 0.5, 0.72)
 	primary.set_border_width_all(1)
-	primary.set_corner_radius_all(3)
-	primary.content_margin_left = 16
-	primary.content_margin_right = 16
-	primary.content_margin_top = 6
-	primary.content_margin_bottom = 6
+	primary.set_corner_radius_all(4)
+	primary.content_margin_left = 18
+	primary.content_margin_right = 18
+	primary.content_margin_top = 7
+	primary.content_margin_bottom = 7
 	var primary_hover := primary.duplicate() as StyleBoxFlat
-	primary_hover.bg_color = Color("3a5946")
+	primary_hover.bg_color = Color(0.135, 0.245, 0.21, 1.0)
+	primary_hover.border_color = Color(0.91, 0.81, 0.56, 0.98)
 	_resume_btn.add_theme_stylebox_override("normal", primary)
 	_resume_btn.add_theme_stylebox_override("hover", primary_hover)
 	_resume_btn.add_theme_stylebox_override("pressed", primary_hover)
-	_resume_btn.add_theme_color_override("font_color", Color("f7eed9"))
+	_resume_btn.add_theme_stylebox_override("focus", _make_focus_style())
+	_resume_btn.add_theme_color_override("font_color", Color("f8f1de"))
+	_resume_btn.add_theme_color_override("font_hover_color", Color("fffbe8"))
+	_resume_btn.add_theme_color_override("font_focus_color", Color("fffbe8"))
 	_resume_btn.pressed.connect(close_panel)
 	footer.add_child(_resume_btn)
 
@@ -261,21 +277,25 @@ func _make_toggle_button(btn_name: String) -> Button:
 	btn.add_theme_font_override("font", _font)
 	btn.add_theme_font_size_override("font_size", 14)
 	btn.add_theme_color_override("font_color", Color("2b261d"))
+	btn.add_theme_color_override("font_hover_color", Color("8f2e1e"))
+	btn.add_theme_color_override("font_pressed_color", Color("8f2e1e"))
+	btn.add_theme_color_override("font_focus_color", Color("2b261d"))
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("e8ddc0")
 	normal.border_color = Color("8c7456")
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
+	normal.set_corner_radius_all(4)
 	normal.content_margin_left = 14
 	normal.content_margin_right = 14
-	normal.content_margin_top = 5
-	normal.content_margin_bottom = 5
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color("dfd1ad")
 	hover.border_color = Color("9c442f")
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("focus", _make_focus_style())
 	return btn
 
 
@@ -287,7 +307,7 @@ func open_panel() -> void:
 	if _root == null:
 		_build_ui()
 	var vp := get_viewport().get_visible_rect().size if get_viewport() else Vector2(1280, 800)
-	_panel.custom_minimum_size = Vector2(clampf(vp.x - 64.0, 320.0, 500.0), 0.0)
+	_panel.custom_minimum_size = Vector2(clampf(vp.x - 64.0, 320.0, 510.0), 0.0)
 	_set_guide_visible(false)
 	_refresh_preferences()
 	var link := get_node_or_null("/root/TaskLink")
@@ -402,24 +422,80 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (key_ev.is_action_pressed("ui_cancel") or key_ev.keycode == KEY_ESCAPE):
 		return
+	if _owner_actions != null and not _owner_actions.is_visible_in_tree():
+		return
+
+	# Layer 2 guard: DialogueHistory handles its own Esc in _input().
+	if _has_open_dialogue_history():
+		return
+
+	# Layer 3: Close JournalDrawer first.
+	if _owner_actions != null and _owner_actions.has_method("is_journal_open") and bool(_owner_actions.call("is_journal_open")):
+		if _owner_actions.has_method("set_journal_open"):
+			_owner_actions.call("set_journal_open", false)
+			get_viewport().set_input_as_handled()
+		return
+
+	# Layer 4a: Cancel an active hold-to-seal press before leaving focus.
+	if _cancel_active_hold_seal():
+		get_viewport().set_input_as_handled()
+		return
+
+	# Layer 4b: Delegate scene-specific close-up / focus / sub-modal exit.
+	if _owner_actions != null and _owner_actions.has_method("has_escape_handler") and bool(_owner_actions.call("has_escape_handler")):
+		if bool(_owner_actions.call("handle_escape")):
+			get_viewport().set_input_as_handled()
+			return
+		# Scene confirmed clean idle state -> Layer 5 opens QuickSettings.
+		get_viewport().set_input_as_handled()
+		open_panel()
+		return
+
+	# Layer 4c/5 fallback for scenes that did not register an explicit escape_handler.
 	if not _can_open_on_escape():
 		return
 	get_viewport().set_input_as_handled()
 	open_panel()
 
 
-func _can_open_on_escape() -> bool:
-	if _owner_actions != null and not _owner_actions.is_visible_in_tree():
-		return false
-	if _owner_actions != null and _owner_actions.has_method("is_journal_open") and bool(_owner_actions.call("is_journal_open")):
-		return false
+func _scene_nodes() -> Array[Node]:
+	var result: Array[Node] = []
 	var tree := get_tree()
-	if tree == null:
+	if tree == null or tree.current_scene == null:
+		return result
+	var stack: Array[Node] = [tree.current_scene]
+	var visited := 0
+	while not stack.is_empty() and visited < 360:
+		var node: Node = stack.pop_back()
+		visited += 1
+		result.append(node)
+		for child in node.get_children():
+			stack.append(child)
+	return result
+
+
+func _has_open_dialogue_history() -> bool:
+	for node in _scene_nodes():
+		if node is FieldDialogueOverlay and (node as FieldDialogueOverlay).is_history_open():
+			return true
+	return false
+
+
+func _cancel_active_hold_seal() -> bool:
+	for node in _scene_nodes():
+		if node is FieldHoldSealDock:
+			var dock := node as FieldHoldSealDock
+			if dock.visible and dock.holding:
+				dock.cancel_hold(true)
+				return true
+	return false
+
+
+func _can_open_on_escape() -> bool:
+	var tree := get_tree()
+	if tree == null or tree.current_scene == null:
 		return false
 	var scene := tree.current_scene
-	if scene == null:
-		return false
-	# Defer to active in-scene sub-states (epilogue, book view, carried paper note, landmark modal).
 	if scene.get("epilogue_playing") == true or scene.get("book_open") == true:
 		return false
 	var selected: Variant = scene.get("selected")
@@ -428,12 +504,7 @@ func _can_open_on_escape() -> bool:
 	var rig: Variant = scene.get("rig")
 	if rig is Object and rig.get("modal_open") == true:
 		return false
-	# Scan scene for active dialogue, dialogue history, hold-seal dock, or close-up focus mode.
-	var stack: Array[Node] = [scene]
-	var visited := 0
-	while not stack.is_empty() and visited < 320:
-		var node: Node = stack.pop_back()
-		visited += 1
+	for node in _scene_nodes():
 		if node is FieldDialogueOverlay:
 			var dlg := node as FieldDialogueOverlay
 			if dlg.is_open() or dlg.is_history_open():
@@ -444,6 +515,4 @@ func _can_open_on_escape() -> bool:
 		elif node is FieldRoamController:
 			if not (node as FieldRoamController).roaming:
 				return false
-		for child in node.get_children():
-			stack.append(child)
 	return true

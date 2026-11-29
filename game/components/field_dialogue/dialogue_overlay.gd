@@ -14,9 +14,10 @@ extends Control
 signal choice_selected(choice_id: String)
 signal advance_requested()
 
-const FALLBACK_FONT := preload("res://assets/fonts/village_print.otf")
+const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 const CHOICE_SCRIPT := preload("res://components/field_dialogue/dialogue_choice.gd")
 const HISTORY_SCRIPT := preload("res://components/field_dialogue/dialogue_history.gd")
+const DEFAULT_CHOICES_BOTTOM := 158.0
 const CHAR_INTERVAL := 0.030
 const MAX_HISTORY := 80
 const CLOSING_QUOTES := ["”", "」", "』", "）", ")", "》"]
@@ -40,6 +41,7 @@ const LIGHT_PUNCT := ["，", "、", "；", ",", ";"]
 var minimal_mode := false
 var capture_confirm_keys := true
 var _serif_font: Font
+var _custom_choices_bottom := -1.0
 var _full_text := ""
 var _shown_chars := 0
 var _char_accum := 0.0
@@ -57,7 +59,7 @@ var _history_modal: CanvasLayer
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_serif_font = _build_serif_font()
+	_serif_font = SERIF_FONT
 	speaker_label.add_theme_font_override("font", _serif_font)
 	subtitle_label.add_theme_font_override("font", _serif_font)
 	hint_label.add_theme_font_override("font", _serif_font)
@@ -82,25 +84,29 @@ func _build_history_controls() -> void:
 	_history_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_history_button.visible = false
 	_history_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_history_button.offset_left = 24.0
-	_history_button.offset_top = -50.0
-	_history_button.offset_right = 114.0
-	_history_button.offset_bottom = -22.0
+	_history_button.offset_left = 34.0
+	_history_button.offset_top = -58.0
+	_history_button.offset_right = 124.0
+	_history_button.offset_bottom = -28.0
 	_history_button.add_theme_font_override("font", _serif_font)
-	_history_button.add_theme_font_size_override("font_size", 12)
-	_history_button.add_theme_color_override("font_color", Color(0.895, 0.840, 0.715, 0.88))
+	_history_button.add_theme_font_size_override("font_size", 13)
+	_history_button.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84, 0.94))
+	_history_button.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.90, 1.0))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.065, 0.075, 0.068, 0.62)
-	normal.border_color = Color(0.843, 0.773, 0.620, 0.42)
+	normal.bg_color = Color(0.068, 0.140, 0.125, 0.88)
+	normal.border_color = Color(0.81, 0.72, 0.50, 0.56)
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	normal.content_margin_left = 9
-	normal.content_margin_right = 9
-	normal.content_margin_top = 4
-	normal.content_margin_bottom = 4
+	normal.set_corner_radius_all(4)
+	normal.shadow_color = Color(0.02, 0.04, 0.035, 0.32)
+	normal.shadow_size = 6
+	normal.shadow_offset = Vector2(0, 2)
+	normal.content_margin_left = 10
+	normal.content_margin_right = 10
+	normal.content_margin_top = 5
+	normal.content_margin_bottom = 5
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.135, 0.155, 0.138, 0.86)
-	hover.border_color = Color(0.937, 0.886, 0.761, 0.84)
+	hover.bg_color = Color(0.135, 0.245, 0.210, 0.96)
+	hover.border_color = Color(0.91, 0.81, 0.56, 0.96)
 	_history_button.add_theme_stylebox_override("normal", normal)
 	_history_button.add_theme_stylebox_override("hover", hover)
 	_history_button.add_theme_stylebox_override("pressed", hover)
@@ -160,17 +166,19 @@ func _sync_responsive_layout() -> void:
 		return
 	var vp := get_viewport().get_visible_rect().size if get_viewport() else size
 	var width := maxf(320.0, size.x if size.x > 1.0 else vp.x)
+	var height := maxf(320.0, size.y if size.y > 1.0 else vp.y)
 	subtitle_label.custom_minimum_size.x = minf(820.0, maxf(260.0, width - 96.0))
 	hint_label.custom_minimum_size.x = minf(720.0, maxf(240.0, width - 120.0))
+	var compact_choices := height <= 640.0 and _choices.size() >= 5
+	if choice_box:
+		choice_box.add_theme_constant_override("separation", 6 if compact_choices else 9)
+	for item in _choices:
+		if is_instance_valid(item):
+			item.set_compact(compact_choices)
 	if choice_anchor:
-		choice_anchor.add_theme_constant_override("margin_right", 36 if width <= 1020.0 else 56)
-
-
-func _build_serif_font() -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "PingFang SC"])
-	font.fallbacks = [FALLBACK_FONT]
-	return font
+		choice_anchor.add_theme_constant_override("margin_right", 34 if width <= 1020.0 else 48)
+		var bottom_px := _custom_choices_bottom if _custom_choices_bottom >= 0.0 else (148.0 if compact_choices else DEFAULT_CHOICES_BOTTOM)
+		choice_anchor.add_theme_constant_override("margin_bottom", int(roundf(bottom_px)))
 
 
 func set_minimal_mode(enabled: bool) -> void:
@@ -185,6 +193,7 @@ func set_sound_enabled(enabled: bool) -> void:
 
 
 func set_choices_bottom_margin(pixels: float) -> void:
+	_custom_choices_bottom = pixels
 	if choice_anchor:
 		choice_anchor.add_theme_constant_override("margin_bottom", int(roundf(pixels)))
 
@@ -196,12 +205,13 @@ func _reduced_motion() -> bool:
 
 func show_beat(speaker: String, text: String, choices: Array = [], options: Dictionary = {}) -> void:
 	visible = true
-	_sync_responsive_layout()
 	if options.has("minimal"):
 		minimal_mode = bool(options.get("minimal", false))
 	capture_confirm_keys = bool(options.get("capture_confirm_keys", true))
 	if options.has("choices_bottom"):
-		set_choices_bottom_margin(float(options.get("choices_bottom", 162.0)))
+		_custom_choices_bottom = float(options.get("choices_bottom", DEFAULT_CHOICES_BOTTOM))
+	else:
+		_custom_choices_bottom = -1.0
 
 	speaker_label.text = speaker
 	speaker_plate.visible = (not minimal_mode) and (not speaker.strip_edges().is_empty())
@@ -214,6 +224,7 @@ func show_beat(speaker: String, text: String, choices: Array = [], options: Dict
 	continue_label.text = String(options.get("continue_label", "按 F 或点击继续"))
 
 	_rebuild_choices(choices)
+	_sync_responsive_layout()
 
 	_full_text = text
 	_record_history_line(speaker, text)

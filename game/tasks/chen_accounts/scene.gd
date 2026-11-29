@@ -174,6 +174,7 @@ func _build_interface() -> void:
 	top_actions = TopRightActions.instantiate() as FieldTopRightActions
 	top_actions.name = "TopRightActions"
 	top_actions.show_journal = true
+	top_actions.escape_handler = _handle_escape
 	frame.add_child(top_actions)
 	top_actions.map_requested.connect(_leave)
 
@@ -201,7 +202,6 @@ func _show_dialogue() -> void:
 		"show_continue": false,
 		"instant": true,
 		"capture_confirm_keys": false,
-		"choices_bottom": 144.0,
 	})
 
 
@@ -240,7 +240,7 @@ func _restore() -> void:
 	_pose_initialized = true
 	top_actions.set_map_back_text(String(words.back if _is_done else words.back_partial))
 	var status_chip: String = "账帖 %d/2" % count
-	meter_strip.set_standard_readings(entry.progress, status_chip, {"show_vetoes": false})
+	meter_strip.set_standard_readings(entry.progress, status_chip)
 	journal_drawer.set_header(String(words.title), "%d / 2" % count)
 	journal_drawer.set_steps([
 		{"done": bool(entry.record.compensation), "text": "核平林地栏：流转保底补偿"},
@@ -406,11 +406,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_highlight()
 			KEY_ENTER, KEY_KP_ENTER:
 				place_note(focused_slot)
-			KEY_ESCAPE:
-				if selected.is_empty():
-					_leave()
-				else:
-					cancel_note()
+
+
+func _handle_escape() -> bool:
+	if not selected.is_empty():
+		cancel_note()
+		return true
+	return false
 
 
 func _notification(what: int) -> void:

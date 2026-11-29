@@ -33,6 +33,7 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	drawer.bind_top_actions(actions)
 	actions.set_map_back_text(entry.back)
+	actions.escape_handler = _handle_escape
 	actions.map_requested.connect(_leave)
 	actions.journal_toggled.connect(_toggle_journal)
 	drawer.shortcut_pressed.connect(_go_to)
@@ -88,7 +89,7 @@ func _refresh(animate := false) -> void:
 	world.set_progress(record, animate)
 	hud.set_location(copy.school_period if record.dinner_shared else copy.period, copy.place)
 	hud.set_help(copy.help)
-	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate, {"show_vetoes": false})
+	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var marks := [_marked("friction_mask", 0), _marked("friction_mask", 1),
 			_marked("friction_mask", 2), record.dinner_shared, record.done]
 	var steps := []
@@ -119,9 +120,9 @@ func _beat(speaker: String, line: String, ids: Array, holding := false) -> void:
 			label += " ✓"
 		elif id in NIGHTS and _marked("course_mask", NIGHTS.find(id)):
 			label += " ✓"
-		choices.append({"id": id, "label": label})
+		choices.append({"id": id, "label": label, "accent": id == "leave"})
 	dialogue.show_beat(copy.speakers[speaker], line, choices, {
-		"capture_confirm_keys": not holding, "choices_bottom": 158.0, "show_continue": false,
+		"capture_confirm_keys": not holding, "show_continue": false,
 	})
 
 
@@ -223,7 +224,10 @@ func _timetable(line: String) -> void:
 	var ids := NIGHTS.duplicate()
 	if record.course_mask == 3:
 		ids.append("read_letter")
-	ids.append("continue" if record.done else "back")
+	if record.done:
+		ids.append_array(["continue", "leave"])
+	else:
+		ids.append("back")
 	_beat("lin" if record.done else "liping", line, ids)
 
 
@@ -342,10 +346,20 @@ func _on_choice(id: String) -> void:
 				_letter()
 
 
+func _handle_escape() -> bool:
+	if seal.visible:
+		dialogue.trigger_choice("put_down")
+		return true
+	if not roam.roaming or dialogue.is_open():
+		_close()
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if drawer.visible or not dialogue.is_open() or _locked():
 		return
-	if seal.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_F]:
+	if seal.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
 		dialogue.trigger_choice("put_down")
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:

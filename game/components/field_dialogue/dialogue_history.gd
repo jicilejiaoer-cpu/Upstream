@@ -41,7 +41,7 @@ func _build_ui() -> void:
 	var shade := ColorRect.new()
 	shade.name = "Shade"
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.055, 0.068, 0.058, 0.72)
+	shade.color = Color(0.04, 0.07, 0.06, 0.72)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	shade.gui_input.connect(_on_shade_input)
 	_root.add_child(shade)
@@ -55,15 +55,15 @@ func _build_ui() -> void:
 	_panel.name = "HistoryScroll"
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.095, 0.112, 0.100, 0.96)
-	style.border_color = Color(0.843, 0.773, 0.620, 0.62)
+	style.bg_color = Color(0.068, 0.132, 0.118, 0.96)
+	style.border_color = Color(0.84, 0.75, 0.54, 0.68)
 	style.set_border_width_all(1)
 	style.border_width_top = 2
 	style.border_width_bottom = 2
 	style.set_corner_radius_all(4)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
-	style.shadow_size = 22
-	style.shadow_offset = Vector2(0, 8)
+	style.shadow_color = Color(0.02, 0.04, 0.035, 0.54)
+	style.shadow_size = 20
+	style.shadow_offset = Vector2(0, 7)
 	style.content_margin_left = 26
 	style.content_margin_right = 26
 	style.content_margin_top = 20
@@ -105,17 +105,17 @@ func _build_ui() -> void:
 	_close_button.add_theme_font_size_override("font_size", 13)
 	_close_button.add_theme_color_override("font_color", Color(0.937, 0.886, 0.761, 0.95))
 	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color(0.16, 0.19, 0.17, 0.85)
-	btn_normal.border_color = Color(0.843, 0.773, 0.620, 0.45)
+	btn_normal.bg_color = Color(0.095, 0.185, 0.162, 0.92)
+	btn_normal.border_color = Color(0.81, 0.72, 0.50, 0.60)
 	btn_normal.set_border_width_all(1)
-	btn_normal.set_corner_radius_all(3)
+	btn_normal.set_corner_radius_all(4)
 	btn_normal.content_margin_left = 10
 	btn_normal.content_margin_right = 10
 	btn_normal.content_margin_top = 4
 	btn_normal.content_margin_bottom = 4
 	var btn_hover := btn_normal.duplicate() as StyleBoxFlat
-	btn_hover.bg_color = Color(0.24, 0.28, 0.24, 0.95)
-	btn_hover.border_color = Color(0.937, 0.886, 0.761, 0.85)
+	btn_hover.bg_color = Color(0.155, 0.275, 0.235, 0.98)
+	btn_hover.border_color = Color(0.92, 0.82, 0.58, 0.95)
 	_close_button.add_theme_stylebox_override("normal", btn_normal)
 	_close_button.add_theme_stylebox_override("hover", btn_hover)
 	_close_button.add_theme_stylebox_override("pressed", btn_hover)
@@ -131,12 +131,36 @@ func _build_ui() -> void:
 	_scroll.name = "HistoryEntries"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vbar := _scroll.get_v_scroll_bar()
+	if vbar != null:
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(0.055, 0.095, 0.085, 0.55)
+		track.set_corner_radius_all(3)
+		track.content_margin_left = 3
+		track.content_margin_right = 3
+		var grabber := StyleBoxFlat.new()
+		grabber.bg_color = Color(0.81, 0.72, 0.50, 0.45)
+		grabber.set_corner_radius_all(3)
+		var grabber_hi := StyleBoxFlat.new()
+		grabber_hi.bg_color = Color(0.88, 0.79, 0.56, 0.72)
+		grabber_hi.set_corner_radius_all(3)
+		vbar.add_theme_stylebox_override("scroll", track)
+		vbar.add_theme_stylebox_override("grabber", grabber)
+		vbar.add_theme_stylebox_override("grabber_highlight", grabber_hi)
+		vbar.add_theme_stylebox_override("grabber_pressed", grabber_hi)
 	col.add_child(_scroll)
+
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_right", 16)
+	pad.add_theme_constant_override("margin_top", 2)
+	pad.add_theme_constant_override("margin_bottom", 2)
+	_scroll.add_child(pad)
 
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 12)
-	_scroll.add_child(_list)
+	pad.add_child(_list)
 
 
 func set_entries(entries: Array[Dictionary]) -> void:
@@ -265,8 +289,18 @@ func _on_shade_input(event: InputEvent) -> void:
 		close_panel()
 
 
+func _has_blocking_settings() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	for node in tree.get_nodes_in_group("field_quick_settings"):
+		if node.has_method("is_open") and bool(node.call("is_open")):
+			return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
-	if not _is_open or not (event is InputEventKey):
+	if not _is_open or _has_blocking_settings() or not (event is InputEventKey):
 		return
 	var key_ev := event as InputEventKey
 	if not key_ev.pressed:

@@ -3,7 +3,7 @@ extends CanvasLayer
 ## (Autoload: SceneTransition). Eliminates hard synchronous cuts for Tasks 01-13 and returns.
 
 const CURTAIN_SHADER := preload("res://src/link/ink_curtain.gdshader")
-const FALLBACK_FONT := preload("res://assets/fonts/village_print.otf")
+const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 
 const TASK_CLOSE_SEC := 0.30
 const TASK_HOLD_MIN_SEC := 0.42
@@ -36,15 +36,8 @@ var _serif_font: Font
 func _ready() -> void:
 	layer = 62
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_serif_font = _build_serif_font()
+	_serif_font = SERIF_FONT
 	_build_ui()
-
-
-func _build_serif_font() -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "PingFang SC"])
-	font.fallbacks = [FALLBACK_FONT]
-	return font
 
 
 func _build_ui() -> void:

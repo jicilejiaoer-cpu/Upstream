@@ -254,6 +254,29 @@ func _test_in_task_esc_quick_settings() -> void:
 	await _key(KEY_ESCAPE)
 	_check(not actions.is_quick_settings_open(), "Second Esc closes quick settings cleanly")
 
+	# Full 5-layer Esc stack check: History (L2) -> Journal (L3) -> Focus (L4) -> QuickSettings (L5) -> Close (L1).
+	scene.open_focus_direct("tea_farmer")
+	await process_frame
+	_check(scene.focus_mode == scene.FocusMode.TEA_FARMER and scene.dialogue.is_open(), "Focus opens dialogue before Esc stack test")
+	actions.set_journal_open(true)
+	await process_frame
+	scene.dialogue.open_history()
+	await process_frame
+	_check(scene.dialogue.is_history_open() and actions.is_journal_open(), "Both history and journal open for layered Esc stack test")
+	await _key(KEY_ESCAPE)
+	_check(not scene.dialogue.is_history_open() and actions.is_journal_open() and scene.focus_mode == scene.FocusMode.TEA_FARMER,
+		"Layer 2 Esc closes DialogueHistory without prematurely closing journal or focus")
+	await _key(KEY_ESCAPE)
+	_check(not actions.is_journal_open() and scene.focus_mode == scene.FocusMode.TEA_FARMER,
+		"Layer 3 Esc closes JournalDrawer while keeping focus view")
+	await _key(KEY_ESCAPE)
+	_check(scene.focus_mode == scene.FocusMode.ROAM and not scene.dialogue.is_open() and not actions.is_quick_settings_open(),
+		"Layer 4 Esc exits close-up focus cleanly back to roam")
+	await _key(KEY_ESCAPE)
+	_check(actions.is_quick_settings_open(), "Layer 5 Esc opens QuickSettings from idle roam")
+	await _key(KEY_ESCAPE)
+	_check(not actions.is_quick_settings_open(), "Layer 1 Esc closes QuickSettings")
+
 	# Restore defaults for subsequent tests.
 	prefs.set_master_volume(1.0)
 	prefs.set_subtitles_enabled(true)

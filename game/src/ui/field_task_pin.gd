@@ -1,7 +1,7 @@
 extends Control
 ## Generic 2D ink-wash task avatar pin with red exclamation badge rendered on the village panorama.
 
-const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
+const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 const INK_DROP_DURATION := 1.45
 
 var pin_data: Dictionary = {}
@@ -31,10 +31,7 @@ func _ready() -> void:
 	_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_avatar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_avatar)
-	var sys := SystemFont.new()
-	sys.font_names = PackedStringArray(["Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "PingFang SC", "SimSun"])
-	sys.fallbacks = [PEN]
-	_title_font = sys
+	_title_font = SERIF_FONT
 
 
 func _process(delta: float) -> void:
