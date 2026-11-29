@@ -165,8 +165,13 @@ func _refresh_volume_button() -> void:
 	volume_button.accessibility_name = volume_button.text
 
 
+func _turn_volume_page() -> void:
+	if not FieldAudio.is_headless():
+		$Sound.turn_page()
+
+
 func _leave_volumes() -> void:
-	$Sound.turn_page()
+	_turn_volume_page()
 	book.set_input_enabled(true)
 	volume_button.show()
 	volume_button.grab_focus()
@@ -182,7 +187,7 @@ func _volume_changed() -> void:
 	_came_from_task = false
 	_resume_after_turn = false
 	panorama.reset_for_volume(TaskLink.display_snapshot())
-	$Sound.turn_page()
+	_turn_volume_page()
 	_show_cover()
 	volume_button.grab_focus()
 
@@ -215,7 +220,7 @@ func activate_item(id: String) -> void:
 		elif id == "index" and OldVisit.has_opened:
 			_turn_book(false)
 		elif id == "volumes":
-			$Sound.turn_page()
+			_turn_volume_page()
 			book.set_input_enabled(false)
 			volume_button.hide()
 			volume_panel.open()
