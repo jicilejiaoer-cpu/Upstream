@@ -6,6 +6,7 @@ const CATALOG := "res://data/old_sites.json"
 const FIRST_SITE := "library"
 const VERSION := 2
 
+var volume_write_check: Callable
 var has_opened := false
 var visited := PackedStringArray()
 var last_site := ""
@@ -103,6 +104,8 @@ func record_stop(site_id: String, pose: Dictionary, task: String = "") -> void:
 
 
 func _save(stops: PackedStringArray, last: String, pose: Dictionary, task: String) -> bool:
+	if volume_write_check.is_valid() and not volume_write_check.call(save_path):
+		return false
 	var record := {"version": VERSION, "has_opened": true, "visited": Array(stops), "last_site": last, "walk": pose, "task": task}
 	if not CheckpointFile.write(save_path, record):
 		return false

@@ -297,6 +297,15 @@ func focus_item(id: String) -> void:
 		target.grab_focus()
 
 
+func reset_for_volume(state: Dictionary) -> void:
+	_chart.reset()
+	clear_field_echo()
+	_shown_tokens = -1
+	for pin: Control in _task_pins.values():
+		pin.clear_ink_drop()
+	set_growth_snapshot(state)
+
+
 func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> void:
 	var source := TaskLink.display_snapshot() if state.is_empty() else state
 	var snapshot := Rules.restore(source)

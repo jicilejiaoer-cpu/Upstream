@@ -35,6 +35,9 @@ func _bind_files(path: String) -> void:
 	store.save_path = path.path_join("campaign.json")
 	store.map_save_path = path.path_join("chapter.json")
 	store.meta_path = path.path_join("meta.json")
+	var link = root.get_node("TaskLink")
+	if link.has_method("configure_volume_storage"):
+		_check(link.configure_volume_storage(store.map_save_path, visits.save_path), "Bind campaign volumes to the isolated journal")
 
 
 func _seed_other_saves() -> Dictionary:
@@ -45,8 +48,9 @@ func _seed_other_saves() -> Dictionary:
 	var chapter := FileAccess.open(store.map_save_path, FileAccess.WRITE)
 	chapter.store_string(JSON.stringify({"version": 1, "map": ChapterMap.initial_state()}, "\t"))
 	chapter.close()
+	store.mark_prologue_completed()
 	var original := {}
-	for path: String in [preferences.save_path, store.save_path, store.map_save_path]:
+	for path: String in [preferences.save_path, store.save_path, store.map_save_path, store.meta_path]:
 		# Preserve formatting as well as values: a rewrite with equivalent JSON is observable.
 		_append_whitespace(path)
 		original[path] = FileAccess.get_file_as_bytes(path)
@@ -212,7 +216,10 @@ func _cold_check(stage: String) -> void:
 	change_scene_to_file(HUB)
 	if not await _wait_for(_on_cover, "a fresh process to open the cover"):
 		return
-	if stage == "map":
+	if stage == "volume_two":
+		_check(_active_volume() == 2 and visits.last_site == "lake", "Cold start reopens the selected volume and its own bookmark")
+		_bookmark("继续阅读", visits.site_name("lake"))
+	elif stage == "map":
 		_check(visits.has_opened and visits.last_site.is_empty() and visits.visited.is_empty() and visits.walk_pose.is_empty(),
 				"Reload an opened journal with no visits or pose")
 		_bookmark("继续阅读", "青山村走访图")
@@ -406,6 +413,74 @@ func _exercise_progress() -> void:
 	_check(rig.sites[rig.site_index].id == "library" and not rig.walking, "Restart begins at the Dongwu hall preset")
 
 
+func _active_volume() -> int:
+	for row: Dictionary in root.get_node("TaskLink").volumes():
+		if row.active:
+			return row.id
+	return 0
+
+
+func _click_volume_action(panel: Control, action: String) -> bool:
+	var button := panel.find_child(action, true, false) as Button
+	if not _check(button != null and button.is_visible_in_tree() and not button.disabled, "Reach volume control " + action):
+		return false
+	await _click(button.get_global_rect().get_center())
+	return true
+
+
+func _exercise_volumes() -> void:
+	if not _check(root.get_node("TaskLink").has_method("volumes"), "The cover needs a volume registry"):
+		return
+	if not await _back_to_cover():
+		return
+	var original_task: String = visits.last_task
+	var original_site: String = visits.last_site
+	var original_bytes := FileAccess.get_file_as_bytes(visits.save_path)
+	var original_path: String = visits.save_path
+	var index_path: String = store.map_save_path.get_basename() + ".volumes/index.json"
+	var hub = current_scene
+	var panel: Control = hub.get_node_or_null("VolumePanel")
+	if not _check(panel != null, "The cover provides campaign volume management"):
+		return
+	await _click(hub.screen_point("volumes"))
+	if not await _wait_for(func(): return panel.visible, "the volume index to open"):
+		return
+	if not await _click_volume_action(panel, "NewVolume") or not await _click_volume_action(panel, "Cancel"):
+		return
+	_check(_active_volume() == 1 and root.get_node("TaskLink").volumes().size() == 1,
+			"Cancel leaves the original as the only campaign")
+	if not await _click_volume_action(panel, "NewVolume") or not await _click_volume_action(panel, "Confirm"):
+		return
+	if not await _wait_for(func(): return not panel.visible and _on_cover(), "return to the cover of volume two"):
+		return
+	_check(_active_volume() == 2 and visits.last_site.is_empty(), "The new volume opens with a fresh bookmark")
+	if not await _primary_to_map() or not await _arrive("lake", "the new volume's lake") or not await _back_to_cover():
+		return
+	_cold_launch("volume_two")
+	hub = current_scene
+	panel = hub.get_node("VolumePanel")
+	await _click(hub.screen_point("volumes"))
+	if not await _click_volume_action(panel, "Volume_1"):
+		return
+	var blocked_write := "%s.%d.tmp" % [index_path, OS.get_process_id()]
+	if not _check(DirAccess.make_dir_absolute(blocked_write) == OK, "Block a switch from the cover"):
+		return
+	var errors := Engine.print_error_messages
+	Engine.print_error_messages = false
+	await _click_volume_action(panel, "Confirm")
+	Engine.print_error_messages = errors
+	DirAccess.remove_absolute(blocked_write)
+	_check(_active_volume() == 2 and panel.get_node("%Error").is_visible_in_tree() and visits.last_site == "lake",
+			"Failed confirmation reports a recoverable error and keeps the second bookmark")
+	if not await _click_volume_action(panel, "Confirm"):
+		return
+	if not await _wait_for(func(): return not panel.visible and _on_cover(), "return to the cover of volume one"):
+		return
+	_bookmark("继续阅读", visits.site_name(original_site))
+	_check(_active_volume() == 1 and visits.last_task == original_task and visits.last_site == original_site
+			and FileAccess.get_file_as_bytes(original_path) == original_bytes, "Switching from the cover restores the original bookmark and preserves its bytes")
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var cold := args.find("--cold-check")
@@ -421,12 +496,14 @@ func _run() -> void:
 		capture_enabled = "--captures" in args and DisplayServer.get_name() != "headless"
 		var original := _seed_other_saves()
 		await _exercise_progress()
+		if not failed:
+			await _exercise_volumes()
 		for path: String in original:
 			_check(FileAccess.file_exists(path) and FileAccess.get_file_as_bytes(path) == original[path],
-					"Book routes and restart must preserve every byte of " + path.get_file())
+					"Book routes, restart and volume switches must preserve every byte of " + path.get_file())
 	unload_current_scene()
 	for frame in 6:
 		await physics_frame
 	if not failed:
-		print("PASS: cold " + stage if cold >= 0 else "PASS: cover progression, cold starts and isolated confirmed restart")
+		print("PASS: cold " + stage if cold >= 0 else "PASS: cover progression, cold starts, isolated restart and campaign volumes")
 	quit(1 if failed else 0)
