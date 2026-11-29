@@ -14,7 +14,7 @@ var _copy: Dictionary
 var _origin := Rect2()
 var _skip := false
 var _last_focus: Control
-var _loaded: Array[PackedScene] = []
+var _loaded: Array[Resource] = []
 var _programs: Dictionary = {}
 
 
@@ -83,7 +83,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	# On a single-threaded host resource loading can block this frame.
 	# Present the complete destination plate before requesting any 3D resources.
 	await _drawn()
-	var packed := await _load_scenes(TaskLink.resources(task))
+	var packed := await _load_destination(TaskLink.resources(task))
 	if packed == null:
 		_load_failed()
 		return
@@ -132,9 +132,11 @@ func _open_print(t: float) -> void:
 	$Backing.modulate.a = progress
 
 
-func _load_scenes(paths: PackedStringArray) -> PackedScene:
+func _load_destination(paths: PackedStringArray) -> PackedScene:
 	# A manifest lists the scene first, then what its tables load outside the tscn dependency graph.
 	_loaded.clear()
+	if paths.is_empty():
+		return null
 	for path in paths:
 		if not ResourceLoader.exists(path):
 			return null
@@ -142,7 +144,7 @@ func _load_scenes(paths: PackedStringArray) -> PackedScene:
 		# their scenes and meshes to the background loader.
 		_prepare_programs(path)
 	for path in paths:
-		if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+		if ResourceLoader.load_threaded_request(path) != OK:
 			return null
 		var progress := []
 		var status := ResourceLoader.load_threaded_get_status(path, progress)
@@ -150,12 +152,14 @@ func _load_scenes(paths: PackedStringArray) -> PackedScene:
 			%Progress.value = (_loaded.size() + float(progress[0])) / paths.size()
 			await get_tree().process_frame
 			status = ResourceLoader.load_threaded_get_status(path, progress)
-		var resource := ResourceLoader.load_threaded_get(path) as PackedScene
-		if status != ResourceLoader.THREAD_LOAD_LOADED or resource == null:
+		if status != ResourceLoader.THREAD_LOAD_LOADED:
+			return null
+		var resource := ResourceLoader.load_threaded_get(path)
+		if resource == null or (_loaded.is_empty() and not resource is PackedScene):
 			return null
 		_loaded.append(resource)
 	%Progress.value = 1.0
-	return _loaded[0]
+	return _loaded[0] as PackedScene
 
 
 func _prepare_programs(scene_path: String) -> void:
