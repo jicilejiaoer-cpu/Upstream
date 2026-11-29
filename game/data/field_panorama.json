@@ -12,5 +12,6 @@
   "echo": {"bamboo": "老陈的竹坡", "water": "龙坞库岸", "hearth": "塔边菜场 · 老陈案头", "rebate": "善水池 · 每季回流更新", "ledger_hearth": "塔边菜场 · 老陈两笔账分清", "sample_mark": "龙坞库岸 · LW-N1 水样入档", "camphor_seal": "老樟树下 · 善水公约初落印", "slope_ban": "龙坞北坡 · 除草剂禁令落印", "hall_beam": "东坞旧礼堂 · 新梁上架构成", "hall_fund": "旧文化礼堂 · 善水公账 +33 万", "school_bell": "东坞小学 · 第一堂水源课", "market_lantern": "塔边菜市场 · 生活集开灯", "fund_return": "访客中心 · 善水筹码回流善水池", "veto_seal": "石扶梯溪谷 · 生态红线落印", "night_school": "青山学堂 · 新老村民共点夜灯", "firefly_creek": "石扶梯溪谷 · 同步萤光重现", "river_pact": "黄湖五村 · 善水共治公约"},
   "meters": " 米",
   "zoom": {"in": "放大地图", "out": "缩小地图", "reset": "看全村"},
+  "guide": {"replay": "走访提示", "meet": "去找%s", "open_card": "看走访单", "skip": "先自己走走"},
   "visited": "已访"
 }

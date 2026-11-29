@@ -11,6 +11,7 @@ var save_path := "user://entry_preferences.json"
 var master_volume := 1.0
 var subtitles_enabled := true
 var reduced_motion := false
+var first_visit_guide_dismissed := false
 
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _ready() -> void:
 				subtitles_enabled = record.subtitles_enabled
 			if record.get("reduced_motion") is bool:
 				reduced_motion = record.reduced_motion
+			if record.get("first_visit_guide_dismissed") is bool:
+				first_visit_guide_dismissed = record.first_visit_guide_dismissed
 	_apply_volume()
 
 
@@ -46,6 +49,11 @@ func set_reduced_motion(enabled: bool) -> void:
 	_save()
 
 
+func set_first_visit_guide_dismissed(dismissed: bool) -> void:
+	first_visit_guide_dismissed = dismissed
+	_save()
+
+
 func _apply_volume() -> void:
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(&"Master"), master_volume)
 
@@ -54,5 +62,6 @@ func _save() -> void:
 	CheckpointFile.write(save_path, {
 		"master_volume": master_volume,
 		"subtitles_enabled": subtitles_enabled,
-		"reduced_motion": reduced_motion
+		"reduced_motion": reduced_motion,
+		"first_visit_guide_dismissed": first_visit_guide_dismissed
 	})
