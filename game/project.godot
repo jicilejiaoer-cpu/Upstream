@@ -28,6 +28,10 @@ window/size/min_height=600
 window/stretch/mode="canvas_items"
 window/stretch/aspect.web="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/field_web_export/plugin.cfg")
+
 [gui]
 
 theme/custom_font.web="res://assets/fonts/village_print.otf"

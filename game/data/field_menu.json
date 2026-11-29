@@ -1,4 +1,6 @@
 {
+  "exhibitLoading": "正在下载村庄资料 · %d%%",
+  "exhibitRetry": "村庄资料未能载入，点击重试",
   "locality": "浙江余杭 · 青山村",
   "journal": "青山村志",
   "mapCaption": "龙坞水库一带 · 山谷手绘图局部",

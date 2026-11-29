@@ -1,6 +1,8 @@
 extends Control
 ## Generic quest detail and objectives sheet opened from any panoramic map task pin.
 
+const TRAVEL_COPY := preload("res://data/field_arrival.json")
+
 signal enter_requested(task_id: String)
 signal dismissed(task_id: String)
 
@@ -324,8 +326,25 @@ func open_pin(pin: Dictionary) -> void:
 	_enter_button.grab_focus()
 
 
+func start_entry() -> bool:
+	if not visible or _enter_button.disabled:
+		return false
+	_enter_button.disabled = true
+	_back_button.disabled = true
+	return true
+
+
+func show_entry_error() -> void:
+	_note_label.text = TRAVEL_COPY.data.pack_error
+	_note_box.show()
+	_back_button.disabled = false
+	_enter_button.disabled = false
+	_enter_button.text = TRAVEL_COPY.data.retry
+	_enter_button.grab_focus()
+
+
 func close_card(emit_dismiss := true) -> void:
-	if not visible:
+	if not visible or _enter_button.disabled:
 		return
 	var id := _task_id
 	hide()

@@ -163,19 +163,17 @@ func hide_preview() -> void:
 	_curtain_mat.set_shader_parameter("cover", 0.0)
 
 
-func enter_task(task_id: String, home_scene: String, back_label := "回到村图") -> bool:
+func enter_task(task_id: String, home_scene: String, back_label := "回到村图", on_fail := Callable()) -> bool:
 	if busy:
 		return false
 	var paths := TaskLink.resources(task_id)
-	if paths.is_empty() or not ResourceLoader.exists(paths[0]):
-		return false
-	if not TaskLink.begin(task_id, {"home": home_scene, "back": back_label}):
+	if paths.is_empty():
 		return false
 	var meta: Dictionary = TaskLink.task_meta(task_id)
 	var eyebrow := String(meta.get("eyebrow", ""))
 	var title := String(meta.get("title", task_id))
 	var place := String(meta.get("place", ""))
-	_run_transition(paths, eyebrow, title, place, false, func() -> void: TaskLink.end())
+	_run_transition(paths, eyebrow, title, place, on_fail, task_id, {"home": home_scene, "back": back_label})
 	return true
 
 
@@ -184,7 +182,7 @@ func return_to_hub(home_scene: String, on_fail: Callable = Callable()) -> bool:
 		return false
 	if home_scene.is_empty() or not ResourceLoader.exists(home_scene):
 		return false
-	_run_transition(PackedStringArray([home_scene]), "浙江余杭 · 青山村", "重回青山全景图", "展开山水走访图", true, on_fail)
+	_run_transition(PackedStringArray([home_scene]), "浙江余杭 · 青山村", "重回青山全景图", "展开山水走访图", on_fail)
 	return true
 
 
@@ -199,74 +197,86 @@ func _set_copy(eyebrow: String, title: String, place: String, status: String) ->
 	_status_label.text = status
 
 
-func _run_transition(paths: PackedStringArray, eyebrow: String, title: String, place: String, is_return: bool, on_fail: Callable) -> void:
+func _run_transition(paths: PackedStringArray, eyebrow: String, title: String, place: String,
+		on_fail: Callable, task_id := "", entry_options := {}) -> void:
 	busy = true
 	last_progress = 0.0
 	var tree := get_tree()
-	var headless := DisplayServer.get_name() == "headless"
-	var fast := headless or EntryPreferences.reduced_motion
-
-	# Fast path for reduced motion / headless tests: keep scene swap immediate & deterministic.
-	if fast:
-		_set_copy(eyebrow, title, place, "正在展卷…")
-		var packed := load(paths[0]) as PackedScene
-		if packed == null:
-			busy = false
-			if on_fail.is_valid():
-				on_fail.call()
-			return
-		var err := tree.change_scene_to_packed(packed)
-		last_progress = 1.0
-		busy = false
-		if err != OK and on_fail.is_valid():
-			on_fail.call()
-		return
-
-	var close_sec := RETURN_CLOSE_SEC if is_return else TASK_CLOSE_SEC
-	var hold_min := RETURN_HOLD_MIN_SEC if is_return else TASK_HOLD_MIN_SEC
-	var open_sec := RETURN_OPEN_SEC if is_return else TASK_OPEN_SEC
-
+	var fast := DisplayServer.get_name() == "headless" or EntryPreferences.reduced_motion
+	var is_return := task_id.is_empty()
 	_set_copy(eyebrow, title, place, "正在展卷…")
 	_progress_bar.value = 0.0
-	_card.modulate.a = 0.0
-	_curtain_mat.set_shader_parameter("cover", 0.0)
 	_root.visible = true
-
-	var tw_in := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw_in.tween_method(_set_cover, 0.0, 1.0, close_sec)
-	tw_in.tween_property(_card, "modulate:a", 1.0, close_sec * 0.85)
-	await tw_in.finished
-	await _wait_drawn()
+	if fast:
+		_set_cover(1.0)
+		_card.modulate.a = 1.0
+	else:
+		var close_sec := RETURN_CLOSE_SEC if is_return else TASK_CLOSE_SEC
+		_set_cover(0.0)
+		_card.modulate.a = 0.0
+		var tw_in := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw_in.tween_method(_set_cover, 0.0, 1.0, close_sec)
+		tw_in.tween_property(_card, "modulate:a", 1.0, close_sec * 0.85)
+		await tw_in.finished
+		await _wait_drawn()
 
 	var hold_start := Time.get_ticks_msec()
-	var packed_scene := await _load_threaded_all(paths)
-	if packed_scene == null:
-		await _fade_out(0.22)
-		busy = false
-		if on_fail.is_valid():
-			on_fail.call()
-		return
+	var packed: PackedScene
+	if is_return or await TaskLink.prepare_field_resources(task_id, _show_pack_progress):
+		if fast:
+			packed = _load_immediate(paths)
+		else:
+			packed = await _load_threaded_all(paths)
 
-	var elapsed := (Time.get_ticks_msec() - hold_start) / 1000.0
-	if elapsed < hold_min:
-		await tree.create_timer(hold_min - elapsed).timeout
+	var changed := false
+	if packed != null:
+		if not fast:
+			var hold_min := RETURN_HOLD_MIN_SEC if is_return else TASK_HOLD_MIN_SEC
+			var elapsed := (Time.get_ticks_msec() - hold_start) / 1000.0
+			if elapsed < hold_min:
+				await tree.create_timer(hold_min - elapsed).timeout
+		_progress_bar.value = 1.0
+		last_progress = 1.0
+		_status_label.text = "卷轴已展"
+		if is_return or TaskLink.begin(task_id, entry_options):
+			changed = tree.change_scene_to_packed(packed) == OK
+			if not changed and not is_return:
+				TaskLink.end()
 
-	_progress_bar.value = 1.0
-	last_progress = 1.0
-	_status_label.text = "卷轴已展"
-	var change_err := tree.change_scene_to_packed(packed_scene)
-	if change_err != OK:
-		await _fade_out(0.22)
-		busy = false
-		if on_fail.is_valid():
-			on_fail.call()
-		return
-
-	await tree.scene_changed
-	await _wait_drawn()
-	await _fade_out(open_sec)
+	if fast:
+		_root.hide()
+	else:
+		if changed:
+			await tree.scene_changed
+			await _wait_drawn()
+		var open_sec := RETURN_OPEN_SEC if is_return else TASK_OPEN_SEC
+		await _fade_out(open_sec if changed else 0.22)
 	_loaded_cache.clear()
 	busy = false
+	if not changed and on_fail.is_valid():
+		on_fail.call()
+
+
+func _show_pack_progress(fraction: float) -> void:
+	_show_progress(0.75 * clampf(fraction, 0.0, 1.0))
+
+
+func _show_progress(fraction: float) -> void:
+	last_progress = fraction
+	_progress_bar.value = fraction
+	_status_label.text = "正在展卷… %d%%" % roundi(fraction * 100.0)
+
+
+func _load_immediate(paths: PackedStringArray) -> PackedScene:
+	_loaded_cache.clear()
+	for path in paths:
+		if not ResourceLoader.exists(path):
+			return null
+		var resource := load(path)
+		if resource == null or (_loaded_cache.is_empty() and not resource is PackedScene):
+			return null
+		_loaded_cache.append(resource)
+	return _loaded_cache[0] as PackedScene
 
 
 func _fade_out(duration: float) -> void:
@@ -296,6 +306,7 @@ func _load_threaded_all(paths: PackedStringArray) -> PackedScene:
 			return null
 		_prepare_programs(path, seen)
 
+	var start := last_progress
 	var total := float(maxi(1, paths.size()))
 	for idx in paths.size():
 		var path := paths[idx]
@@ -311,9 +322,7 @@ func _load_threaded_all(paths: PackedStringArray) -> PackedScene:
 		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			var p := float(progress[0]) if not progress.is_empty() else 0.0
 			var overall := clampf((float(idx) + p) / total, 0.0, 0.99)
-			_progress_bar.value = overall
-			last_progress = overall
-			_status_label.text = "正在展卷… %d%%" % roundi(overall * 100.0)
+			_show_progress(lerpf(start, 1.0, overall))
 			await get_tree().process_frame
 			status = ResourceLoader.load_threaded_get_status(path, progress)
 		var res := ResourceLoader.load_threaded_get(path)

@@ -192,12 +192,16 @@ static func apply(tx: Settlement, op: String) -> void:
 | `TaskLink.act_guide(state := {}) -> Dictionary` | 统计当前幕次进度（`act_name`/`year`/`headline`/`done_in_act`/`total_in_act`/`label`）与待办可见图钉列表 `pending_pins`，供村图幕次引导条平滑摇镜定位。 |
 | `TaskLink.keepsake_gallery(state := {}) -> Dictionary` | 整理全部 13 件走访信物的手账图鉴状态（解锁与否、年份、玩家关键抉择摘要）及终局档案 `ending`，供村志信物墙展示而不触碰任务 ID。 |
 | `TaskLink.resources(task) -> PackedStringArray` | 转场前要加载的资源，第一项是现场场景。 |
+| `await TaskLink.prepare_field_resources(task, progress := Callable()) -> bool` | 加载现场前调用。可传入接收一个 `float` 的回调来显示 0 至 1 的进度。成功后使用 `resources(task)`，失败时留在原场景，可再次调用重试。 |
+| `await TaskLink.prepare_village_resources(progress := Callable()) -> bool` | 准备旧村展馆、剧场和旧村演示共用的资源。 |
 | `TaskLink.begin(task, {site, home, back}) -> bool` | 切换场景前调用。`home` 是任务结束后要回到的场景，缺省为项目主场景。把现场挂在自己内部的地图传 `home = ""`，并监听 `left(task)` 信号来收起现场。 |
 | `TaskLink.end()` | 场景没切成功时撤销 `begin`，或收起内嵌的现场。 |
 | `TaskLink.take_return() -> Dictionary` | 地图场景加载后调用。从任务回来时得到 `{task, site}`，全新启动时为空。读一次即清空。 |
 | `TaskLink.snapshot()`、`TaskLink.display_snapshot()` | 前者是已存档的数值，后者是地图已经演到的数值。画读数用后者。 |
 | `TaskLink.next_feedback()`、`TaskLink.acknowledge(event)` | 取队首的一条变化，演完后确认。确认会让 `display_snapshot()` 前进一步。 |
 | 信号 `settled`、`checkpoint_loaded` | 有新的结算入队，或换了存档槽。 |
+
+Web 分包导出在首包内写入 `res://web_field_packs.json`。版本 1 的 `tasks` 按任务 ID（展馆使用 `village_exhibits`）列出 `file`、`size` 和小写 `sha256`。文件位于导出页面同源的 `packs/` 目录。加载器按实际字节数和 SHA-256 校验文件，挂载后才报告完成。相同内容的并发访问共用一次请求，后续启动会校验并复用 `user://field-packs/` 内的对应文件。完整包和未列入分包的任务直接就绪。
 
 一条变化的格式如下。同一次 `submit` 产生的各条共用 `revision`，`index` 从 0 起，最后一条 `last` 为真。
 

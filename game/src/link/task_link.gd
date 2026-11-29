@@ -12,6 +12,7 @@ signal left(task: String)
 
 const Registry = preload("res://src/sim/task_registry.gd")
 const Rules = preload("res://src/sim/chapter_map.gd")
+const FieldPacks = preload("res://src/link/field_resource_packs.gd")
 const DEFAULT_ORDER := 100.0
 const ACT_CHAPTERS: Array[Dictionary] = [
 	{"min": 1, "max": 3, "act": "第一幕", "year": "2015", "headline": "齐备三证以立公账"},
@@ -38,6 +39,7 @@ const ENDING_CATALOG := {
 var _visit: Dictionary = {}
 var _returned: Dictionary = {}
 var _serial := 0
+var _field_packs := FieldPacks.new()
 
 
 func _ready() -> void:
@@ -73,6 +75,16 @@ func resources(task: String) -> PackedStringArray:
 		for extra: String in tasks()[task].get("preload", []):
 			paths.append(Registry.resolve(task, extra))
 	return paths
+
+
+## Call before loading the resources declared for a field. The full build is already ready.
+func prepare_field_resources(task: String, progress := Callable()) -> bool:
+	return await _field_packs.prepare(task, progress)
+
+
+## The archive exhibits and the old village share the same optional download.
+func prepare_village_resources(progress := Callable()) -> bool:
+	return await _field_packs.prepare("village_exhibits", progress)
 
 
 ## Manifest-declared task pins rendered directly on the panoramic village map.

@@ -13,6 +13,7 @@ var busy: bool:
 var _copy: Dictionary
 var _origin := Rect2()
 var _skip := false
+var _restore_cover: Callable
 var _last_focus: Control
 var _loaded: Array[Resource] = []
 var _programs: Dictionary = {}
@@ -23,9 +24,10 @@ func _ready() -> void:
 	%Action.pressed.connect(_interact)
 
 
-func travel(site_id: String, from_rect: Rect2) -> void:
+func travel(site_id: String, from_rect: Rect2, restore_cover := Callable()) -> void:
 	if busy:
 		return
+	_restore_cover = restore_cover
 	_last_focus = get_viewport().gui_get_focus_owner()
 	var target := site_id
 	if target.is_empty():
@@ -83,6 +85,9 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	# On a single-threaded host resource loading can block this frame.
 	# Present the complete destination plate before requesting any 3D resources.
 	await _drawn()
+	if not await TaskLink.prepare_field_resources(task, _show_pack_progress):
+		_load_failed(_copy.pack_error)
+		return
 	var packed := await _load_destination(TaskLink.resources(task))
 	if packed == null:
 		_load_failed()
@@ -98,10 +103,10 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	$Receipt.hide()
 	_open_print(1.0)
 	await _drawn()
-	TaskLink.begin(task, {"site": entry_site, "home": hub.scene_file_path})
-	var error := tree.change_scene_to_packed(packed)
-	if error != OK:
-		TaskLink.end()
+	var began := TaskLink.begin(task, {"site": entry_site, "home": hub.scene_file_path})
+	if not began or tree.change_scene_to_packed(packed) != OK:
+		if began:
+			TaskLink.end()
 		reparent(hub, false)
 		layer.queue_free()
 		_load_failed()
@@ -132,6 +137,10 @@ func _open_print(t: float) -> void:
 	$Backing.modulate.a = progress
 
 
+func _show_pack_progress(fraction: float) -> void:
+	%Progress.value = 0.75 * clampf(fraction, 0.0, 1.0)
+
+
 func _load_destination(paths: PackedStringArray) -> PackedScene:
 	# A manifest lists the scene first, then what its tables load outside the tscn dependency graph.
 	_loaded.clear()
@@ -143,13 +152,14 @@ func _load_destination(paths: PackedStringArray) -> PackedScene:
 		# Prepare shader and script resources on the main thread before handing
 		# their scenes and meshes to the background loader.
 		_prepare_programs(path)
+	var start: float = %Progress.value
 	for path in paths:
 		if ResourceLoader.load_threaded_request(path) != OK:
 			return null
 		var progress := []
 		var status := ResourceLoader.load_threaded_get_status(path, progress)
 		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			%Progress.value = (_loaded.size() + float(progress[0])) / paths.size()
+			%Progress.value = lerpf(start, 1.0, (_loaded.size() + float(progress[0])) / paths.size())
 			await get_tree().process_frame
 			status = ResourceLoader.load_threaded_get_status(path, progress)
 		if status != ResourceLoader.THREAD_LOAD_LOADED:
@@ -173,7 +183,7 @@ func _prepare_programs(scene_path: String) -> void:
 				_prepare_programs(path)
 
 
-func _load_failed() -> void:
+func _load_failed(message := "") -> void:
 	_loaded.clear()
 	_programs.clear()
 	phase = Phase.ERROR
@@ -181,8 +191,13 @@ func _load_failed() -> void:
 	$Print.modulate = Color.WHITE
 	$Print.texture = null
 	%Progress.hide()
-	%Caption.text = _copy.error
-	%Action.text = _copy["return"]
+	%Caption.text = _copy.error if message.is_empty() else message
+	if _restore_cover.is_valid():
+		_restore_cover.call()
+		_last_focus = get_viewport().gui_get_focus_owner()
+		%Action.text = _copy.return_cover
+	else:
+		%Action.text = _copy["return"]
 	%Action.show()
 	$Receipt.show()
 	%Action.grab_focus()

@@ -263,7 +263,7 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory demos
 
 ## Web 全页面试玩与导出
 
-在 Godot 的“编辑器 → 管理导出模板”中安装与引擎相同版本的模板，然后在“项目 → 导出”中选择已配置的 Web 预设。预设采用 Compatibility 和单线程模式。命令行导出如下。
+在 Godot 的“编辑器 → 管理导出模板”中安装与引擎相同版本的模板，然后在“项目 → 导出”中选择已配置的 Web 预设。Web 预设采用 Compatibility 和单线程模式。导出机需要能从 PATH 运行 Python 3（macOS、Linux 用 `python3`，Windows 用 `python`）。内置的编辑器导出插件会在完整 Web 导出后生成首包及 `packs/` 目录。命令行使用同一预设。
 
 ```sh
 mkdir -p build/web
@@ -272,6 +272,12 @@ python3 -m http.server 8080 --directory build/web
 ```
 
 打开 `http://localhost:8080` 从封面开始，或打开 `http://localhost:8080/?mode=developer` 直接预览村图。画布跟随当前浏览器内容区，横竖切换会重新布局。部署时将导出目录内的文件一起放在同一个静态站点目录中。[Godot Web 导出文档](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+
+第一次打开只下载引擎和首包。进入现场或展馆时才下载相应的素材，按内容哈希校验和缓存。发布新版本时先上传新的 `packs/` 文件，再更新首包和页面；保留旧哈希文件可供仍在游玩的上一版本读取。导出后可运行以下命令复核包清单。
+
+```sh
+python3 tools/qingshan/web_field_packs.py build/web/index.html
+```
 
 ## Git 中的资源文件
 

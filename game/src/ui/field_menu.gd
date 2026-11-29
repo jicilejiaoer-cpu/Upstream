@@ -14,6 +14,7 @@ static var _journal_destination := ""
 static var _return_bookmark := ""
 
 var _copy: Dictionary
+var _exhibit_request := 0
 var _opener: Control
 var _keepsake_mode := false
 var _gallery_data: Dictionary = {}
@@ -313,9 +314,25 @@ func _set_keepsake_mode(enabled: bool) -> void:
 
 
 func _open_exhibit(path: String) -> void:
+	_exhibit_request += 1
+	var request := _exhibit_request
+	var entry: Button = %Theater if path == THEATER else %Gallery
+	%Gallery.get_node("Note").text = _copy.galleryNote
+	%Theater.get_node("Note").text = _copy.theaterNote
+	var progress := func(ratio: float) -> void:
+		if request == _exhibit_request:
+			entry.get_node("Note").text = String(_copy.exhibitLoading) % roundi(100 * ratio)
+	var ready := await TaskLink.prepare_village_resources(progress)
+	if request != _exhibit_request or not is_inside_tree():
+		return
+	if not ready:
+		entry.get_node("Note").text = _copy.exhibitRetry
+		entry.grab_focus()
+		return
 	_journal_destination = path
 	if get_tree().change_scene_to_file(path) != OK:
 		_journal_destination = ""
+		entry.get_node("Note").text = _copy.exhibitRetry
 
 
 func _resume_journal(path: String) -> void:
@@ -335,6 +352,9 @@ func _open() -> void:
 
 
 func open_journal() -> void:
+	_exhibit_request += 1
+	%Gallery.get_node("Note").text = _copy.galleryNote
+	%Theater.get_node("Note").text = _copy.theaterNote
 	_set_keepsake_mode(false)
 	_open()
 	%Title.text = _copy.journal
@@ -366,6 +386,7 @@ func open_journal() -> void:
 
 
 func _open_keepsakes() -> void:
+	_exhibit_request += 1
 	_gallery_data = TaskLink.keepsake_gallery()
 	_set_keepsake_mode(true)
 	%Heading.text = _copy.keepsakes
@@ -626,6 +647,7 @@ func ending_archive_button() -> Button:
 
 
 func open_settings() -> void:
+	_exhibit_request += 1
 	_set_keepsake_mode(false)
 	_open()
 	%Title.text = _copy.settings
@@ -679,6 +701,7 @@ func _focus_controls(controls: Array) -> void:
 
 
 func close() -> void:
+	_exhibit_request += 1
 	_set_keepsake_mode(false)
 	hide()
 	if is_instance_valid(_opener) and _opener.is_visible_in_tree():

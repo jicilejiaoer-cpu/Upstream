@@ -34,9 +34,6 @@ static func return_to_map(tree: SceneTree) -> void:
 
 
 func _ready() -> void:
-	if "--market-day" in OS.get_cmdline_user_args():
-		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
-		return
 	# Let the atlas use all of a wide or tall window. Legacy village scenes retain
 	# their own viewport framing when the player leaves the atlas.
 	_previous_aspect = get_window().content_scale_aspect
@@ -77,6 +74,27 @@ func _ready() -> void:
 	else:
 		_show_cover()
 
+	if "--market-day" in OS.get_cmdline_user_args():
+		_open_market_day.call_deferred()
+
+
+func _open_market_day() -> void:
+	var ready := await TaskLink.prepare_village_resources()
+	if not is_inside_tree():
+		return
+	if ready and get_tree().change_scene_to_file("res://scenes/main.tscn") == OK:
+		return
+	var retry := ConfirmationDialog.new()
+	retry.dialog_text = "市集的村庄资料未能载入。"
+	retry.ok_button_text = "重试"
+	retry.cancel_button_text = "回到封面"
+	add_child(retry)
+	retry.confirmed.connect(_open_market_day)
+	retry.visibility_changed.connect(func() -> void:
+		if not retry.visible:
+			retry.queue_free())
+	retry.popup_centered()
+
 
 func _start_in_developer() -> bool:
 	if "--field-map-dev" in OS.get_cmdline_user_args() or ProjectSettings.get_setting("field_records/start_in_developer", false):
@@ -107,7 +125,7 @@ func _show_cover() -> void:
 func _display_map(from_book: bool, mark_opened := true) -> void:
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
-	$SaveNotice.visible = mark_opened and not OldVisit.mark_opened()
+	$SaveNotice.visible = mark_opened and not _resume_after_turn and not OldVisit.mark_opened()
 	panorama.modulate.a = 1.0
 	panorama.show_map()
 	if from_book and not EntryPreferences.reduced_motion:
@@ -131,7 +149,7 @@ func _finish_reveal() -> void:
 		_has_known_pins = true
 	if _resume_after_turn:
 		_resume_after_turn = false
-		arrival.travel("", panorama.item_rect(OldVisit.last_site))
+		arrival.travel("", panorama.item_rect(OldVisit.last_site), _show_cover)
 	else:
 		_play_feedback()
 
@@ -211,23 +229,13 @@ func activate_item(id: String) -> void:
 
 
 func _enter_task(task_id: String) -> void:
-	var paths := TaskLink.resources(task_id)
-	if paths.is_empty() or not ResourceLoader.exists(paths[0]):
-		return
-	var transition := get_node_or_null("/root/SceneTransition")
-	if transition != null and bool(transition.get("busy")):
+	if SceneTransition.busy or not task_card.start_entry():
 		return
 	_known_pin_ids = panorama.visible_task_pin_ids()
 	_has_known_pins = true
 	$Sound.turn_page()
-	task_card.close_card(false)
-	if transition != null and transition.has_method("enter_task"):
-		if transition.enter_task(task_id, HUB, "回到村图"):
-			return
-	if not TaskLink.begin(task_id, {"home": HUB, "back": "回到村图"}):
-		return
-	if get_tree().change_scene_to_file(paths[0]) != OK:
-		TaskLink.end()
+	if not SceneTransition.enter_task(task_id, HUB, "回到村图", task_card.show_entry_error):
+		task_card.show_entry_error()
 
 
 func _leave_task_card(task_id: String) -> void:

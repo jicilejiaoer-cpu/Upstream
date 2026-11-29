@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pass -- --arrival-captures with a graphics display for frame-matching checks.
 
+const FieldPacks := preload("res://src/link/field_resource_packs.gd")
 const VILLAGE := "res://scenes/world/old_qingshan.tscn"
 const HUB := "res://scenes/ui/village_hub.tscn"
 const CHAPTER_POSE := {"x": 1.0, "z": 2.25, "yaw": 0.79}
@@ -137,7 +138,7 @@ func _run() -> void:
 	for message in failures:
 		push_error(message)
 	if failures.is_empty():
-		print("PASS: matching photo, selected destination, retry, skip, reduced motion and chapter bookmarks")
+		print("PASS: matching photo, selected destination, chapter bookmarks and both resource-pack entry retries")
 	quit(0 if failures.is_empty() else 1)
 
 
@@ -150,13 +151,36 @@ func _continue_partial_chen_desk() -> void:
 	await scene_changed
 	await _until(func() -> bool: return not transition.busy)
 	var hub = current_scene
-	hub.activate_item("task:chen_accounts")
+	var manifest: Dictionary = link.tasks()["chen_accounts"]
+	var desk_scene: String = link.resources("chen_accounts")[0]
 	var card := hub.get_node("TaskCard") as Control
+	var original_loader = link._field_packs
+	root.get_node("EntryPreferences").set_reduced_motion(false)
+	var scratch := DirAccess.create_temp("qingshan-arrival-pack-test")
+	var card_pack := _pack_probe(scratch.get_current_dir().path_join("card"))
+	var card_probe: Dictionary = card_pack.probe
+	link._field_packs = card_pack.loader
+	manifest.preload.append(card_pack.extra)
+	_check(not ResourceLoader.exists(card_pack.extra), "The card has a declared resource available only in the pack")
+	hub.activate_item("task:chen_accounts")
+	var before := _save_files()
 	_check(card.is_visible_in_tree(), "Chen's task card opens from the village map")
+	card.get_node("%EnterTask").pressed.emit()
+	card.get_node("%EnterTask").pressed.emit()
+	await _until(func() -> bool: return not card_probe.requests.is_empty())
+	_check(transition.last_progress > 0 and transition.is_visible_curtain(), "Download progress appears on the task scroll")
+	card.close_card()
+	await _until(func() -> bool: return not transition.busy)
+	_check(card_probe.requests == ["packs/chen.pck"], "Double-clicking the task card starts one request for the selected field")
+	_check(card.visible and card.get_node("%EnterTask").text == "重试" and card.get_node("%TaskNote").is_visible_in_tree(), "A failed download keeps Chen's card and focuses its retry action")
+	_check(root.gui_get_focus_owner() == card.get_node("%EnterTask") and link.active().is_empty() and _save_files() == before, "A failed task-card download preserves focus, the bookmark, settings, and campaign")
+	card_probe.online = true
 	card.get_node("%EnterTask").pressed.emit()
 	await scene_changed
 	await _until(func() -> bool: return not transition.busy)
 	var desk = current_scene
+	_check(ResourceLoader.exists(card_pack.extra) and desk.scene_file_path == desk_scene, "The pin enters with the resource supplied by the newly mounted pack")
+	manifest.preload.erase(card_pack.extra)
 	_check(desk.select_note("compensation") and desk.place_note("compensation"), "Place only the compensation slip before leaving Chen's desk")
 	desk.top_actions.map_button.pressed.emit()
 	await scene_changed
@@ -171,17 +195,72 @@ func _continue_partial_chen_desk() -> void:
 	var hub_id: int = hub.get_instance_id()
 	var arrival = hub.arrival
 	var receipt: int = arrival.get_instance_id()
+	root.get_node("EntryPreferences").set_reduced_motion(true)
+	var cover_pack := _pack_probe(scratch.get_current_dir().path_join("cover"))
+	var cover_probe: Dictionary = cover_pack.probe
+	link._field_packs = cover_pack.loader
+	manifest.preload.append(cover_pack.extra)
+	_check(not ResourceLoader.exists(cover_pack.extra), "The bookmarked chapter requires a resource absent from the base pack")
+	before = _save_files()
+	hub.activate_item("book")
+	hub.activate_item("book")
+	await _until(func() -> bool: return not cover_probe.requests.is_empty())
+	_check(arrival.get_node("%Progress").is_visible_in_tree() and arrival.get_node("%Progress").value > 0, "Cover download progress appears on the selected destination photograph")
+	await _until(func() -> bool: return arrival.phase == arrival.Phase.ERROR)
+	_check(cover_probe.requests == ["packs/chen.pck"], "The cover requests Chen's bookmarked field once, even though the market also hosts the village walk")
+	_check(hub.book.is_visible_in_tree() and arrival.get_node("%Action").text == "返回封面" and link.active().is_empty(), "The failed resume restores the original cover with an actionable error")
+	arrival.get_node("%Action").pressed.emit()
+	_check(not arrival.busy and _save_files() == before, "A failed cover download preserves the handwritten bookmarks and settings byte for byte")
+	cover_probe.online = true
 	hub.activate_item("book")
 	await _until(func() -> bool: return not is_instance_id_valid(hub_id) or arrival.phase == arrival.Phase.ERROR)
 	if not is_instance_id_valid(hub_id):
 		await _wait_until_gone(receipt)
-	var reopened: bool = current_scene != null and current_scene.scene_file_path == link.resources("chen_accounts")[0] and link.active() == "chen_accounts"
+	link._field_packs = original_loader
+	_check(cover_probe.requests.size() == 2 and card_probe.requests.size() == 2, "Both retries fetch again and mount the verified pack")
+	var reopened: bool = current_scene != null and current_scene.scene_file_path == desk_scene and link.active() == "chen_accounts" and ResourceLoader.exists(cover_pack.extra)
+	manifest.preload.erase(cover_pack.extra)
 	_check(reopened, "Cover Continue reopens Chen's unfinished desk with its abacus audio preloaded")
 	if reopened:
 		desk = current_scene
 		_check(desk.cards.compensation.position == desk.slots.compensation and desk.cards.work_note.position == desk.homes.work_note, "The compensation slip stays posted and the labor slip awaits placement")
 		_check(not desk.completed_on_arrival and desk.completion_plays == 0 and not desk.seal.visible, "Resuming neither stamps the ledger nor replays its reward")
 		_check(FileAccess.get_file_as_bytes(store.map_save_path) == saved, "Returning through the cover preserves Chen's partial checkpoint byte for byte")
+
+
+func _save_files() -> Dictionary:
+	var store := root.get_node("GameStore")
+	var saved := {}
+	for path: String in [store.map_save_path, store.save_path, store.meta_path, root.get_node("OldVisit").save_path, root.get_node("EntryPreferences").save_path]:
+		saved[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
+	return saved
+
+
+func _pack_probe(folder: String) -> Dictionary:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var pack := folder.path_join("field.pck")
+	var source := folder.path_join("source.tres")
+	var extra := "res://arrival_pack_%s.tres" % folder.get_file()
+	var output := FileAccess.open(source, FileAccess.WRITE)
+	output.store_string('[gd_resource type="Gradient" format=3]\n[resource]\n')
+	output.close()
+	var packer := PCKPacker.new()
+	_check(packer.pck_start(pack) == OK and packer.add_file(extra, source) == OK and packer.flush() == OK, "Create an actual pack for the retry")
+	var manifest := folder.path_join("manifest.json")
+	var row := {"file": "packs/chen.pck", "size": FileAccess.get_file_as_bytes(pack).size(), "sha256": FileAccess.get_sha256(pack)}
+	var walk := row.duplicate()
+	walk.file = "packs/walk.pck"
+	output = FileAccess.open(manifest, FileAccess.WRITE)
+	output.store_string(JSON.stringify({"version": 1, "tasks": {"chen_accounts": row, "old_walk": walk}}))
+	output.close()
+	var probe := {"online": false, "requests": []}
+	var fetch := func(filename: String, _size: int, part: String, report: Callable) -> bool:
+		probe.requests.append(filename)
+		report.call(0.5)
+		await process_frame
+		await process_frame
+		return probe.online and DirAccess.copy_absolute(pack, part) == OK
+	return {"loader": FieldPacks.new(manifest, folder.path_join("cache"), fetch), "probe": probe, "extra": extra}
 
 
 func _check_chapter_continue(task: String, site: String) -> void:
