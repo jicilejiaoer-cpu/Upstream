@@ -27,6 +27,138 @@ func _key(code: Key) -> void:
 	await process_frame
 
 
+func _touch(point: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.index = 0
+		event.position = root.get_final_transform() * point
+		event.pressed = down
+		root.push_input(event)
+	await process_frame
+
+
+func _swipe_up(area: Rect2) -> void:
+	var start := Vector2(area.get_center().x, area.end.y - 10.0)
+	var end := Vector2(start.x, area.position.y + 10.0)
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = root.get_final_transform() * start
+	touch.pressed = true
+	root.push_input(touch)
+	var previous := touch.position
+	for i in range(1, 7):
+		var drag := InputEventScreenDrag.new()
+		drag.index = 0
+		drag.position = root.get_final_transform() * start.lerp(end, i / 6.0)
+		drag.relative = drag.position - previous
+		previous = drag.position
+		root.push_input(drag)
+		await process_frame
+	var release := InputEventScreenTouch.new()
+	release.index = 0
+	release.position = previous
+	release.pressed = false
+	root.push_input(release)
+	await process_frame
+
+
+func _six_choices(overlay: FieldDialogueOverlay, picked: Array[String]) -> void:
+	var choices := []
+	for i in 6:
+		choices.append({"id": str(i), "label": "复核第 %d 项分账" % (i + 1)})
+	overlay.show_beat("丽萍", "十份收入都记在木牌上，分好了再签。", choices, {"instant": true, "hint": "选一项查看"})
+	for frame in 3:
+		await process_frame
+	var scroll := overlay.get_node_or_null("%ChoiceScroll") as ScrollContainer
+	if scroll == null:
+		_check(false, "The choice list needs a bounded scrolling viewport")
+		return
+	var visible_rows := root.get_visible_rect().intersection(scroll.get_global_rect())
+	var previous := Rect2()
+	await _key(KEY_UP)
+	_check(overlay.active_choice_id() == "5", "Keyboard can focus the last row from the first")
+	await _key(KEY_S)
+	_check(overlay.active_choice_id() == "0", "Keyboard wraps forward from the last row")
+	picked.clear()
+	for i in choices.size():
+		var row := overlay.choice_item(str(i))
+		var rect := row.get_global_rect()
+		_check(visible_rows.grow(1.0).encloses(rect), "All six ordinary rows fit, including option " + str(i))
+		_check(not previous.intersects(rect) and not overlay.subtitle_label.get_global_rect().intersects(rect),
+				"Option %d stays separate from its neighbors and the subtitle" % i)
+		previous = rect
+		await _touch(rect.get_center())
+		_check(picked.size() == i + 1 and picked.back() == str(i), "One tap selects exactly option " + str(i))
+
+
+func _overflow_choices(overlay: FieldDialogueOverlay, picked: Array[String]) -> void:
+	var long_option := "把手艺人的工时和铜丝的成本分别记清，再给护林员留一份。".repeat(3)
+	var full_text := "从旧账本里逐笔核对，最后一笔也要让大家看见。".repeat(18)
+	var choices := []
+	for i in 12:
+		choices.append({"id": str(i), "label": "回到账本" if i == 0 else long_option})
+	overlay.show_beat("阿芬", full_text, choices, {"instant": true})
+	for frame in 3:
+		await process_frame
+	var scroll := overlay.get_node_or_null("%ChoiceScroll") as ScrollContainer
+	if scroll == null:
+		return
+	var bar := scroll.get_v_scroll_bar()
+	_check(bar.max_value > bar.page and overlay.choice_item("1").size.y > overlay.choice_item("0").size.y,
+			"Long option text wraps and a list taller than its viewport provides scrolling")
+	var subtitle := overlay.get_node("%SubtitleScroll") as ScrollContainer
+	var text_bar := subtitle.get_v_scroll_bar()
+	_check(text_bar.max_value > text_bar.page and not subtitle.get_global_rect().intersects(scroll.get_global_rect()),
+			"Long subtitles have their own reading area outside the choices")
+	for i in 16:
+		if subtitle.scroll_vertical >= text_bar.max_value - text_bar.page - 1.0:
+			break
+		var wheel := InputEventMouseButton.new()
+		wheel.position = root.get_final_transform() * subtitle.get_global_rect().get_center()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		root.push_input(wheel)
+		await process_frame
+	_check(subtitle.scroll_vertical > 0 and overlay.subtitle_label.get_global_rect().end.y <= subtitle.get_global_rect().end.y + 1.0,
+			"Scrolling the subtitle reveals the final line without leaving the conversation")
+	picked.clear()
+	await _swipe_up(scroll.get_global_rect())
+	_check(scroll.scroll_vertical > 0 and picked.is_empty(), "Swiping the overflowing choices scrolls without selecting the row under the finger")
+	for i in range(1, choices.size()):
+		await _key(KEY_S)
+		var row := overlay.choice_item(str(i))
+		_check(overlay.active_choice_id() == str(i) and scroll.get_global_rect().grow(1.0).encloses(row.get_global_rect()),
+				"Keyboard scrolling keeps the entire active option readable at row " + str(i))
+	picked.clear()
+	await _touch(overlay.choice_item("11").get_global_rect().get_center())
+	_check(picked == ["11"], "The final long option is touchable after scrolling")
+	await _key(KEY_H)
+	var history := overlay.get_history()
+	_check(overlay.is_history_open() and history.any(func(line: Dictionary) -> bool: return line.text == full_text),
+			"The player's dialogue history includes the complete long subtitle")
+	await _key(KEY_ESCAPE)
+
+
+func _responsive_options(overlay: FieldDialogueOverlay, picked: Array[String]) -> void:
+	var original_scale := root.content_scale_size
+	# The standard desktop stretches 1280 logical units into a physical 960 px window.
+	# Also exercise a distinct logical 960 px layout as used by smaller canvases.
+	for pair in [[960, 1280], [960, 960], [1280, 1280]]:
+		var physical := Vector2i(pair[0], pair[0] * 5 / 8)
+		var logical := Vector2i(pair[1], pair[1] * 5 / 8)
+		root.content_scale_size = logical
+		root.size = physical
+		for frame in 3:
+			await process_frame
+		_check(root.get_visible_rect().size.is_equal_approx(Vector2(logical)), "Exercise the requested logical canvas")
+		if DisplayServer.get_name() != "headless":
+			_check(DisplayServer.window_get_size() == physical, "Exercise the requested physical window size")
+		await _six_choices(overlay, picked)
+		await _overflow_choices(overlay, picked)
+	root.content_scale_size = original_scale
+	root.size = Vector2i(1280, 800)
+
+
 func _run() -> void:
 	root.size = Vector2i(1280, 800)
 	var prefs = root.get_node("EntryPreferences")
@@ -112,12 +244,7 @@ func _run() -> void:
 	await _key(KEY_F)
 	_check(picked == ["look"], "KEY_F still triggers the active choice when capture_confirm_keys=false")
 
-	# 6. Responsive subtitle width fits cleanly inside 960x600 narrow viewport
-	root.size = Vector2i(960, 600)
-	await process_frame
-	_check(overlay.subtitle_label.custom_minimum_size.x <= 864.0 and root.get_visible_rect().encloses(overlay.subtitle_label.get_global_rect()),
-		"SubtitleText adapts cleanly to 960x600 width")
-	root.size = Vector2i(1280, 800)
+	await _responsive_options(overlay, picked)
 
 	overlay.hide_dialogue()
 	_check(not overlay.is_open(), "hide_dialogue closes overlay cleanly")

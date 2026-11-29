@@ -63,7 +63,7 @@ func anchor(id: String) -> Vector3:
 
 func focus_eye(id: String) -> Vector3:
 	match id:
-		"basket": return Vector3(-9.12,1.82,5.18)
+		"basket": return Vector3(-8.85,1.82,5.18)
 		"homestay": return Vector3(-2.04,2.35,7.15)
 		"market_open": return Vector3(10.24,3.14,-4.18)
 	return Vector3(10.10,1.68,-3.34)
@@ -71,7 +71,7 @@ func focus_eye(id: String) -> Vector3:
 
 func focus_look(id: String) -> Vector3:
 	match id:
-		"basket": return Vector3(-9.88,1.18,1.56)
+		"basket": return Vector3(-9.61,1.18,1.56)
 		"homestay": return Vector3(-2.03,0.82,3.49)
 		"market_open": return Vector3(9.96,1.07,-8.28)
 	return Vector3(10.10,1.24,-7.56)
@@ -221,11 +221,11 @@ func _workshop() -> void:
 		# Thread tags sit below the active lip and identify the three anchors in order.
 		_box(marker,Vector3(0,-0.038,0.018),Vector3(0.066,0.061,0.009),_mat.paper)
 		_label(marker,str(i+1),Vector3(0,-0.037,0.025),0.00094,Color("#4b503e"))
-	_box(self,Vector3(-9.06,1.12,1.52),Vector3(0.58,0.54,0.045),_mat.wood)
-	_box(self,Vector3(-9.06,1.12,1.548),Vector3(0.54,0.50,0.012),_mat.paper)
-	_label(self,"竹篮分账",Vector3(-9.06,1.295,1.563),0.00160,Color("#65563c"))
+	_box(self,Vector3(-9.14,1.15,1.52),Vector3(0.65,0.60,0.045),_mat.wood)
+	_box(self,Vector3(-9.14,1.15,1.548),Vector3(0.61,0.56,0.012),_mat.paper)
+	_label(self,"竹篮分账",Vector3(-9.14,1.344,1.563),0.00175,Color("#65563c"))
 	for i in 3:
-		_prices.append(_label(self,"",Vector3(-9.06,1.19-i*0.105,1.563),0.00142,Color("#434d41")))
+		_prices.append(_label(self,"",Vector3(-9.14,1.222-i*0.115,1.563),0.00168,Color("#293329")))
 
 
 func set_shares(maker: int,workshop: int,forest: int) -> void:

@@ -167,6 +167,68 @@ func _capture(suffix: String) -> void:
 	_check(root.get_texture().get_image().save_png(path) == OK, "Capture " + path)
 
 
+func _tap_price_choice(id: String) -> void:
+	for frame in 2:
+		await process_frame
+	var row: Control = scene.dialogue.choice_item(id)
+	var physical := root.get_final_transform() * row.get_global_rect().get_center()
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.index = 0
+		event.position = physical
+		event.pressed = down
+		root.push_input(event)
+	await process_frame
+
+
+func _project_readout(label: Label3D, camera: Camera3D) -> Rect2:
+	var box := label.get_aabb()
+	var rect := Rect2(camera.unproject_position(label.to_global(box.get_endpoint(0))), Vector2.ZERO)
+	for i in range(1, 8):
+		rect = rect.expand(camera.unproject_position(label.to_global(box.get_endpoint(i))))
+	return rect
+
+
+func _check_share_sign() -> void:
+	var original_scale := root.content_scale_size
+	var choice_ids := ["to_maker", "to_workshop", "to_forest", "from_forest", "approve_split", "back"]
+	var args := OS.get_cmdline_user_args()
+	var capture := args.find("--layout-captures")
+	for pair in [[960, 1280], [960, 960], [1280, 1280]]:
+		var physical := Vector2i(pair[0], pair[0] * 5 / 8)
+		var logical := Vector2i(pair[1], pair[1] * 5 / 8)
+		root.content_scale_size = logical
+		root.size = physical
+		for frame in 4:
+			await process_frame
+		scene.roam.update_camera(1.0)
+		var bounds := root.get_visible_rect()
+		_check(bounds.size.is_equal_approx(Vector2(logical)), "Check the wooden share sign in the requested logical canvas")
+		if DisplayServer.get_name() != "headless":
+			_check(DisplayServer.window_get_size() == physical, "Check the wooden share sign in a real %s window" % physical)
+		var words := ["手艺  7 份", "工坊  2 份", "护林  1 份"]
+		var covered: Array[Rect2] = []
+		for id: String in choice_ids:
+			covered.append(scene.dialogue.choice_item(id).get_global_rect())
+		for control: Control in [scene.dialogue.subtitle_label, scene.dialogue.speaker_plate, scene.dialogue.hint_label, scene.meter, scene.actions]:
+			if control.is_visible_in_tree():
+				covered.append(control.get_global_rect())
+		for i in words.size():
+			var label: Label3D = scene.world._prices[i]
+			var readout := _project_readout(label, scene.roam.camera)
+			_check(label.is_visible_in_tree() and label.text == words[i] and readout.has_area() and bounds.encloses(readout),
+					"Show the physical sign reading %s at %s" % [words[i], physical])
+			for cover in covered:
+				_check(not cover.intersects(readout), "Leave the sign reading %s clear at %s physical, %s logical" % [words[i], physical, logical])
+		if capture >= 0 and capture + 1 < args.size() and DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			var name := "basket-%dx%d-logical-%d.png" % [physical.x, physical.y, logical.x]
+			_check(image.get_size() == physical and image.save_png(args[capture + 1].path_join(name)) == OK, "Capture the native-size price board: " + name)
+	root.content_scale_size = original_scale
+	root.size = Vector2i(1280, 800)
+
+
 func _hud() -> void:
 	_check(scene.roam.camera.current, "Roaming camera is active at the village workshop")
 	for size: Vector2i in [Vector2i(960, 600), Vector2i(1280, 800)]:
@@ -237,7 +299,8 @@ func _test_main_route() -> void:
 	_choose("approve_split")
 	_check(not link.entry().record.basket_created, "Rejected pricing gives the maker a chance to correct the split")
 	for i in 3:
-		_choose("to_maker")
+		await _tap_price_choice("to_maker")
+	await _check_share_sign()
 	await _capture("basket")
 	_choose("approve_split")
 	_readings(23, 70)
