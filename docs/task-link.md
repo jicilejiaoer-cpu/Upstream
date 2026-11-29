@@ -201,8 +201,6 @@ static func apply(tx: Settlement, op: String) -> void:
 | `TaskLink.next_feedback()`、`TaskLink.acknowledge(event)` | 取队首的一条变化，演完后确认。确认会让 `display_snapshot()` 前进一步。 |
 | 信号 `settled`、`checkpoint_loaded` | 有新的结算入队，或换了存档槽。 |
 
-Web 分包导出在首包内写入 `res://web_field_packs.json`。版本 1 的 `tasks` 按任务 ID（展馆使用 `village_exhibits`）列出 `file`、`size` 和小写 `sha256`。文件位于导出页面同源的 `packs/` 目录。加载器按实际字节数和 SHA-256 校验文件，挂载后才报告完成。相同内容的并发访问共用一次请求，后续启动会校验并复用 `user://field-packs/` 内的对应文件。完整包和未列入分包的任务直接就绪。
-
 一条变化的格式如下。同一次 `submit` 产生的各条共用 `revision`，`index` 从 0 起，最后一条 `last` 为真。
 
 ```json
@@ -245,6 +243,10 @@ godot --path game --script res://tests/task_preview.gd -- old_walk fresh lake
 ```
 
 地图开发者在村图按 **F3** 打开开发者模式调三项数值看外观。要看演出时，在任意测试脚本里对 `TaskLink` 调 `begin` 和 `submit` 即可，不需要任何任务现场存在。[契约测试里的写法](../game/tests/task_link_test.gd)
+
+### Web 分包
+
+Web 分包导出在首包内写入 `res://web_field_packs.json`。版本 1 的 `tasks` 按任务 ID（展馆使用 `village_exhibits`）列出 `file`、`size` 和小写 `sha256`。文件位于导出页面同源的 `packs/` 目录。加载器按实际字节数和 SHA-256 校验文件，挂载后才报告完成。相同内容的并发访问共用一次请求，后续启动会校验并复用 `user://field-packs/` 内的对应文件。完整包和未列入分包的任务直接就绪。
 
 ## 6. 合并前
 

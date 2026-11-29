@@ -45,9 +45,9 @@ func _run() -> void:
 	_check_history(link)
 	_check_boundary(link)
 	_check_settlement()
+	await _check_field_packs(link, folder)
 	_check_visit(link, journal)
 	await _check_map(link, store, preferences)
-	await _check_field_packs(link, folder)
 
 	for failure in failures:
 		push_error(failure)
@@ -199,6 +199,81 @@ func _check_map_pin_layout(link: Node, atlas: Dictionary) -> void:
 
 
 ## A task scene may talk to TaskLink only. A map may not name a task scene.
+func _fetch_pack(_relative: String, _size: int, destination: String, progress: Callable) -> bool:
+	pack_requests += 1
+	await process_frame
+	var file := FileAccess.open(destination, FileAccess.WRITE)
+	file.store_buffer(pack_response)
+	file.close()
+	progress.call(1.0)
+	return true
+
+
+func _join_pack(link: Node, results: Array) -> void:
+	results.append(await link.prepare_village_resources())
+
+
+func _check_field_packs(link: Node, folder: String) -> void:
+	var original = link._field_packs
+	var manifest := folder.path_join("field.json")
+	var cache := folder.path_join("cache")
+	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
+	_check(await link.prepare_field_resources("old_walk") and await link.prepare_village_resources(), "A full build needs no field downloads")
+	var marker := "res://field_pack_contract_probe.txt"
+	var source := folder.path_join("marker.txt")
+	var file := FileAccess.open(source, FileAccess.WRITE)
+	file.store_string("mounted field resources")
+	file.close()
+	var pack := folder.path_join("source.pck")
+	var writer := PCKPacker.new()
+	_check(writer.pck_start(pack) == OK and writer.add_file(marker, source) == OK and writer.flush() == OK, "Build a real field pack")
+	var bytes := FileAccess.get_file_as_bytes(pack)
+	var digest := FileAccess.get_sha256(pack)
+	var row := {"file": "packs/field-test.pck", "size": bytes.size(), "sha256": digest}
+	var tasks := {"field": row, "village_exhibits": row, "other_size": row.merged({"size": bytes.size() + 1}, true)}
+	tasks["bad_hash"] = row.merged({"sha256": "missing"}, true)
+	tasks["fractional_size"] = row.merged({"size": 0.5}, true)
+	for bad in ["https://elsewhere/field.pck", "//elsewhere/field.pck", "packs/../field.pck", "packs/a%2f.pck", "packs/field.pck?x=1"]:
+		tasks[bad] = row.merged({"file": bad}, true)
+	file = FileAccess.open(manifest, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "tasks": tasks}))
+	file.close()
+	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
+	for bad: String in tasks:
+		if bad not in ["field", "village_exhibits", "other_size"]:
+			_check(not await link.prepare_field_resources(bad), "Reject invalid field pack metadata: " + bad)
+	_check(await link.prepare_field_resources("bundled") and pack_requests == 0, "Unbundled entries alone may request a pack")
+	pack_response = bytes.duplicate()
+	pack_response[0] ^= 1
+	_check(not await link.prepare_field_resources("field") and not FileAccess.file_exists(marker), "Reject a corrupt response before mounting")
+	pack_response = bytes
+	_check(not await link.prepare_field_resources("other_size") and not FileAccess.file_exists(marker), "Reject a truncated response before mounting")
+	var callbacks := []
+	var joined := []
+	_join_pack.call_deferred(link, joined)
+	var mounted: bool = await link.prepare_field_resources("field", func(fraction: float) -> void: callbacks.append(fraction))
+	await process_frame
+	_check(mounted and joined == [true] and pack_requests == 3, "Concurrent field and exhibit arrivals share a single retry")
+	_check(callbacks.front() == 0.0 and callbacks.back() == 1.0 and callbacks.size() > 2,
+			"The transition receives transfer progress followed by confirmed mount completion")
+	_check(FileAccess.get_file_as_string(marker) == "mounted field resources", "Mounted resources are available at their original paths")
+	_check(await link.prepare_village_resources() and not await link.prepare_field_resources("other_size") and pack_requests == 3,
+			"Re-entry reuses a verified pack while checking its declared size")
+	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
+	_check(await link.prepare_field_resources("field") and pack_requests == 3, "A fresh loader reuses the verified disk cache")
+	file = FileAccess.open(cache.path_join(digest + ".pck"), FileAccess.WRITE)
+	file.store_8(0)
+	file.close()
+	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
+	_check(await link.prepare_field_resources("field") and pack_requests == 4, "A damaged cache entry is replaced by a verified download")
+	file = FileAccess.open(manifest, FileAccess.WRITE)
+	file.store_string("{broken")
+	file.close()
+	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
+	_check(not await link.prepare_field_resources("field") and pack_requests == 4, "An unreadable manifest fails without fetching")
+	link._field_packs = original
+
+
 func _check_boundary(link: Node) -> void:
 	var to_map := RegEx.create_from_string("\\bOldVisit\\b|GameStore\\.\\w*(map_|_map)\\w*|res://(src|scenes)/ui/(village_hub|field_|chapter_map)")
 	var own_exit := RegEx.create_from_string("change_scene_to_(file|packed)|reload_current_scene")
@@ -389,81 +464,6 @@ func _check_map(link: Node, store: Node, preferences: Node) -> void:
 	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
 	for frame in 6:
 		await physics_frame
-
-
-func _fetch_pack(_relative: String, _size: int, destination: String, progress: Callable) -> bool:
-	pack_requests += 1
-	await process_frame
-	var file := FileAccess.open(destination, FileAccess.WRITE)
-	file.store_buffer(pack_response)
-	file.close()
-	progress.call(1.0)
-	return true
-
-
-func _join_pack(link: Node, results: Array) -> void:
-	results.append(await link.prepare_village_resources())
-
-
-func _check_field_packs(link: Node, folder: String) -> void:
-	var original = link._field_packs
-	var manifest := folder.path_join("field.json")
-	var cache := folder.path_join("cache")
-	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	_check(await link.prepare_field_resources("old_walk") and await link.prepare_village_resources(), "A full build needs no field downloads")
-	var marker := "res://field_pack_contract_probe.txt"
-	var source := folder.path_join("marker.txt")
-	var file := FileAccess.open(source, FileAccess.WRITE)
-	file.store_string("mounted field resources")
-	file.close()
-	var pack := folder.path_join("source.pck")
-	var writer := PCKPacker.new()
-	_check(writer.pck_start(pack) == OK and writer.add_file(marker, source) == OK and writer.flush() == OK, "Build a real field pack")
-	var bytes := FileAccess.get_file_as_bytes(pack)
-	var digest := FileAccess.get_sha256(pack)
-	var row := {"file": "packs/field-test.pck", "size": bytes.size(), "sha256": digest}
-	var tasks := {"field": row, "village_exhibits": row, "other_size": row.merged({"size": bytes.size() + 1}, true)}
-	tasks["bad_hash"] = row.merged({"sha256": "missing"}, true)
-	tasks["fractional_size"] = row.merged({"size": 0.5}, true)
-	for bad in ["https://elsewhere/field.pck", "//elsewhere/field.pck", "packs/../field.pck", "packs/a%2f.pck", "packs/field.pck?x=1"]:
-		tasks[bad] = row.merged({"file": bad}, true)
-	file = FileAccess.open(manifest, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"version": 1, "tasks": tasks}))
-	file.close()
-	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	for bad: String in tasks:
-		if bad not in ["field", "village_exhibits", "other_size"]:
-			_check(not await link.prepare_field_resources(bad), "Reject invalid field pack metadata: " + bad)
-	_check(await link.prepare_field_resources("bundled") and pack_requests == 0, "Unbundled entries alone may request a pack")
-	pack_response = bytes.duplicate()
-	pack_response[0] ^= 1
-	_check(not await link.prepare_field_resources("field") and not FileAccess.file_exists(marker), "Reject a corrupt response before mounting")
-	pack_response = bytes
-	_check(not await link.prepare_field_resources("other_size") and not FileAccess.file_exists(marker), "Reject a truncated response before mounting")
-	var callbacks := []
-	var joined := []
-	_join_pack.call_deferred(link, joined)
-	var mounted: bool = await link.prepare_field_resources("field", func(fraction: float) -> void: callbacks.append(fraction))
-	await process_frame
-	_check(mounted and joined == [true] and pack_requests == 3, "Concurrent field and exhibit arrivals share a single retry")
-	_check(callbacks.front() == 0.0 and callbacks.back() == 1.0 and callbacks.size() > 2,
-			"The transition receives transfer progress followed by confirmed mount completion")
-	_check(FileAccess.get_file_as_string(marker) == "mounted field resources", "Mounted resources are available at their original paths")
-	_check(await link.prepare_village_resources() and not await link.prepare_field_resources("other_size") and pack_requests == 3,
-			"Re-entry reuses a verified pack while checking its declared size")
-	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	_check(await link.prepare_field_resources("field") and pack_requests == 3, "A fresh loader reuses the verified disk cache")
-	file = FileAccess.open(cache.path_join(digest + ".pck"), FileAccess.WRITE)
-	file.store_8(0)
-	file.close()
-	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	_check(await link.prepare_field_resources("field") and pack_requests == 4, "A damaged cache entry is replaced by a verified download")
-	file = FileAccess.open(manifest, FileAccess.WRITE)
-	file.store_string("{broken")
-	file.close()
-	link._field_packs = FieldPacks.new(manifest, cache, _fetch_pack)
-	_check(not await link.prepare_field_resources("field") and pack_requests == 4, "An unreadable manifest fails without fetching")
-	link._field_packs = original
 
 
 func _check(ok: bool, message: String) -> void:

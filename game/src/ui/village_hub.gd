@@ -44,7 +44,7 @@ func _ready() -> void:
 	book.registry_stamped.connect($Sound.stamp_paper)
 	book.registry_leaf_turned.connect($Sound.turn_page)
 	book.index_requested.connect(activate_item.bind("index"))
-	book.opened.connect(_display_map.bind(true))
+	book.opened.connect(func() -> void: _display_map(true, not _resume_after_turn))
 	var copy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/book_progress.json"))
 	prompt.configure(copy, book)
 	$SaveNotice.text = copy.unsaved
@@ -125,7 +125,7 @@ func _show_cover() -> void:
 func _display_map(from_book: bool, mark_opened := true) -> void:
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
-	$SaveNotice.visible = mark_opened and not _resume_after_turn and not OldVisit.mark_opened()
+	$SaveNotice.visible = mark_opened and not OldVisit.mark_opened()
 	panorama.modulate.a = 1.0
 	panorama.show_map()
 	if from_book and not EntryPreferences.reduced_motion:

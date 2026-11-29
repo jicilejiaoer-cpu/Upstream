@@ -36,10 +36,10 @@ const ENDING_CATALOG := {
 	},
 }
 
+var _field_packs := FieldPacks.new()
 var _visit: Dictionary = {}
 var _returned: Dictionary = {}
 var _serial := 0
-var _field_packs := FieldPacks.new()
 
 
 func _ready() -> void:
