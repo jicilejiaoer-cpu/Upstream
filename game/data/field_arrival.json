@@ -3,5 +3,8 @@
   "loading": "正在载入村景",
   "skip": "跳过过渡",
   "error": "村景未能载入",
-  "return": "返回地图"
+  "return": "返回地图",
+  "pack_error": "现场资料未能载入，请重试。",
+  "retry": "重试",
+  "return_cover": "返回封面"
 }
