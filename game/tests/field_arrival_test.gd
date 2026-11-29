@@ -3,6 +3,8 @@ extends SceneTree
 
 const VILLAGE := "res://scenes/world/old_qingshan.tscn"
 const HUB := "res://scenes/ui/village_hub.tscn"
+const CHAPTER_POSE := {"x": 1.0, "z": 2.25, "yaw": 0.79}
+const LEGACY_SCHOOL_POSE := {"x": -371.88, "z": 292.71, "yaw": -0.48, "pitch": 0.13}
 var failures := PackedStringArray()
 var captures := false
 
@@ -101,14 +103,88 @@ func _run() -> void:
 	await _wait_until_gone(arrival.get_instance_id())
 	_check(journal.last_site == "market", "Continue uses the last destination")
 
+	await _check_chapter_continue("longwuli_home", "school")
+	await _check_chapter_continue("viral_weekend", "lake")
+	await _open_bookmark("viral_weekend", "lake", true)
+	_check_village_view("lake", "Explicit lake ticket despite a chapter bookmark")
+	await _open_bookmark("removed_task", "school")
+	_check_village_view("school", "Bookmark for a removed task")
+	await _open_bookmark("longwuli_home", "lake")
+	_check_village_view("lake", "Bookmark for a task from another site")
+	await _open_bookmark("", "school")
+	var legacy_rig = current_scene.get_node_or_null("CameraRig")
+	_check(link.active() == "old_walk" and legacy_rig != null, "A v1 bookmark without a task reopens the village")
+	if legacy_rig:
+		_check(legacy_rig.walking and legacy_rig.sites[legacy_rig.site_index].id == "school", "Keep a legacy walk in the original courtyard")
+		var legacy_pose: Dictionary = legacy_rig.walk_pose()
+		for component: String in LEGACY_SCHOOL_POSE:
+			_check(legacy_pose.has(component) and is_equal_approx(legacy_pose[component], LEGACY_SCHOOL_POSE[component]), "Restore v1 walk component " + component)
+
 	unload_current_scene()
 	await process_frame
 	await process_frame
 	for message in failures:
 		push_error(message)
 	if failures.is_empty():
-		print("PASS: matching photo, selected destination, retry, skip, reduced motion and continue")
+		print("PASS: matching photo, selected destination, retry, skip, reduced motion and chapter bookmarks")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _check_chapter_continue(task: String, site: String) -> void:
+	var link = root.get_node("TaskLink")
+	var store = root.get_node("GameStore")
+	var partial: Dictionary = link.tasks()[task].fixtures.partial
+	var file := FileAccess.open(store.map_save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "map": partial}))
+	file.close()
+	var checkpoint := FileAccess.get_file_as_bytes(store.map_save_path)
+	store.begin_chapter_map()
+	await _open_bookmark(task, site)
+	_check(FileAccess.get_file_as_bytes(store.map_save_path) == checkpoint, "Continue must preserve the chapter checkpoint for " + task)
+	var matched: bool = current_scene != null and current_scene.scene_file_path == link.resources(task)[0] and link.active() == task
+	_check(matched, "Cover Continue must reopen " + task + " at " + site)
+	if not matched:
+		return
+	var scene = current_scene
+	for field: String in partial.tasks[task]:
+		_check(scene.record.get(field) == partial.tasks[task][field], "Restore " + task + "." + field)
+	var feet := Vector2(scene.player.position.x, scene.player.position.z)
+	_check(feet.is_equal_approx(Vector2(CHAPTER_POSE.x, CHAPTER_POSE.z)) and is_equal_approx(scene.roam.cam_yaw, CHAPTER_POSE.yaw),
+			"Restore the walker's position and heading in " + task)
+
+
+func _open_bookmark(task: String, site: String, explicit_ticket := false) -> void:
+	unload_current_scene()
+	await process_frame
+	var journal = root.get_node("OldVisit")
+	if task.is_empty():
+		var file := FileAccess.open(journal.save_path, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"version": 1, "visited": [site], "last_site": site, "walk": LEGACY_SCHOOL_POSE}))
+		file.close()
+	else:
+		journal.record_stop(site, CHAPTER_POSE, task)
+	journal.load_journal()
+	change_scene_to_file(HUB)
+	await scene_changed
+	var hub = current_scene
+	_check(hub.book.is_visible_in_tree(), "Load the cover before following the bookmark")
+	var photograph: int = hub.arrival.get_instance_id()
+	if explicit_ticket:
+		hub.activate_item("index")
+		await _until(func() -> bool: return hub.panorama.is_visible_in_tree() and not hub.book.visible)
+		hub.activate_item(site)
+	else:
+		hub.activate_item("book")
+	await _wait_until_gone(photograph)
+
+
+func _check_village_view(site: String, route: String) -> void:
+	var link = root.get_node("TaskLink")
+	var matched: bool = current_scene != null and current_scene.scene_file_path == VILLAGE and link.active() == "old_walk"
+	_check(matched, route + " must open the village walk")
+	if matched:
+		var rig = current_scene.get_node("CameraRig")
+		_check(rig.sites[rig.site_index].id == site and not rig.walking, route + " must use the site's own viewpoint")
 
 
 func _wait_until_gone(id: int) -> void:

@@ -49,6 +49,15 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	if tasks.is_empty() or not ResourceLoader.exists(VIEW % target):
 		_load_failed()
 		return
+	var task: String = tasks[0]
+	var entry_site := target
+	if site_id.is_empty():
+		if OldVisit.last_task in tasks:
+			task = OldVisit.last_task
+		# An empty site lets TaskLink restore the matching pose, including old
+		# journals without a task ID. An obsolete bookmark gets a fresh arrival.
+		if OldVisit.last_task in ["", task] and target == OldVisit.last_site:
+			entry_site = ""
 
 	$Print.texture = load(VIEW % target) as Texture2D
 	if $Print.texture == null:
@@ -63,7 +72,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 			break
 		await get_tree().process_frame
 	_open_print(1.0)
-	if OldVisit.should_restore_view(site_id):
+	if OldVisit.should_restore_view(entry_site):
 		# A saved walk can face anywhere. A darkened plate dissolves into that view.
 		$Print.modulate = Color(0.48, 0.48, 0.48)
 	phase = Phase.LOAD
@@ -74,7 +83,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	# On a single-threaded host resource loading can block this frame.
 	# Present the complete destination plate before requesting any 3D resources.
 	await _drawn()
-	var packed := await _load_scenes(TaskLink.resources(tasks[0]))
+	var packed := await _load_scenes(TaskLink.resources(task))
 	if packed == null:
 		_load_failed()
 		return
@@ -89,7 +98,7 @@ func travel(site_id: String, from_rect: Rect2) -> void:
 	$Receipt.hide()
 	_open_print(1.0)
 	await _drawn()
-	TaskLink.begin(tasks[0], {"site": site_id, "home": hub.scene_file_path})
+	TaskLink.begin(task, {"site": entry_site, "home": hub.scene_file_path})
 	var error := tree.change_scene_to_packed(packed)
 	if error != OK:
 		TaskLink.end()
