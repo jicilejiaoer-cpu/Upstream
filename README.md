@@ -287,4 +287,4 @@ python3 tools/qingshan/web_field_packs.py build/web/index.html
 
 提交 `.gd`、`.tscn`、`.tres`、`.gdshader`、`.uid`、素材和素材旁的 `.import` 文件。`.uid` 维护资源身份，`.import` 保存共享导入选项。`.godot/` 缓存、导出产物、日志和本地配置由 `.gitignore` 排除。队友拉取后由 Godot 自动重建缓存。[Godot 版本控制文档](https://docs.godotengine.org/en/stable/tutorials/best_practices/version_control_systems.html)
 
-第三方库和素材来源记录在 [CREDITS.md](CREDITS.md)。浏览器版随包提供走访手写体和中文印刷字体子集。
+从村图档案的「游览设置」或现场的「走访设置」打开「制作与许可」，可以离线查看地图数据来源，并翻阅随版本发布的[素材台账原文](CREDITS.md)。浏览器版随包提供走访手写体和中文印刷字体子集。

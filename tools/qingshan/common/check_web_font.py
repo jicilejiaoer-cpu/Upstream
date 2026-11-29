@@ -98,8 +98,12 @@ def strip_gd_comments(text: str) -> str:
     return "\n".join(lines)
 
 
-def collect_referenced_cjk() -> dict[str, set[str]]:
+def collect_referenced_cjk(include_credits: bool = True) -> dict[str, set[str]]:
     refs: dict[str, set[str]] = {}
+    if include_credits:
+        for ch in (ROOT / "CREDITS.md").read_text(encoding="utf-8"):
+            if is_cjk(ch):
+                refs.setdefault(ch, set()).add("CREDITS.md")
     for folder in SCAN_DIRS:
         root_dir = GAME / folder
         if not root_dir.exists():
@@ -129,7 +133,7 @@ def main() -> int:
         SCAN_DIRS = ("tasks", "components")
 
     covered = read_font_codepoints(FONT_PATH)
-    refs = collect_referenced_cjk()
+    refs = collect_referenced_cjk(include_credits=not args.tasks_only)
     missing = sorted(ch for ch in refs if ord(ch) not in covered)
 
     print(f"Font: {FONT_PATH.relative_to(ROOT)} ({len(covered)} glyphs)")

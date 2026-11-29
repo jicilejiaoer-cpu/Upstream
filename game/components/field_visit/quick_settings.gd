@@ -10,6 +10,7 @@ extends CanvasLayer
 signal opened
 signal closed
 
+const CREDITS_PAGE := preload("res://components/field_visit/credits_page.tscn")
 const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 
 const CONTROLS_GUIDE := (
@@ -33,6 +34,8 @@ var _volume_slider: HSlider
 var _volume_value: Label
 var _subtitles_btn: Button
 var _motion_btn: Button
+var _credits_btn: Button
+var _credits_page: Control
 var _help_btn: Button
 var _back_settings_btn: Button
 var _leave_btn: Button
@@ -195,6 +198,19 @@ func _build_ui() -> void:
 	_help_btn.text = "查看操作键位   ›"
 	_help_btn.pressed.connect(func() -> void: _set_guide_visible(true))
 	help_row.add_child(_help_btn)
+	_credits_btn = _make_toggle_button("CreditsButton")
+	_credits_btn.text = "制作与许可"
+	_credits_btn.pressed.connect(func() -> void:
+		_panel.hide()
+		_credits_page.open()
+	)
+	help_row.add_child(_credits_btn)
+	_credits_page = CREDITS_PAGE.instantiate()
+	_root.add_child(_credits_page)
+	_credits_page.back_requested.connect(func() -> void:
+		_panel.show()
+		_credits_btn.grab_focus()
+	)
 
 	# --- Page 2: Keybindings guide ---
 	_guide_page = VBoxContainer.new()
@@ -308,6 +324,8 @@ func open_panel() -> void:
 		_build_ui()
 	var vp := get_viewport().get_visible_rect().size if get_viewport() else Vector2(1280, 800)
 	_panel.custom_minimum_size = Vector2(clampf(vp.x - 64.0, 320.0, 510.0), 0.0)
+	_credits_page.hide()
+	_panel.show()
 	_set_guide_visible(false)
 	_refresh_preferences()
 	var link := get_node_or_null("/root/TaskLink")
@@ -401,7 +419,7 @@ func _on_shade_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _is_open or not (event is InputEventKey):
+	if not _is_open or _credits_page.visible or not (event is InputEventKey):
 		return
 	var key_ev := event as InputEventKey
 	if not key_ev.pressed or key_ev.echo:
