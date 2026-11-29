@@ -192,8 +192,10 @@ func _cold_launch(stage: String) -> void:
 	args.append_array(cold_project)
 	args.append_array(["--script", get_script().resource_path, "--", "--cold-check", directory, stage])
 	var code := OS.execute(OS.get_executable_path(), args, output, true)
-	var log := "\n".join(output)
-	_check(code == 0 and "PASS: cold " + stage in log, "Cold " + stage + " failed:\n" + log)
+	var log := "\n".join(output).replace("\r\n", "\n")
+	var passed := ("PASS: cold " + stage) in log.split("\n")
+	var has_error := "ERROR:" in log or "Parse Error:" in log or "Compile Error:" in log
+	_check(code == 0 and passed and not has_error, "Cold " + stage + " failed:\n" + log)
 
 
 func _select_cold_project(args: PackedStringArray) -> bool:
