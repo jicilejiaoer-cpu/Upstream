@@ -13,6 +13,7 @@ var _tasks: Dictionary = {}
 var _dependencies: Dictionary = {}
 var _mounted: Dictionary = {}
 var _pending: Dictionary = {}
+var _streamed_digests: Dictionary = {}
 var _file_pattern := RegEx.create_from_string("^packs/[A-Za-z0-9][A-Za-z0-9_.-]*\\.pck\\z")
 var _hash_pattern := RegEx.create_from_string("^[0-9a-f]{64}\\z")
 
@@ -146,25 +147,43 @@ func _verified(path: String, size: int, digest: String) -> bool:
 	if file == null or file.get_length() != size:
 		return false
 	file.close()
+	if _streamed_digests.has(path):
+		var streamed: String = _streamed_digests[path]
+		_streamed_digests.erase(path)
+		return streamed == digest
 	return FileAccess.get_sha256(path) == digest
+
+
+func _yield_frame() -> void:
+	var loop := Engine.get_main_loop() as SceneTree
+	if loop != null and DisplayServer.get_name() != "headless":
+		await loop.process_frame
 
 
 func _install(relative_file: String, size: int, digest: String, transfer: Transfer) -> bool:
 	if DirAccess.make_dir_recursive_absolute(_cache) != OK:
 		return false
 	var path := _cache.path_join(digest + ".pck")
-	if _verified(path, size, digest) and ProjectSettings.load_resource_pack(path, false):
-		return true
+	if _verified(path, size, digest):
+		transfer.report(0.96)
+		await _yield_frame()
+		if ProjectSettings.load_resource_pack(path, false):
+			return true
 	var part := path + ".part"
 	# An interrupted previous session can leave a partial file for this digest.
 	if FileAccess.file_exists(part) and DirAccess.remove_absolute(part) != OK:
 		return false
-	var report := func(value: float) -> void: transfer.report(clampf(value, 0.0, 1.0) * 0.95)
+	_streamed_digests.erase(part)
+	var report := func(value: float) -> void: transfer.report(clampf(value, 0.0, 1.0) * 0.94)
 	var fetched: bool = await _fetch.call(relative_file, size, part, report)
+	# Verify and atomically rename before yielding a frame so Web IDBFS never syncs a transient .part file.
 	if not fetched or not _verified(part, size, digest) or DirAccess.rename_absolute(part, path) != OK:
+		_streamed_digests.erase(part)
 		if FileAccess.file_exists(part):
 			DirAccess.remove_absolute(part)
 		return false
+	transfer.report(0.98)
+	await _yield_frame()
 	if ProjectSettings.load_resource_pack(path, false):
 		return true
 	DirAccess.remove_absolute(path)
@@ -189,6 +208,10 @@ func _fetch_web(relative_file: String, size: int, part: String, report: Callable
 	if file == null:
 		reader.cancel()
 		return false
+	var hasher := HashingContext.new()
+	if hasher.start(HashingContext.HASH_SHA256) != OK:
+		reader.cancel()
+		return false
 	var received := 0
 	while true:
 		var chunk: Variant = await pending.resolve(reader.read())
@@ -196,10 +219,15 @@ func _fetch_web(relative_file: String, size: int, part: String, report: Callable
 			return false
 		if chunk.done:
 			file.flush()
-			return received == size and file.get_error() == OK
-		received += int(chunk.value.byteLength)
-		if received > size or not file.store_buffer(JavaScriptBridge.js_buffer_to_packed_byte_array(chunk.value)):
+			if received == size and file.get_error() == OK:
+				_streamed_digests[part] = hasher.finish().hex_encode()
+				return true
+			return false
+		var bytes := JavaScriptBridge.js_buffer_to_packed_byte_array(chunk.value)
+		received += bytes.size()
+		if received > size or not file.store_buffer(bytes):
 			reader.cancel()
 			return false
+		hasher.update(bytes)
 		report.call(float(received) / size)
 	return false

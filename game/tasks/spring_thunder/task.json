@@ -30,6 +30,11 @@
     "resume_label": "继续走访",
     "revisit_label": "回看水样"
   },
+  "periods": [
+    {"label": "2016 年惊蛰夜"},
+    {"when": "liping_hired", "label": "2017 年冬"},
+    {"when": "done", "label": "2017 年冬"}
+  ],
   "keepsake": {
     "id": "spring_thunder_retest",
     "title": "北溪水口复测单",

@@ -129,6 +129,13 @@ var _abacus_phase := 0
 var _clue_pulse_t := 0.0
 var _charge_tick := 0.0
 var _revisit := false
+var _charter_reader: Control
+var _charter_panel: PanelContainer
+var _charter_zoom := 1.0
+var _charter_zoom_label: Label
+var _charter_close_btn: Button
+var _charter_seal_status: Label
+var _charter_text_nodes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -140,6 +147,7 @@ func _ready() -> void:
 	_setup_characters()
 	_setup_props()
 	_setup_roam_and_hotspots()
+	_build_charter_reader()
 	_connect_ui()
 	_restore_from_entry()
 	roam.update_camera(1.0)
@@ -184,16 +192,26 @@ func _setup_characters() -> void:
 	witness_rig = CharacterRig.new(%TrustWitness, 0.71)
 
 
+func _matte_paper_mat(tex: Texture2D, tint := Color(0.72, 0.70, 0.65), alpha := false) -> StandardMaterial3D:
+	var mat := FieldPropKit.paper_mat(tex, alpha)
+	mat.albedo_color = tint
+	mat.roughness = 1.0
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.0
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return mat
+
+
 func _setup_props() -> void:
 	var ledger_mesh := %BambooLedger.find_child("LedgerPages", true, false) as MeshInstance3D
 	if ledger_mesh:
-		ledger_mesh.material_override = FieldPropKit.paper_mat(LEDGER_TEX)
+		ledger_mesh.material_override = _matte_paper_mat(LEDGER_TEX, Color(0.78, 0.76, 0.72))
 	var charter_mesh := %CharterScroll.find_child("CharterSheet", true, false) as MeshInstance3D
 	if charter_mesh:
-		charter_mesh.material_override = FieldPropKit.paper_mat(CHARTER_TEX)
+		charter_mesh.material_override = _matte_paper_mat(CHARTER_TEX, Color(0.68, 0.65, 0.60))
 	var journal_mesh := %WangJournal.find_child("JournalSheet", true, false) as MeshInstance3D
 	if journal_mesh:
-		journal_mesh.material_override = FieldPropKit.paper_mat(JOURNAL_TEX)
+		journal_mesh.material_override = _matte_paper_mat(JOURNAL_TEX, Color(0.68, 0.65, 0.60))
 
 	var note_mesh := %ClueHerbicideBasket.find_child("NoteTag", true, false) as MeshInstance3D
 	if note_mesh:
@@ -405,6 +423,8 @@ func _plan_walk(target: Vector2, hotspot := "") -> void:
 
 
 func show_stage(target: Stage, instant := false) -> void:
+	if _charter_reader:
+		_charter_reader.visible = false
 	top_actions.set_journal_open(false)
 	seal_dock.cancel_hold(false)
 	_active_clue_id = ""
@@ -433,6 +453,8 @@ func show_stage(target: Stage, instant := false) -> void:
 
 
 func _exit_focus_to_roam() -> void:
+	if _charter_reader:
+		_charter_reader.visible = false
 	seal_dock.cancel_hold(false)
 	_active_clue_id = ""
 	focus_mode = FocusMode.ROAM
@@ -698,6 +720,9 @@ func choose_dialogue(choice_id: String) -> void:
 	if choice_id == "finish_return":
 		_leave_task()
 		return
+	if choice_id == "read_charter":
+		open_charter_reader()
+		return
 	if focus_mode == FocusMode.WANG_TALK:
 		match choice_id:
 			"r1_empathy":
@@ -788,7 +813,7 @@ func _trigger_refusal() -> void:
 
 func _apply_pledge_texture(signed: bool) -> void:
 	if _pledge_mesh:
-		_pledge_mesh.material_override = FieldPropKit.paper_mat(PLEDGE_SIGNED_TEX if signed else PLEDGE_BLANK_TEX)
+		_pledge_mesh.material_override = _matte_paper_mat(PLEDGE_SIGNED_TEX if signed else PLEDGE_BLANK_TEX, Color(0.78, 0.76, 0.72))
 
 
 func _apply_unsealed_layout() -> void:
@@ -1053,6 +1078,7 @@ func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
 	elif focus_mode == FocusMode.CAMPHOR_TALK and camphor_phase == CamphorPhase.LOCKED:
 		options.append({"id": "step_roam", "label": String(copy.buttons.step_back_roam)})
 	elif focus_mode == FocusMode.CAMPHOR_SEAL:
+		options.append({"id": "read_charter", "label": String(copy.buttons.read_charter)})
 		if done:
 			var back_label := String(copy.back_default) if String(entry.get("back", "")).is_empty() else String(entry.back)
 			options.append({"id": "back_wang", "label": String(copy.buttons.back_wang)})
@@ -1115,7 +1141,8 @@ func _refresh_ui() -> void:
 
 	_sync_npc_locations(pledged, done)
 
-	var show_seal_dock := (focus_mode == FocusMode.CAMPHOR_SEAL and not done)
+	var reader_open := is_charter_reader_open()
+	var show_seal_dock := (focus_mode == FocusMode.CAMPHOR_SEAL and not done and not reader_open)
 	seal_dock.visible = show_seal_dock
 	if show_seal_dock:
 		var can_seal: bool = "seal" in avail and camphor_phase == CamphorPhase.SEAL_READY
@@ -1141,6 +1168,10 @@ func _refresh_ui() -> void:
 			dialogue.hide_dialogue()
 		return
 
+	if reader_open:
+		dialogue.hide_dialogue()
+		return
+
 	var choices := _build_dialogue_choices(pledged, done, avail)
 	var hold_keys_owned := (focus_mode == FocusMode.CAMPHOR_SEAL)
 	dialogue.show_beat(_last_speaker, _last_line, choices, {
@@ -1162,6 +1193,9 @@ func _set_beat(key: String) -> void:
 
 
 func _handle_escape() -> bool:
+	if is_charter_reader_open():
+		close_charter_reader()
+		return true
 	if focus_mode != FocusMode.ROAM:
 		_exit_focus_to_roam()
 		return true
@@ -1169,6 +1203,19 @@ func _handle_escape() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_charter_reader_open():
+		if event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+					set_charter_zoom(_charter_zoom + 0.15)
+					get_viewport().set_input_as_handled()
+				KEY_MINUS, KEY_KP_SUBTRACT:
+					set_charter_zoom(_charter_zoom - 0.15)
+					get_viewport().set_input_as_handled()
+				KEY_0, KEY_KP_0:
+					set_charter_zoom(1.0)
+					get_viewport().set_input_as_handled()
+		return
 	if focus_mode == FocusMode.ROAM:
 		return
 	if event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
@@ -1204,6 +1251,8 @@ func _handle_focused_press(point: Vector2, source: StringName) -> void:
 	elif focus_mode == FocusMode.CAMPHOR_SEAL:
 		if hit == &"seal" and camphor_phase == CamphorPhase.SEAL_READY:
 			seal_dock.start_hold(source)
+		elif hit == &"charter":
+			open_charter_reader()
 
 
 func _project_quad(node: Node3D, half_w: float, half_d: float, offset: Vector3) -> PackedVector2Array:
@@ -1233,7 +1282,236 @@ func _hit_3d_tabletop(point: Vector2) -> StringName:
 			return &"seal"
 		if _seal_mark and Geometry2D.is_point_in_polygon(point, _project_quad(_seal_mark, 0.38, 0.38, Vector3.ZERO)):
 			return &"seal"
+		if Geometry2D.is_point_in_polygon(point, _project_quad(%CharterScroll, 1.55, 1.05, Vector3(0.0, 0.03, 0.0))):
+			return &"charter"
 	return &""
+
+
+func _build_charter_reader() -> void:
+	_charter_reader = Control.new()
+	_charter_reader.name = "CharterReaderOverlay"
+	_charter_reader.visible = false
+	_charter_reader.mouse_filter = Control.MOUSE_FILTER_STOP
+	_charter_reader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	%Overlay.add_child(_charter_reader)
+
+	var backdrop := ColorRect.new()
+	backdrop.name = "Backdrop"
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.04, 0.06, 0.05, 0.68)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+			get_viewport().set_input_as_handled()
+			close_charter_reader())
+	_charter_reader.add_child(backdrop)
+
+	var center := CenterContainer.new()
+	center.name = "Center"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charter_reader.add_child(center)
+
+	_charter_panel = PanelContainer.new()
+	_charter_panel.name = "CharterSheetPanel"
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color("f4ecd8")
+	paper.border_color = Color("7b5a3c")
+	paper.set_border_width_all(2)
+	paper.set_corner_radius_all(6)
+	paper.shadow_color = Color(0.06, 0.05, 0.03, 0.48)
+	paper.shadow_size = 20
+	paper.shadow_offset = Vector2(0, 8)
+	paper.content_margin_left = 26
+	paper.content_margin_right = 26
+	paper.content_margin_top = 20
+	paper.content_margin_bottom = 20
+	_charter_panel.add_theme_stylebox_override("panel", paper)
+	center.add_child(_charter_panel)
+
+	var root_box := VBoxContainer.new()
+	root_box.add_theme_constant_override("separation", 12)
+	_charter_panel.add_child(root_box)
+
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	root_box.add_child(top_bar)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "浙江余杭 · 黄湖镇青山村　｜　善水竹契 · 第〇〇一号"
+	eyebrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	eyebrow.add_theme_color_override("font_color", Color("6f4a2d"))
+	eyebrow.add_theme_font_size_override("font_size", 13)
+	top_bar.add_child(eyebrow)
+
+	var zoom_out := _reader_tool_button("ZoomOut", "缩小 -")
+	zoom_out.pressed.connect(func() -> void: set_charter_zoom(_charter_zoom - 0.15))
+	top_bar.add_child(zoom_out)
+
+	_charter_zoom_label = Label.new()
+	_charter_zoom_label.name = "ZoomReadout"
+	_charter_zoom_label.text = "100%"
+	_charter_zoom_label.custom_minimum_size = Vector2(52, 0)
+	_charter_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_charter_zoom_label.add_theme_color_override("font_color", Color("332b21"))
+	_charter_zoom_label.add_theme_font_size_override("font_size", 14)
+	top_bar.add_child(_charter_zoom_label)
+
+	var zoom_in := _reader_tool_button("ZoomIn", "放大 +")
+	zoom_in.pressed.connect(func() -> void: set_charter_zoom(_charter_zoom + 0.15))
+	top_bar.add_child(zoom_in)
+
+	var zoom_reset := _reader_tool_button("ZoomReset", "重置")
+	zoom_reset.pressed.connect(func() -> void: set_charter_zoom(1.0))
+	top_bar.add_child(zoom_reset)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(0, 1.5)
+	divider.color = Color("8c6848a0")
+	root_box.add_child(divider)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "ClauseScroll"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root_box.add_child(scroll)
+
+	var doc_box := VBoxContainer.new()
+	doc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	doc_box.add_theme_constant_override("separation", 10)
+	scroll.add_child(doc_box)
+
+	_add_charter_label(doc_box, "龙坞水源地竹林经营权委托契", 24, Color("201b14"), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_charter_label(doc_box, "委托方：青山村王家（王康云户）　　受托方：青山村善水基金", 15, Color("47392a"), HORIZONTAL_ALIGNMENT_CENTER)
+
+	var clauses := [
+		["一、竹林经营权委托", "委托方王家自愿将龙坞水库上游承包毛竹林之林地承包经营权，在约定期限内委托受托方善水基金统一开展护水管理，全面停用除草剂与化肥。林权证与承包权仍归王家留存，不买卖、不转出林权。"],
+		["二、生态保底补偿约定", "受托方每年依约向委托方支付生态保底补偿，补偿标准不低于王家原先自营竹林之年均净收益（核定三年年均 3,120 元），保住开春家用与孙女寄宿学费不断档。"],
+		["三、人工除草工钱单列结算", "停用除草剂后之林地人工劈草与生态抚育，由善水基金与村里统筹排工，人工除草工钱单独列账结算，不从保底补偿中扣减，亦不转嫁委托户自担。"],
+		["四、生态底线与查账凭据", "本契须由老樟树下村民代表与公益信托方见证并加盖「生态底线印」生效。委托契一式留存，与老陈核算单、龙坞北溪水样一并作为旧礼堂善水基金立账凭据；落印当日资金余额不变。"],
+	]
+	for item: Array in clauses:
+		_add_charter_label(doc_box, String(item[0]), 17, Color("8a3021"), HORIZONTAL_ALIGNMENT_LEFT)
+		_add_charter_label(doc_box, String(item[1]), 16, Color("242019"), HORIZONTAL_ALIGNMENT_LEFT)
+
+	var rule2 := ColorRect.new()
+	rule2.custom_minimum_size = Vector2(0, 1)
+	rule2.color = Color("8c684870")
+	doc_box.add_child(rule2)
+
+	_add_charter_label(doc_box, "带头签约户主：王康云（王家）　　驻村工作方：青山驻村团队\n见证：村民代表 · 公益信托方　｜　2015 年春 · 村口老樟树下", 14, Color("4c3f30"), HORIZONTAL_ALIGNMENT_LEFT)
+	_charter_seal_status = _add_charter_label(doc_box, "【 盖印处 · 待落生态底线印 】", 15, Color("9a2c1e"), HORIZONTAL_ALIGNMENT_RIGHT)
+
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_theme_constant_override("separation", 12)
+	root_box.add_child(footer)
+
+	_charter_close_btn = Button.new()
+	_charter_close_btn.name = "CloseCharterReader"
+	_charter_close_btn.text = "合上契书，回到石桌盖印"
+	_charter_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_charter_close_btn.theme_type_variation = &"MapAction"
+	_charter_close_btn.add_theme_font_size_override("font_size", 15)
+	_charter_close_btn.pressed.connect(close_charter_reader)
+	footer.add_child(_charter_close_btn)
+
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_fit_charter_reader):
+		get_viewport().size_changed.connect(_fit_charter_reader)
+	_fit_charter_reader()
+
+
+func _reader_tool_button(btn_name: String, text: String) -> Button:
+	var btn := Button.new()
+	btn.name = btn_name
+	btn.text = text
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color("2b241c"))
+	btn.add_theme_color_override("font_hover_color", Color("8f2e1e"))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("e8ddc0")
+	sb.border_color = Color("8c7456")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	var hov := sb.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("dfd1ad")
+	hov.border_color = Color("9c442f")
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_stylebox_override("hover", hov)
+	btn.add_theme_stylebox_override("pressed", hov)
+	return btn
+
+
+func _add_charter_label(parent: Control, text: String, base_px: int, color: Color, align: HorizontalAlignment) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.custom_minimum_size.x = 10.0
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.horizontal_alignment = align
+	lbl.add_theme_font_size_override("font_size", base_px)
+	lbl.add_theme_color_override("font_color", color)
+	parent.add_child(lbl)
+	_charter_text_nodes.append({"node": lbl, "base": base_px})
+	return lbl
+
+
+func _fit_charter_reader() -> void:
+	if _charter_panel == null or get_viewport() == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var w := clampf(vp.x - 48.0, 320.0, minf(760.0, vp.x * 0.88))
+	var h := clampf(vp.y - 48.0, 320.0, minf(680.0, vp.y * 0.86))
+	_charter_panel.custom_minimum_size = Vector2(w, h)
+
+
+func is_charter_reader_open() -> bool:
+	return _charter_reader != null and _charter_reader.visible
+
+
+func charter_zoom() -> float:
+	return _charter_zoom
+
+
+func set_charter_zoom(scale_val: float) -> void:
+	_charter_zoom = clampf(snappedf(scale_val, 0.05), 1.0, 1.7)
+	if _charter_zoom_label:
+		_charter_zoom_label.text = "%d%%" % roundi(_charter_zoom * 100.0)
+	for item: Dictionary in _charter_text_nodes:
+		var lbl: Label = item.node
+		lbl.add_theme_font_size_override("font_size", roundi(float(item.base) * _charter_zoom))
+
+
+func open_charter_reader() -> void:
+	if _charter_reader == null:
+		return
+	seal_dock.cancel_hold(false)
+	var done := bool(entry.get("record", {}).get("done", false))
+	if _charter_seal_status:
+		_charter_seal_status.text = "【 生态底线印 · 已落印生效 】" if done else "【 盖印处 · 待落生态底线印 】"
+	if _charter_close_btn:
+		_charter_close_btn.text = "合上契书，回到石桌" if done else "合上契书，回到石桌盖印"
+	_fit_charter_reader()
+	set_charter_zoom(_charter_zoom)
+	_charter_reader.visible = true
+	FieldAudio.play_sfx(%SfxPaper)
+	_refresh_ui()
+	if _charter_close_btn:
+		_charter_close_btn.grab_focus()
+
+
+func close_charter_reader() -> void:
+	if not is_charter_reader_open():
+		return
+	_charter_reader.visible = false
+	FieldAudio.play_sfx(%SfxPaper)
+	_refresh_ui()
 
 
 ## Helper for automated tests to click world pins, clue shortcuts, choices, and 3D tabletop props.
@@ -1261,6 +1539,8 @@ func screen_point(target: String) -> Vector2:
 			return %Camera3D.unproject_position(%CharterSeal.to_global(Vector3(0.0, 0.25, 0.0)))
 		"stamp_pad":
 			return %Camera3D.unproject_position(_seal_pad_world())
+		"charter":
+			return %Camera3D.unproject_position(%CharterScroll.to_global(Vector3(-0.35, 0.03, 0.0)))
 	return Vector2(-1, -1)
 
 

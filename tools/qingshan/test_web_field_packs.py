@@ -139,3 +139,45 @@ class FieldPackBuildTest(unittest.TestCase):
         file.unlink()
         with self.assertRaisesRegex(packs.PackError, "Missing or damaged"):
             packs.split(self.html, self.game)
+
+    def test_first_task_splits_minimal_field_core_from_shared_assets(self):
+        # Register chen_accounts referencing one shared texture while leaving fieldworker in field_shared.
+        prefix = "tasks/chen_accounts/"
+        self.original[prefix + "task.json"] = json.dumps(
+            {
+                "id": "chen_accounts",
+                "rules": "rules.gd",
+                "scene": "chen_accounts.tscn",
+                "map_pin": {"avatar": "assets/avatar.webp"},
+            }
+        ).encode()
+        self.original[prefix + "rules.gd.remap"] = b'[remap]\npath="res://rules.gdc"'
+        self.original[prefix + "chen_accounts.tscn.remap"] = b'[remap]\npath="res://site.scn"'
+        self.original[prefix + "assets/avatar.webp.import"] = b'[remap]\npath="res://.godot/imported/chen_avatar.ctex"'
+        self.original[".godot/imported/chen_avatar.ctex"] = b"chenavatar"
+        self.original[prefix + "assets/elder.glb.import"] = b'[remap]\npath="res://.godot/imported/chen_elder.scn"'
+        self.original[".godot/imported/chen_elder.scn"] = b"chenelder"
+        self.original["assets/textures/qingshan/timber.webp.import"] = b'[remap]\npath="res://.godot/imported/timber.ctex"'
+        self.original[".godot/imported/timber.ctex"] = b"timber-shared"
+        (self.game / "tasks" / "chen_accounts").mkdir(parents=True)
+        (self.game / "tasks" / "chen_accounts" / "chen_accounts.tscn").write_text(
+            '[ext_resource type="Script" path="res://tasks/chen_accounts/scene.gd" id="1"]\n',
+            encoding="utf-8",
+        )
+        (self.game / "tasks" / "chen_accounts" / "scene.gd").write_text(
+            'const T := preload("res://assets/textures/qingshan/timber.webp")\n',
+            encoding="utf-8",
+        )
+        packs.write_pack(self.base, None, [], self.original)
+        manifest = packs.split(self.html, self.game)
+        tasks = manifest["tasks"]
+        self.assertIn("field_core", tasks)
+        self.assertIn("field_shared", tasks)
+        self.assertEqual(manifest["dependencies"]["chen_accounts"], ["village_map", "field_core"])
+        self.assertEqual(manifest["dependencies"]["alpha"], ["village_map", "field_core", "field_shared"])
+        with packs.open_pack(self.folder / tasks["field_core"]["file"]) as core_pack:
+            self.assertIn(".godot/imported/timber.ctex", core_pack.entries)
+            self.assertNotIn("characters/fieldworker/fieldworker.glb", core_pack.entries)
+        with packs.open_pack(self.folder / tasks["field_shared"]["file"]) as shared_pack:
+            self.assertIn("characters/fieldworker/fieldworker.glb", shared_pack.entries)
+            self.assertNotIn(".godot/imported/timber.ctex", shared_pack.entries)

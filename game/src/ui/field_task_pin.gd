@@ -96,6 +96,13 @@ func set_hovered(on: bool) -> void:
 	queue_redraw()
 
 
+func _display_title() -> String:
+	var title := String(pin_data.get("title", ""))
+	if title.is_empty():
+		return ""
+	return ("回访·" + title) if bool(pin_data.get("done", false)) else title
+
+
 func fit_at(anchor: Vector2, unit_x: float, view_zoom: float, narrow: bool) -> Rect2:
 	_unit = maxf(0.25, unit_x)
 	_view_zoom = maxf(1.0, view_zoom)
@@ -103,7 +110,7 @@ func fit_at(anchor: Vector2, unit_x: float, view_zoom: float, narrow: bool) -> R
 	_diameter = ((72.0 if narrow else 60.0) * _unit) / zoom_comp
 	_badge_radius = _diameter * 0.23
 	_title_font_px = maxi(9, roundi(((20.0 if narrow else 14.5) * _unit) / zoom_comp))
-	var title := String(pin_data.get("title", ""))
+	var title := _display_title()
 	var text_w := _title_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_font_px).x if _title_font else _diameter
 	var plate_h := float(_title_font_px) + 7.0 * _unit / zoom_comp
 	var plate_w := maxf(_diameter * 1.15, text_w + 14.0 * _unit / zoom_comp)
@@ -176,18 +183,19 @@ func _draw() -> void:
 	draw_arc(mc, r + 0.5 * _unit / zoom_comp, 0.0, TAU, 36, Color("5a4431cc"), stroke, true)
 
 	# Aged-paper nameplate tag directly beneath portrait.
-	var bg := Color("f3ead3f2") if _hovered else Color("ece1c4eb")
-	var border := Color("a93c28") if _hovered else Color("775c40")
+	var is_done := bool(pin_data.get("done", false))
+	var bg := Color("f3ead3f2") if _hovered else (Color("e7eadfe8") if is_done else Color("ece1c4eb"))
+	var border := Color("a93c28") if _hovered else (Color("486d54") if is_done else Color("775c40"))
 	draw_rect(_plate_rect, bg, true)
 	draw_rect(_plate_rect, border, false, stroke)
-	var title := String(pin_data.get("title", ""))
+	var title := _display_title()
 	if _title_font and not title.is_empty():
 		var tw := _title_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_font_px).x
 		var baseline := Vector2(
 			_plate_rect.position.x + (_plate_rect.size.x - tw) * 0.5,
 			_plate_rect.position.y + (_plate_rect.size.y + _title_font.get_ascent(_title_font_px) - _title_font.get_descent(_title_font_px)) * 0.5
 		)
-		draw_string(_title_font, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_font_px, Color("29231b"))
+		draw_string(_title_font, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_font_px, Color("2d4736") if is_done else Color("29231b"))
 
 	# Top-right quest status badge (iconic vermilion red "!" for active/new tasks).
 	var badge := String(pin_data.get("badge", "!"))

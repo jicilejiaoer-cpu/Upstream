@@ -29,6 +29,11 @@
     "resume_label": "继续行程",
     "revisit_label": "重看夏夜萤谷"
   },
+  "periods": [
+    {"label": "2024 年秋"},
+    {"when": "directors_signed", "label": "2025 年夏"},
+    {"when": "done", "label": "2025 年夏"}
+  ],
   "keepsake": {
     "id": "joint_directors_charter",
     "title": "双顾问联署章程",

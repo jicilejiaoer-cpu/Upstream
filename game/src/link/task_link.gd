@@ -275,11 +275,13 @@ func map_pin(task: String, source_state: Dictionary = {}) -> Dictionary:
 	return {}
 
 
-## Structured display metadata (act, year tag, title, place, scroll eyebrow) derived from a task manifest.
-func task_meta(task: String) -> Dictionary:
+## Structured display metadata (act, stage-aware year tag, title, place, scroll eyebrow) derived from a task manifest.
+func task_meta(task: String, source_state: Dictionary = {}) -> Dictionary:
 	var manifest: Dictionary = tasks().get(task, {})
 	if manifest.is_empty():
 		return {}
+	var snap: Dictionary = snapshot() if source_state.is_empty() else Rules.restore(source_state)
+	var record: Dictionary = snap.get("tasks", {}).get(task, {})
 	var order := int(manifest.get("order", DEFAULT_ORDER))
 	var act_info := _act_for_order(order)
 	var pin: Dictionary = manifest.get("map_pin", {}) if manifest.get("map_pin") is Dictionary else {}
@@ -287,7 +289,7 @@ func task_meta(task: String) -> Dictionary:
 	var title := String(pin.get("title", manifest.get("name", task)))
 	var subtitle := String(pin.get("subtitle", ""))
 	var place := String(pin.get("place", manifest.get("place", "")))
-	var year_tag := _extract_period(String(ks.get("subtitle", "")), String(act_info.get("year", "")))
+	var year_tag := _resolve_period_tag(manifest, record, String(ks.get("subtitle", "")), String(act_info.get("year", "")))
 	var eyebrow_parts := PackedStringArray()
 	if not String(act_info.get("act", "")).is_empty():
 		eyebrow_parts.append(String(act_info.act))
@@ -305,6 +307,25 @@ func task_meta(task: String) -> Dictionary:
 		"place": place,
 		"eyebrow": " · ".join(eyebrow_parts),
 	}
+
+
+func _resolve_period_tag(manifest: Dictionary, record: Dictionary, keepsake_subtitle: String, fallback: String) -> String:
+	var raw_periods: Variant = manifest.get("periods")
+	if raw_periods is Array and not (raw_periods as Array).is_empty():
+		var matched := ""
+		for entry_raw: Variant in raw_periods:
+			if not (entry_raw is Dictionary):
+				continue
+			var item: Dictionary = entry_raw
+			var label := String(item.get("label", "")).strip_edges()
+			if label.is_empty():
+				continue
+			var cond := String(item.get("when", "")).strip_edges()
+			if cond.is_empty() or bool(record.get(cond, false)):
+				matched = label
+		if not matched.is_empty():
+			return matched
+	return _extract_period(keepsake_subtitle, fallback)
 
 
 ## Current act progress summary and ordered list of visible pending task pins for the village guide bar.
@@ -391,6 +412,130 @@ func act_guide(source_state: Dictionary = {}) -> Dictionary:
 		"next_pin_point": next_point,
 		"pending_pins": pending_pins,
 	}
+
+
+## Resolve the village map's bottom primary button so it aligns with the active red quest marker,
+## shows "继续·地点名" only for an unfinished task in progress, and labels finished destinations "回访".
+func primary_entry(source_state: Dictionary = {}) -> Dictionary:
+	var snap: Dictionary = display_snapshot() if source_state.is_empty() else Rules.restore(source_state)
+	var guide := act_guide(snap)
+	var all_tasks := tasks()
+	var records: Dictionary = snap.get("tasks", {})
+	var last_task := OldVisit.last_task
+	var last_site := OldVisit.last_site
+
+	var last_is_story: bool = not last_task.is_empty() and all_tasks.has(last_task) and all_tasks[last_task].get("map_pin") is Dictionary
+	var last_done: bool = bool(records.get(last_task, {}).get("done", false)) if last_is_story else false
+	var last_sites: Array = all_tasks[last_task].get("sites", []) if last_is_story and all_tasks[last_task].get("sites") is Array else []
+	var last_site_valid: bool = last_is_story and (last_site.is_empty() or last_site in last_sites)
+
+	# 1. Unfinished story task currently in progress: resume in place.
+	if last_is_story and not last_done:
+		var resume_pin := map_pin(last_task, snap)
+		if not resume_pin.is_empty():
+			var place := OldVisit.site_name(last_site) if (not last_site.is_empty() and last_site in last_sites) else ""
+			if place.is_empty():
+				place = _short_place(String(resume_pin.get("place", "")), String(resume_pin.get("title", "")))
+			var title := String(resume_pin.get("title", place))
+			return {
+				"mode": "resume_task",
+				"task_id": last_task,
+				"site": last_site,
+				"title": title,
+				"label": "继续·%s　→" % place,
+				"compact_label": "继续·%s" % place,
+				"tooltip": "继续当前走访：%s" % title,
+				"last_task_completed": false,
+			}
+
+	var has_story_progress := int(guide.get("total_done", 0)) > 0 or last_is_story
+	if not has_story_progress:
+		for id: String in all_tasks:
+			if not (all_tasks[id].get("map_pin") is Dictionary):
+				continue
+			var rec: Dictionary = records.get(id, {})
+			for key: String in rec:
+				var val: Variant = rec[key]
+				if (val is bool and val) or (val is int and val > 0) or (val is String and not val.is_empty()):
+					has_story_progress = true
+					break
+			if has_story_progress:
+				break
+
+	var pending: Array = guide.get("pending_pins", [])
+	# 2. Active story progression with a pending red quest pin: point directly to it.
+	if has_story_progress and not pending.is_empty():
+		var next_id := String(guide.get("next_pin_id", ""))
+		var next_title := String(guide.get("next_pin_title", ""))
+		var new_act := int(guide.get("done_in_act", 0)) == 0 and int(guide.get("act_index", 0)) > 0
+		var full_label := ("前往下一章·%s　→" if new_act else "前往·%s　→") % next_title
+		var compact := "前往·%s" % next_title
+		var act_name := String(guide.get("act_name", ""))
+		return {
+			"mode": "next_task",
+			"task_id": next_id,
+			"site": "",
+			"title": next_title,
+			"label": full_label,
+			"compact_label": compact,
+			"tooltip": ("%s · %s" % [act_name, next_title]) if not act_name.is_empty() else next_title,
+			"last_task_completed": last_is_story and last_done and last_site_valid,
+		}
+
+	# 3. All story chapters completed: clearly label as revisit.
+	if bool(guide.get("all_done", false)):
+		var target_id := last_task if (last_is_story and not map_pin(last_task, snap).is_empty()) else String(guide.get("next_pin_id", ""))
+		var target_pin := map_pin(target_id, snap) if not target_id.is_empty() else {}
+		if not target_pin.is_empty():
+			var target_title := String(target_pin.get("title", ""))
+			return {
+				"mode": "revisit_task",
+				"task_id": target_id,
+				"site": "",
+				"title": target_title,
+				"label": "回访·%s　→" % target_title,
+				"compact_label": "回访·%s" % target_title,
+				"tooltip": "回访已完成现场：%s" % target_title,
+				"last_task_completed": last_is_story and last_done and last_site_valid,
+			}
+
+	# 4. No story progress yet, but player has walked around the old village: resume old walk.
+	if not last_site.is_empty():
+		var walk_place := OldVisit.site_name(last_site)
+		return {
+			"mode": "resume_walk",
+			"task_id": "",
+			"site": last_site,
+			"title": walk_place,
+			"label": ("继续·%s　→" % walk_place) if not walk_place.is_empty() else "",
+			"compact_label": ("继续·%s" % walk_place) if not walk_place.is_empty() else "",
+			"tooltip": ("继续走访旧址：%s" % walk_place) if not walk_place.is_empty() else "",
+			"last_task_completed": false,
+		}
+
+	# 5. Fresh save: enter village.
+	return {
+		"mode": "enter_walk",
+		"task_id": "",
+		"site": OldVisit.FIRST_SITE,
+		"title": "",
+		"label": "",
+		"compact_label": "",
+		"tooltip": "",
+		"last_task_completed": false,
+	}
+
+
+func _short_place(place: String, fallback: String) -> String:
+	var cleaned := place.strip_edges()
+	if cleaned.is_empty():
+		return fallback
+	for sep: String in ["·", "/", "与", "、"]:
+		if sep in cleaned:
+			var head := cleaned.split(sep)[0].strip_edges()
+			if not head.is_empty():
+				return head
+	return cleaned
 
 
 ## Complete keepsake journal wall (all 13 slots, unlocked state, player choice summaries, and ending archive).

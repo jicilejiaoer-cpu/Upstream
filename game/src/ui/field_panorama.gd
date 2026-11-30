@@ -32,6 +32,7 @@ var _task_points: Dictionary[String, Array] = {}
 var _actions: Dictionary[String, Button] = {}
 var _act_guide: Button
 var _act_guide_data: Dictionary = {}
+var _primary_entry: Dictionary = {}
 var _act_cycle_index := 0
 var _act_font: Font
 var _copy: Dictionary
@@ -120,6 +121,10 @@ func act_guide_button() -> Button:
 
 func act_guide_data() -> Dictionary:
 	return _act_guide_data.duplicate(true)
+
+
+func primary_entry() -> Dictionary:
+	return _primary_entry.duplicate(true)
 
 
 func visible_task_pin_ids() -> PackedStringArray:
@@ -395,9 +400,14 @@ func set_growth_snapshot(state: Dictionary, developer_preview: bool = false) -> 
 		var ink := _tickets[id].material_override as ShaderMaterial
 		ink.set_shader_parameter("restoration", _illustration.site_restoration(id))
 		var known := _illustration.site_label(id)
-		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if OldVisit.is_visited(id) else "")
+		var visited := OldVisit.is_visited(id)
+		_focus[id].accessibility_name = known + ("　" + str(_copy.visited) if visited else "")
+		_focus[id].tooltip_text = ("回访 · " + known) if visited else known
 	_sync_task_pins(snapshot, developer_preview)
 	_refresh_act_guide(snapshot, developer_preview)
+	if not developer_preview and not _previewing:
+		_primary_entry = TaskLink.primary_entry(snapshot)
+		$Footer.set_entry_action(_primary_entry)
 	if _screen.size.y > 0.0:
 		_place_signs()
 
@@ -430,7 +440,10 @@ func _sync_task_pins(snapshot: Dictionary, developer_preview: bool) -> void:
 		ctrl.visible = show_pin
 		var focus_btn: Button = _focus[key]
 		focus_btn.visible = show_pin
-		focus_btn.accessibility_name = "%s　%s" % [String(pin.title), String(pin.subtitle)]
+		var pin_title := String(pin.title)
+		var pin_done := bool(pin.get("done", false))
+		focus_btn.accessibility_name = ("回访·%s　%s" % [pin_title, String(pin.subtitle)]) if pin_done else ("%s　%s" % [pin_title, String(pin.subtitle)])
+		focus_btn.tooltip_text = ("回访 · " + pin_title) if pin_done else pin_title
 	for existing: String in _task_pins.keys():
 		if not active_keys.has(existing):
 			_task_pins[existing].visible = false
@@ -511,7 +524,6 @@ func _refresh_visibility() -> void:
 		_highlight("")
 		clear_field_echo()
 		return
-	$Footer.set_entry_text(not OldVisit.last_site.is_empty())
 	set_growth_snapshot({})
 	for id: String in _sites:
 		var visited := OldVisit.is_visited(id)
@@ -523,6 +535,7 @@ func _refresh_visibility() -> void:
 		if visited:
 			name_and_status += "　" + String(_copy.visited)
 		_focus[id].accessibility_name = name_and_status
+		_focus[id].tooltip_text = ("回访 · " + _illustration.site_label(id)) if visited else _illustration.site_label(id)
 	_layout()
 
 

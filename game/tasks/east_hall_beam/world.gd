@@ -12,6 +12,7 @@ const FONT := preload("res://assets/fonts/village_print.otf")
 const STOPS := {"carpenter": Vector3(-1, 0, 9), "blueprint": Vector3(2.6, 0, 1.8),
 	"workbench": Vector3(0, 0, -1.2), "shelf": Vector3(-2.55, 0, -1.8)}
 const JOINT_X := [-0.60, 0.0, 0.60]
+const CAMERA_COLLISION_LAYER := 128
 
 var opened := false
 var material_mask := 0
@@ -30,6 +31,8 @@ var _standing: Node3D
 var _designer: Node3D
 var _rigs: Array[FieldNpcRig] = []
 var _mat := {}
+var _entrance_fade_mats: Array[StandardMaterial3D] = []
+var _entrance_alpha := 1.0
 var _light_up: Tween
 var _sky: Environment
 var _shelf_fill: OmniLight3D
@@ -80,10 +83,20 @@ func ground_height(_x: float, z: float) -> float:
 func walkable(x: float, z: float) -> bool:
 	if absf(x) > 5.0 or z < -7.6 or z > 11.5:
 		return false
-	if z >= 4.2 and z <= 7.55 and absf(x) > 0.83:
+	var wall_inner_z := 4.20 if opened else 4.95
+	if z >= wall_inner_z and z <= 7.45 and absf(x) > 0.88:
 		return false
+	# Outdoor gate fixtures: Lao Jiang's bench, bamboo scaffold, and Kangbo.
+	if not opened:
+		if x >= -2.15 and x <= -0.15 and z >= 7.15 and z <= 8.10:
+			return false
+		if x >= -3.90 and x <= -1.90 and z >= 6.40 and z <= 7.65:
+			return false
+	if x >= 1.15 and x <= 1.95 and z >= 7.35 and z <= 8.15:
+		return false
+	# Indoor workshop furniture: blueprint table, joinery workbench, material shelf.
 	if z < 3.2:
-		if x >= 1.55 and x <= 4.05 and z >= -0.35 and z <= 1.06:
+		if x >= 1.50 and x <= 4.08 and z >= -0.40 and z <= 1.00:
 			return false
 		if x >= -1.25 and x <= 1.25 and z >= -3.40 and z <= -2.43:
 			return false
@@ -114,6 +127,7 @@ func _ready() -> void:
 	_build_shelf()
 	_build_pendants()
 	_build_people()
+	_build_camera_colliders()
 	_apply_stage(false)
 	show_ruler(_ruler_joint, _ruler_offset, _locked_count)
 	set_materials(material_mask)
@@ -153,12 +167,93 @@ func _hall(parent: Node3D, packed: PackedScene) -> void:
 		"terrazzo":"ground","roof_bamboo":"bamboo","oak_top":"pine","pave":"ground"}
 	for raw in shell.find_children("*", "MeshInstance3D", true, false):
 		var piece := raw as MeshInstance3D
+		var is_old_entrance := piece.name == "SteppedEntranceAndBalcony"
+		var is_lib_entrance := piece.name.begins_with("Rong_Envelope_Z0_") or piece.name.begins_with("门厅")
 		for i in piece.mesh.get_surface_count():
 			var finish := piece.mesh.surface_get_material(i)
+			var mat: Material = finish
 			if finish:
 				var substitute: String = replacements.get(finish.resource_name.trim_prefix("Finish_"), "")
 				if not substitute.is_empty():
-					piece.set_surface_override_material(i, _mat[substitute])
+					mat = _mat[substitute]
+					piece.set_surface_override_material(i, mat)
+			# Keep entrance steps (SteppedEntranceAndBalcony surf 9 / Finish_stone) solid;
+			# give foreground facade walls, pillars, and overhead lintel dedicated alpha-fadeable materials (WebGL2-safe).
+			var fadeable := (is_old_entrance and i != 9) or is_lib_entrance
+			if fadeable and mat is StandardMaterial3D:
+				var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				piece.set_surface_override_material(i, dup)
+				_entrance_fade_mats.append(dup)
+
+
+func _build_camera_colliders() -> void:
+	var body := StaticBody3D.new()
+	body.name = "CameraColliders"
+	body.collision_layer = CAMERA_COLLISION_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	# Front entrance brick walls, pillars, and balcony lintel flanking and spanning the doorway.
+	_add_cam_box(body, "FrontLeftWall", Vector3(-4.95, 4.10, 6.32), Vector3(7.90, 9.0, 1.92))
+	_add_cam_box(body, "FrontRightWall", Vector3(4.95, 4.10, 6.32), Vector3(7.90, 9.0, 1.92))
+	_add_cam_box(body, "FrontDoorLintel", Vector3(0.0, 5.45, 6.32), Vector3(2.20, 6.20, 1.92))
+	# Interior side and rear walls so indoor camera orbiting stays cleanly inside the hall.
+	_add_cam_box(body, "HallWestWall", Vector3(-6.20, 3.20, -2.50), Vector3(0.80, 7.20, 17.6))
+	_add_cam_box(body, "HallEastWall", Vector3(6.20, 3.20, -2.50), Vector3(0.80, 7.20, 17.6))
+	_add_cam_box(body, "HallNorthWall", Vector3(0.0, 3.20, -10.80), Vector3(13.20, 7.20, 0.80))
+
+
+func _add_cam_box(body: StaticBody3D, box_name: String, center: Vector3, extents: Vector3) -> void:
+	var shape_node := CollisionShape3D.new()
+	shape_node.name = box_name
+	var box := BoxShape3D.new()
+	box.size = extents
+	shape_node.shape = box
+	shape_node.position = center
+	body.add_child(shape_node)
+
+
+func entrance_fade_alpha() -> float:
+	return _entrance_alpha
+
+
+func update_camera_occluders(cam_pos: Vector3, player_pos: Vector3, active_focus: String, target_pos: Vector3 = Vector3.INF) -> void:
+	var occluding := false
+	# Fade foreground entrance wall/lintel whenever the entrance plane sits between camera and player or active target.
+	if active_focus.is_empty():
+		var cam_near_or_outside := cam_pos.z > 5.05
+		var player_in_or_crossing := player_pos.z < 6.75
+		if cam_near_or_outside and player_in_or_crossing:
+			occluding = true
+		elif cam_pos.z > 5.35 and target_pos != Vector3.INF and target_pos.z < 4.5 and player_pos.z < 7.65:
+			if _segment_hits_entrance_lintel(cam_pos, target_pos) or _segment_hits_entrance_lintel(cam_pos, player_pos + Vector3(0.0, 1.25, 0.0)):
+				occluding = true
+	else:
+		if cam_pos.z > 5.20 and target_pos != Vector3.INF and target_pos.z < 5.0:
+			occluding = true
+	var desired_alpha := 0.14 if occluding else 1.0
+	var instant := EntryPreferences.reduced_motion
+	_entrance_alpha = desired_alpha if instant else move_toward(_entrance_alpha, desired_alpha, 0.16 if occluding else 0.08)
+	var use_alpha := _entrance_alpha < 0.99
+	for mat: StandardMaterial3D in _entrance_fade_mats:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if use_alpha else BaseMaterial3D.TRANSPARENCY_DISABLED
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED if use_alpha else BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+		var c := mat.albedo_color
+		c.a = _entrance_alpha
+		mat.albedo_color = c
+
+
+func _segment_hits_entrance_lintel(a: Vector3, b: Vector3) -> bool:
+	var dz := b.z - a.z
+	if absf(dz) < 0.001:
+		return false
+	for z_plane: float in [5.55, 6.35, 7.15]:
+		var t := (z_plane - a.z) / dz
+		if t <= 0.02 or t >= 0.98:
+			continue
+		var hit := a.lerp(b, t)
+		if absf(hit.x) <= 8.6 and ((absf(hit.x) > 0.90 and hit.y >= -0.2 and hit.y <= 8.6) or (hit.y >= 2.20 and hit.y <= 8.6)):
+			return true
+	return false
 
 
 func _build_gate() -> void:

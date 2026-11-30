@@ -11,6 +11,7 @@ const GUIDE := preload("res://tasks/nature_school_bell/assets/guide.glb")
 const PUPIL := preload("res://tasks/nature_school_bell/assets/pupil.glb")
 const CLASSMATE := preload("res://tasks/nature_school_bell/assets/classmate.glb")
 const BOARD := preload("res://tasks/nature_school_bell/assets/water_record.webp")
+const BOARD_PREP := preload("res://tasks/nature_school_bell/assets/water_record_prep.webp")
 const CHALK := preload("res://tasks/nature_school_bell/assets/old_blackboard.webp")
 const GRASS := preload("res://tasks/nature_school_bell/assets/courtyard_grass.webp")
 const FLOW := preload("res://tasks/nature_school_bell/flow.gdshader")
@@ -40,6 +41,8 @@ var _gate := Node3D.new()
 var _bell := Node3D.new()
 var _drawing := Node3D.new()
 var _class := Node3D.new()
+var _board_face_mat: StandardMaterial3D
+var _today_label: Label3D
 var _pull := 0.0
 var _swing: Tween
 var _rejection: Tween
@@ -268,11 +271,12 @@ func _lecture() -> void:
 	_drawing.position = Vector3(1.55,0.79,-1.08)
 	add_child(_drawing)
 	_box(_drawing,Vector3(0,0.70,0),Vector3(1.61,0.91,0.066),_mat.wood)
-	_sign(_drawing,BOARD,Vector3(0,0.70,0.037),Vector2(1.54,0.85),Color(1.0,0.99,0.96,1.0))
+	var board_mesh := _sign(_drawing,BOARD_PREP,Vector3(0,0.70,0.037),Vector2(1.54,0.85),Color(0.86,0.84,0.79,1.0))
+	_board_face_mat = board_mesh.material_override as StandardMaterial3D
 	var board_fill := OmniLight3D.new()
 	board_fill.position = Vector3(0, 1.05, 0.72)
 	board_fill.light_color = Color("#fff4dc")
-	board_fill.light_energy = 0.55
+	board_fill.light_energy = 0.25
 	board_fill.omni_range = 2.8
 	_drawing.add_child(board_fill)
 	for x in [-0.60,0.60]:
@@ -294,7 +298,9 @@ func _lecture() -> void:
 		for tick in 4:
 			_box(bottle,Vector3(-0.02,0.089+tick*0.042,0.088),Vector3(0.034,0.004,0.002),_mat.lid)
 		_box(self,Vector3(1.22+i*0.68,0.75,-0.45),Vector3(0.49,0.13,0.018),_mat.paper)
-		_label(self,["2015 留样","今日尾水"][i],Vector3(1.22+i*0.68,0.75,-0.433),0.00165,Color("#454a3e"))
+		var tag := _label(self,["2015 留样","待取尾水"][i],Vector3(1.22+i*0.68,0.75,-0.433),0.00165,Color("#454a3e"))
+		if i == 1:
+			_today_label = tag
 
 
 func _copper_bell() -> void:
@@ -414,6 +420,10 @@ func set_progress(record: Dictionary, animate := false) -> void:
 		var center := Vector3(1.22 + i * 0.68,1.0,-0.78)
 		_bottles[i].position = Vector3(center.x,0.762,-0.80) if mounted else Vector3(center.x + (-0.28 if i==0 else 0.28),0.762,-0.60)
 	_drawing.rotation.z = 0 if board_mask == 3 else -0.085
+	if _board_face_mat:
+		_board_face_mat.albedo_texture = BOARD if flowing else BOARD_PREP
+	if _today_label:
+		_today_label.text = "今日尾水" if flowing else "待取尾水"
 
 
 func preview_plan(id: String) -> void:
@@ -496,15 +506,15 @@ func _mesh(parent: Node3D,mesh: Mesh,pos: Vector3,material: Material) -> MeshIns
 	return item
 
 
-func _sign(parent: Node3D,texture: Texture2D,pos: Vector3,size: Vector2,tint := Color(0.93,0.91,0.87,1.0)) -> void:
+func _sign(parent: Node3D,texture: Texture2D,pos: Vector3,size: Vector2,tint := Color(0.93,0.91,0.87,1.0)) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = size
 	var mat := FieldPropKit.paper_mat(texture)
 	mat.albedo_color = tint
-	_mesh(parent,quad,pos,mat)
+	return _mesh(parent,quad,pos,mat)
 
 
-func _label(parent: Node3D,words: String,pos: Vector3,size: float,ink: Color) -> void:
+func _label(parent: Node3D,words: String,pos: Vector3,size: float,ink: Color) -> Label3D:
 	var label := Label3D.new()
 	label.text = words
 	label.font = FONT
@@ -514,3 +524,4 @@ func _label(parent: Node3D,words: String,pos: Vector3,size: float,ink: Color) ->
 	label.modulate = ink
 	label.position = pos
 	parent.add_child(label)
+	return label

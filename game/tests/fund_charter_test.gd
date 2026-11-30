@@ -430,6 +430,46 @@ func _run() -> void:
 	_check(scene.screen_point("camphor_invite_wang") != Vector2(-1, -1), "High empathy unlocks inviting Wang Kangyun to speak publicly")
 	await _mouse_click(scene.screen_point("camphor_invite_wang"))
 	_check(scene.focus_mode == scene.FocusMode.CAMPHOR_SEAL and scene.camphor_phase == scene.CamphorPhase.SEAL_READY and scene.wang_camphor_rig.pose == &"stand_talk", "Wang speaks to villagers and opens stone-table sealing")
+	# Verify matte paper anti-glare & zoomable contract reader before stamping (both near-square and widescreen).
+	var charter_mesh := scene.get_node("%CharterScroll").find_child("CharterSheet", true, false) as MeshInstance3D
+	var charter_mat := charter_mesh.material_override as StandardMaterial3D if charter_mesh else null
+	_check(charter_mat != null and charter_mat.specular_mode == BaseMaterial3D.SPECULAR_DISABLED and charter_mat.albedo_color.r <= 0.72,
+			"Charter scroll uses low-glare matte paper material")
+	var orig_vp: Vector2i = root.size
+	for vp_size: Vector2i in [Vector2i(960, 900), Vector2i(1280, 800)]:
+		root.size = vp_size
+		await _wait_frames(2)
+		scene.roam.update_camera(1.0)
+		await _mouse_click(scene.screen_point("charter"))
+		await _wait_frames(2)
+		_check(scene.is_charter_reader_open(), "Clicking 3D charter scroll opens readable text overlay at %s" % str(vp_size))
+		var panel: Control = scene._charter_panel
+		_check(panel != null and root.get_visible_rect().encloses(panel.get_global_rect()), "Charter reader fits cleanly within viewport at %s" % str(vp_size))
+		var zoom_in := panel.find_child("ZoomIn", true, false) as Button
+		var zoom_out := panel.find_child("ZoomOut", true, false) as Button
+		_check(zoom_in != null and zoom_out != null, "Charter reader provides zoom controls")
+		if zoom_in and zoom_out:
+			zoom_in.pressed.emit()
+			zoom_in.pressed.emit()
+			await _wait_frames(1)
+			_check(scene.charter_zoom() > 1.25 and root.get_visible_rect().encloses(panel.get_global_rect()),
+					"Zooming charter text keeps panel inside viewport at %s" % str(vp_size))
+			zoom_out.pressed.emit()
+			zoom_out.pressed.emit()
+		var reader_text := ""
+		for lbl in panel.find_children("*", "Label", true, false):
+			reader_text += (lbl as Label).text
+		_check("经营权" in reader_text and "保底补偿" in reader_text and "人工除草工钱" in reader_text,
+				"Charter reader exposes management rights, minimum guarantee, and separate weeding wages")
+		var close_btn := panel.find_child("CloseCharterReader", true, false) as Button
+		_check(close_btn != null and "盖印" in close_btn.text, "Pre-stamp reader returns explicitly to stamping")
+		if close_btn:
+			close_btn.pressed.emit()
+		await _wait_frames(2)
+		_check(not scene.is_charter_reader_open() and scene.focus_mode == scene.FocusMode.CAMPHOR_SEAL and scene.seal_dock.visible,
+				"Closing charter reader returns cleanly to stone-table stamping at %s" % str(vp_size))
+	root.size = orig_vp
+	await _wait_frames(2)
 	await _capture("fund_charter_camphor_ready")
 
 	# 6. Test early release retry (mouse & touch) and full long-press sealing (keyboard Space).

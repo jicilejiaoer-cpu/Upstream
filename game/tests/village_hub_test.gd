@@ -313,6 +313,63 @@ func _check_guided_entry(path: String) -> void:
 		_check(link.active() == "chen_accounts" and "compensation" in link.entry().available,
 				"Confirming the card enters the playable accounting task with its first action available")
 
+	await _check_act_transition_primary_button(path)
+
+
+func _check_act_transition_primary_button(path: String) -> void:
+	var link = root.get_node("TaskLink")
+	var store = root.get_node("GameStore")
+	var visits = root.get_node("OldVisit")
+	var prefs = root.get_node("EntryPreferences")
+	var transition = root.get_node("SceneTransition")
+	prefs.set_reduced_motion(true)
+	visits.save_path = path.path_join("act3-visits.json")
+	store.map_save_path = path.path_join("act3-chapter.json")
+	var act2_done := {
+		"version": 1,
+		"map": {
+			"spring": true,
+			"tokens": 33,
+			"clarity": 60,
+			"warmth": 60,
+			"tasks": {
+				"chen_accounts": {"done": true},
+				"reservoir_sample": {"done": true},
+				"fund_charter": {"done": true},
+				"shanshui_ledger": {"done": true},
+				"spring_thunder": {"done": true},
+			},
+		},
+	}
+	var file := FileAccess.open(store.map_save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(act2_done))
+	file.close()
+	store.begin_chapter_map()
+	visits.record_stop("lake", {}, "spring_thunder")
+	visits.load_journal()
+	change_scene_to_file(HUB)
+	if not await _arrived(HUB):
+		return
+	var hub = current_scene
+	await _item("book")
+	if not await _map_visible(true):
+		return
+	var footer = hub.panorama.get_node("Footer")
+	var enter_btn: Button = footer.actions.enter
+	var archive_btn: Button = footer.actions.archive
+	_check("前往下一章·破礼堂的新大梁" in enter_btn.text, "Bottom primary button explicitly targets Act 3 (破礼堂的新大梁): got '%s'" % enter_btn.text)
+	_check(not enter_btn.get_global_rect().intersects(archive_btn.get_global_rect()), "Expanded primary button must not overlap archive button")
+	_check(root.get_visible_rect().encloses(enter_btn.get_global_rect()), "Expanded primary button stays within viewport bounds")
+	# Click the bottom primary button and ensure it enters east_hall_beam rather than completed spring_thunder.
+	await _item("enter")
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == link.resources("east_hall_beam")[0] and not transition.busy:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == link.resources("east_hall_beam")[0] and link.active() == "east_hall_beam",
+			"Clicking bottom primary button after Act 2 enters east_hall_beam, not completed spring_thunder")
+
 
 func _open_map_with_keyboard() -> bool:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
