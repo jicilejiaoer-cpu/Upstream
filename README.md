@@ -36,7 +36,7 @@ godot --path game
 
 途中还有**两处可选走访**。去石扶梯的「青山四景」，可以沿竹岭古道寻四枚风物印，在古樟下守候流萤。公账到账后，新文化礼堂的「议事沙盘」也会开放。你可以在单独的沙盘账本上试算露营提案和暗夜保护各要付出什么。[古樟下的流萤](game/screenshots/spring_sanctuary_firefly.png) · [礼堂里的木雕沙盘](game/screenshots/watershed_council_sandbox.png)
 
-走完主线，翻开**「手记目录」**即可回看一路收到的十三件信物和最终结局。村志的「地标今昔」可以对照建筑旧貌与新貌。在全景图按 **F3**，还能调节资金、烟火与水质，看同一处山坡和屋瓦怎样随之改变。[结局档案实机](game/screenshots/polish_ending_archive.png) · [九处地标的新旧建模对照](demos/qingshan-landmarks/README.md)
+走完主线，翻开「手记目录」即可回看一路收到的十三件信物和最终结局。村志的「地标今昔」可以对照建筑旧貌与新貌。在全景图按 **F3**，还能调节资金、烟火与水质，看同一处山坡和屋瓦怎样随之改变。[结局档案实机](game/screenshots/polish_ending_archive.png) · [九处地标的新旧建模对照](demos/qingshan-landmarks/README.md)
 
 <details>
 <summary>村图操作与原四幕圆桌玩法</summary>
