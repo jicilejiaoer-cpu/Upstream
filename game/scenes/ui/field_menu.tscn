@@ -7,58 +7,66 @@
 [ext_resource type="PackedScene" path="res://components/field_visit/credits_page.tscn" id="4_credits"]
 
 [sub_resource type="StyleBoxFlat" id="Cloth"]
-bg_color = Color(0.23, 0.32, 0.26, 1)
-border_color = Color(0.13, 0.20, 0.17, 1)
+bg_color = Color(0.12, 0.25, 0.22, 1)
+border_color = Color(0.70, 0.57, 0.36, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
 border_width_bottom = 3
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_radius_top_right = 5
-corner_radius_top_left = 5
-shadow_color = Color(0.035, 0.055, 0.04, 0.45)
-shadow_size = 20
-shadow_offset = Vector2(2, 10)
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+corner_radius_top_right = 6
+corner_radius_top_left = 6
+shadow_color = Color(0.02, 0.06, 0.05, 0.52)
+shadow_size = 26
+shadow_offset = Vector2(0, 12)
 
 [sub_resource type="Shader" id="PaperShader"]
 code = "shader_type canvas_item;
 render_mode unshaded;
 void fragment() {
 	float fold = abs(UV.x - 0.5);
-	vec3 paper = mix(vec3(0.912,0.872,0.756), vec3(0.978,0.945,0.847), smoothstep(0.,0.48,fold));
-	paper -= vec3(0.15,0.13,0.095) * exp(-fold * 90.0);
-	float grain = fract(sin(mod(dot(FRAGCOORD.xy,vec2(12.9898,78.233)),6.28318))*43758.545);
-	COLOR = vec4(paper + (grain-0.5)*0.014,1.0);
+	float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+	vec3 spine = vec3(0.905, 0.868, 0.762);
+	vec3 sheet = vec3(0.982, 0.955, 0.872);
+	vec3 paper = mix(spine, sheet, smoothstep(0.0, 0.44, fold));
+	paper -= vec3(0.16, 0.14, 0.10) * exp(-fold * 92.0);
+	paper -= vec3(0.035, 0.030, 0.022) * (1.0 - smoothstep(0.0, 0.035, edge));
+	float grain = fract(sin(mod(dot(FRAGCOORD.xy, vec2(12.9898, 78.233)), 6.28318)) * 43758.545);
+	float fibre = fract(sin(dot(floor(FRAGCOORD.xy * vec2(0.18, 0.85)), vec2(41.2, 19.7))) * 19341.2);
+	COLOR = vec4(paper + (grain - 0.5) * 0.012 + (fibre - 0.5) * 0.009, 1.0);
 }"
 
 [sub_resource type="ShaderMaterial" id="Paper"]
 shader = SubResource("PaperShader")
 
 [sub_resource type="StyleBoxFlat" id="Toggle"]
-bg_color = Color(0.86, 0.87, 0.77, 1)
-border_color = Color(0.66, 0.69, 0.57, 1)
+bg_color = Color(0.92, 0.89, 0.79, 1)
+border_color = Color(0.68, 0.57, 0.38, 0.85)
 border_width_left = 1
 border_width_right = 1
 border_width_top = 1
 border_width_bottom = 1
 content_margin_top = 4.0
 content_margin_bottom = 4.0
-content_margin_left = 12.0
-content_margin_right = 12.0
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
+content_margin_left = 14.0
+content_margin_right = 14.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
 
 [sub_resource type="StyleBoxFlat" id="Track"]
-bg_color = Color(0.75, 0.72, 0.62, 1)
-content_margin_top = 2.0
-content_margin_bottom = 2.0
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
+bg_color = Color(0.76, 0.72, 0.61, 1)
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
 
 [sub_resource type="StyleBoxFlat" id="Level"]
-bg_color = Color(0.28, 0.38, 0.30, 1)
+bg_color = Color(0.16, 0.39, 0.34, 1)
 content_margin_top = 2.0
 content_margin_bottom = 2.0
 corner_radius_top_left = 2

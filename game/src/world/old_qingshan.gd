@@ -51,6 +51,11 @@ func _ready() -> void:
 	var entry: Dictionary = TaskLink.entry(TASK)
 	top_actions.set_map_back_text(ui.back if entry.back.is_empty() else entry.back)
 	top_actions.escape_handler = _handle_escape
+	# Keep the original scene's public %Back handle on the working HUD button.
+	top_actions.map_button.unique_name_in_owner = false
+	top_actions.map_button.owner = self
+	top_actions.map_button.name = &"Back"
+	top_actions.map_button.unique_name_in_owner = true
 	top_actions.map_button.add_to_group("village_hub_return")
 	top_actions.map_requested.connect(_return_to_hub)
 	%Previous.text = ui.previous

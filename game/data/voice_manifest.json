@@ -1,0 +1,232 @@
+{
+  "lines": {
+    "village_arrive_intro": {
+      "file": "res://assets/audio/vo/village_arrive_intro.ogg",
+      "speaker": "调研员",
+      "text": "晨雾还没散尽，顺着青山溪往村里走，水声、竹影和乡亲们的烟火气都在眼前。去各处走走，听听大家心里的打算吧。",
+      "duration": 11.394
+    },
+    "village_stele_2014": {
+      "file": "res://assets/audio/vo/village_stele_2014.ogg",
+      "speaker": "调研员",
+      "text": "这块旧石碑记着二零一四年的青山村。那时候毛竹林年年撒肥，一场春雨下来，龙坞水库的水总是泛着浑黄。",
+      "duration": 11.634
+    },
+    "village_aming_greet": {
+      "file": "res://assets/audio/vo/village_aming_greet.ogg",
+      "speaker": "阿茗婶 · 周秀茗",
+      "text": "来啦？快到茶棚歇歇脚。今年开春库湾的水色还是不对劲，正等着你一起下去舀瓶水样核对呢。",
+      "duration": 10.305
+    },
+    "village_aming_done": {
+      "file": "res://assets/audio/vo/village_aming_done.ogg",
+      "speaker": "阿茗婶 · 周秀茗",
+      "text": "水样和北坡涵洞的底数都留好档啦！如今茶铫子里煮出来的水，总算又有了往年清甜的回甘。",
+      "duration": 10.289
+    },
+    "village_chen_greet": {
+      "file": "res://assets/audio/vo/village_chen_greet.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "你来得正好！村里说停撒化肥除草剂，可我这十八亩毛竹林少收的笋钱、满山手割杂草的工钱，咱得在算盘上拨个明白！",
+      "duration": 11.917
+    },
+    "village_chen_done": {
+      "file": "res://assets/audio/vo/village_chen_done.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "一五一十全拨清楚喽！有善水基金兜底，手割杂草还能挣工钱，这护水的事儿，咱老陈第一个干！",
+      "duration": 9.71
+    },
+    "village_wang_greet": {
+      "file": "res://assets/audio/vo/village_wang_greet.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "屋里坐吧。把自家的毛竹林交出去集中管护，说不犹豫那是假话，一家老小的开春用度全指着这片山呢。",
+      "duration": 12.9
+    },
+    "village_wang_done": {
+      "file": "res://assets/audio/vo/village_wang_done.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "老樟树下盖了红印，这片竹坡就算托付给善水基金了。只要账目公道，乡亲们的心就齐了。",
+      "duration": 12.086
+    },
+    "village_lin_greet": {
+      "file": "res://assets/audio/vo/village_lin_greet.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "顺着东坞青石古道往山里走，烟波、叠水、松亭和古樟流萤都在等你。慢些走，去听听山林自己的呼吸吧。",
+      "duration": 11.975
+    },
+    "village_lin_done": {
+      "file": "res://assets/audio/vo/village_lin_done.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "四处风物印记都收进诗笺啦。你看，白鹭和流萤愿意留下来，就是青山水质变清最好的证明。",
+      "duration": 9.331
+    },
+    "village_shen_greet": {
+      "file": "res://assets/audio/vo/village_shen_greet.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "文化礼堂的圆桌和木雕沙盘都摆好了。水源怎么护、村子怎么兴，进屋来，咱们一起定下青山的十年长策。",
+      "duration": 13.782
+    },
+    "village_shen_done": {
+      "file": "res://assets/audio/vo/village_shen_done.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "十年共治，一村同心！如今龙坞水重回一类镜明，青年归乡，这卷善水长策总算不负青山啊。",
+      "duration": 16.815
+    },
+    "res_intro": {
+      "file": "res://assets/audio/vo/res_intro.ogg",
+      "speaker": "阿茗婶 · 周秀茗",
+      "text": "往年泡龙井，汤色清亮得很；这两年开春总有一股土腥涩味。你顺着青石阶下去，先从库湾舀一瓶原水上来。",
+      "duration": 11.377
+    },
+    "res_sampled": {
+      "file": "res://assets/audio/vo/res_sampled.ogg",
+      "speaker": "调研员",
+      "text": "库湾表层水样已经封存，贴好了点位签。接下来去茶案做纳氏试剂比色滴定，看看氨氮到底高在哪儿。",
+      "duration": 9.133
+    },
+    "res_titration": {
+      "file": "res://assets/audio/vo/res_titration.ogg",
+      "speaker": "调研员",
+      "text": "纳氏试剂显出了琥珀黄棕色，氨氮浓度高达一点四二毫克每升，已经跌到四类水标准了。",
+      "duration": 7.878
+    },
+    "res_tea_check": {
+      "file": "res://assets/audio/vo/res_tea_check.ogg",
+      "speaker": "阿茗婶 · 周秀茗",
+      "text": "你看这盏茶汤，水里有化肥残留的氮磷，新茶一冲就发暗发涩，舌根都是苦的。",
+      "duration": 8.984
+    },
+    "res_culvert": {
+      "file": "res://assets/audio/vo/res_culvert.ogg",
+      "speaker": "调研员",
+      "text": "顺着北坡三号竹沟涵洞往上看，雨水冲刷着刚撒过复合肥的裸露竹林土，面源污染的源头就在这片毛竹坡。",
+      "duration": 10.743
+    },
+    "res_archived": {
+      "file": "res://assets/audio/vo/res_archived.ogg",
+      "speaker": "阿茗婶 · 周秀茗",
+      "text": "点位和氨氮读数都签字归档了。有了这份铁证，回村里劝大家伙儿停肥护水，话就说得响了！",
+      "duration": 8.823
+    },
+    "chen_intro": {
+      "file": "res://assets/audio/vo/chen_intro.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "来，坐这榆木案前！光喊口号护水不当饭吃，今儿咱就把这紫檀算盘拨响，一笔一笔算清楚！",
+      "duration": 8.549
+    },
+    "chen_abacus_fert": {
+      "file": "res://assets/audio/vo/chen_abacus_fert.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "哟，先减掉化肥和除草剂开销，一亩地一年就能省下二百二十块钱成本，这进出还真不一样！",
+      "duration": 9.815
+    },
+    "chen_abacus_floor": {
+      "file": "res://assets/audio/vo/chen_abacus_floor.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "十八亩毛竹林，善水基金每亩给五百块生态保底补偿，一年九千块稳稳当当落袋，心里有底了！",
+      "duration": 9.65
+    },
+    "chen_comp_settled": {
+      "file": "res://assets/audio/vo/chen_comp_settled.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "成！保底补偿这笔账算平了，哪怕头两年竹笋减产，家里日子也绝不会亏空！",
+      "duration": 8.12
+    },
+    "chen_work_settled": {
+      "file": "res://assets/audio/vo/chen_work_settled.ogg",
+      "speaker": "老陈 · 陈守业",
+      "text": "人工割草护林每天还有工钱拿，村头用工榜一贴，大伙儿在家门口就能挣上踏实钱，这账我认了！",
+      "duration": 9.663
+    },
+    "wang_house_intro": {
+      "file": "res://assets/audio/vo/wang_house_intro.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "我是当过老村长的人，护水的大道理我都懂。可头一回把林权签出去，万一赔了，我怎么向家里人交代？",
+      "duration": 12.335
+    },
+    "wang_clue_soften": {
+      "file": "res://assets/audio/vo/wang_clue_soften.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "难为你心细，连屋里孙辈的学费单和墙上的停水通知都留意到了。你是真把咱们竹农的难处放在心上啊。",
+      "duration": 13.884
+    },
+    "wang_pledge_agreed": {
+      "file": "res://assets/audio/vo/wang_pledge_agreed.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "话说到这份上，我信你一回！这试点意向我先应下，等市场那边把老陈的保底和工钱落了实，咱们就去老樟树下立契！",
+      "duration": 15.329
+    },
+    "wang_camphor_intro": {
+      "file": "res://assets/audio/vo/wang_camphor_intro.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "全村乡亲和老樟树都在这儿作证。保底和工钱的榜文我都看过了，今天咱们就把这第一片竹林签下来！",
+      "duration": 12.944
+    },
+    "wang_seal_complete": {
+      "file": "res://assets/audio/vo/wang_seal_complete.ogg",
+      "speaker": "王康云 · 老村长",
+      "text": "朱砂落印，一诺千金！从今往后，王家这片上游竹坡，就交给善水基金护住一村好水！",
+      "duration": 13.98
+    },
+    "sanctuary_intro": {
+      "file": "res://assets/audio/vo/sanctuary_intro.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "欢迎来到东坞生态步道。停掉除草剂之后，林子里的苔藓、溪石间的石蛾和夏夜的流萤都在慢慢回来。",
+      "duration": 10.084
+    },
+    "sanctuary_mist": {
+      "file": "res://assets/audio/vo/sanctuary_mist.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "你看北湾浅滩上的白鹭和石菖蒲，水体浊度降到四度以下，它们才会安心在这儿筑巢觅食。",
+      "duration": 7.007
+    },
+    "sanctuary_creek": {
+      "file": "res://assets/audio/vo/sanctuary_creek.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "西涧苔石底下藏着毛翅目石蛾幼虫，只有溶解氧充足的一类清溪，才能听见这样清亮的叠水声。",
+      "duration": 9.632
+    },
+    "sanctuary_ridge": {
+      "file": "res://assets/audio/vo/sanctuary_ridge.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "站在东岭木亭往远处看，八到十二厘米厚的竹林腐殖层就像天然海绵，把每一场山雨都滤成了清泉。",
+      "duration": 10.469
+    },
+    "sanctuary_firefly": {
+      "file": "res://assets/audio/vo/sanctuary_firefly.ogg",
+      "speaker": "林知夏 · 自然向导",
+      "text": "南谷古樟下的青玉萤火虫最挑剔了，零除草剂残留、暗夜照度低于零点五勒克斯，才有这一片漫天星火。",
+      "duration": 10.467
+    },
+    "council_intro_algae": {
+      "file": "res://assets/audio/vo/council_intro_algae.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "各位乡亲，初夏库湾又见蓝藻苗头。今天在文化礼堂围坐圆桌，就是要议定上游联防与善水基金的长久章法！",
+      "duration": 16.596
+    },
+    "council_seed_tokens": {
+      "file": "res://assets/audio/vo/council_seed_tokens.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "先护水源竹林，再兴自然学校与手艺工坊，步步都要踏实。",
+      "duration": 7.979
+    },
+    "council_camping_veto": {
+      "file": "res://assets/audio/vo/council_camping_veto.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "请出黄铜生态底线印！库岸一级水源地绝不容许直排污水的商业露营，这一票否决，守的是子孙后代的水碗！",
+      "duration": 13.89
+    },
+    "council_firefly_darksky": {
+      "file": "res://assets/audio/vo/council_firefly_darksky.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "留住南谷暗夜保护区，不搞刺眼的网红灯光秀。让流萤和星空安居，才是青山最金贵的招牌。",
+      "duration": 12.564
+    },
+    "council_ending_harmony": {
+      "file": "res://assets/audio/vo/council_ending_harmony.ogg",
+      "speaker": "沈伯 · 沈敬山",
+      "text": "从二零一四年四类浊水，到二零二四年一类镜明，清流润泽、百业归乡，这就是咱们青山村共同写下的善水答卷！",
+      "duration": 19.297
+    }
+  }
+}

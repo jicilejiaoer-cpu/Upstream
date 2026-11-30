@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://src/ui/field_illustration.gd" id="IllustrationScript"]
 
 [ext_resource type="Texture2D" path="res://assets/field_atlas/paper.webp" id="AtlasPaper"]
-[ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="Pen"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="Pen"]
 [ext_resource type="Script" path="res://src/ui/field_map_navigation.gd" id="Navigation"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_first_visit_guide.tscn" id="FirstGuide"]
 [ext_resource type="PackedScene" path="res://scenes/ui/field_map_zoom.tscn" id="ZoomBar"]
@@ -18,9 +18,11 @@
 [sub_resource type="Environment" id="PaperRoom"]
 background_mode = 1
 ambient_light_source = 2
-ambient_light_color = Color(1, 0.98, 0.92, 1)
-ambient_light_energy = 0.44
+ambient_light_color = Color(0.92, 0.96, 0.93, 1)
+ambient_light_energy = 0.50
 reflected_light_source = 1
+tonemap_mode = 3
+tonemap_exposure = 1.02
 
 [node name="FieldPanorama" type="Control"]
 visible = false
@@ -49,7 +51,7 @@ mouse_filter = 2
 horizontal_alignment = 2
 vertical_alignment = 1
 theme_override_fonts/font = ExtResource("Pen")
-theme_override_colors/font_color = Color(0.396, 0.369, 0.286, 1)
+theme_override_colors/font_color = Color(0.28, 0.33, 0.27, 1)
 
 [node name="ChartClip" type="Control" parent="."]
 clip_contents = true
@@ -72,7 +74,7 @@ stretch = true
 [node name="Viewport" type="SubViewport" parent="ChartClip/Screen"]
 own_world_3d = true
 transparent_bg = true
-msaa_3d = 1
+msaa_3d = 2
 render_target_update_mode = 0
 
 [node name="Stage" type="Node3D" parent="ChartClip/Screen/Viewport"]
@@ -81,9 +83,14 @@ render_target_update_mode = 0
 environment = SubResource("PaperRoom")
 
 [node name="Light" type="DirectionalLight3D" parent="ChartClip/Screen/Viewport/Stage"]
-rotation_degrees = Vector3(-60, -38, 0)
-light_color = Color(1, 0.94, 0.81, 1)
-light_energy = 0.52
+rotation_degrees = Vector3(-52, -36, 0)
+light_color = Color(1, 0.93, 0.80, 1)
+light_energy = 0.78
+
+[node name="CoolRim" type="DirectionalLight3D" parent="ChartClip/Screen/Viewport/Stage"]
+rotation_degrees = Vector3(-35, 138, 0)
+light_color = Color(0.66, 0.84, 0.86, 1)
+light_energy = 0.24
 
 [node name="Camera" type="Camera3D" parent="ChartClip/Screen/Viewport/Stage"]
 projection = 1

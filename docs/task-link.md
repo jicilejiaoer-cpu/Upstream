@@ -228,6 +228,14 @@ static func apply(tx: Settlement, op: String) -> void:
 
 变化到画面的对应关系集中在村图的 `_react(event)` 里。现在有水质、烟火、筹码和竹林四种画面，其余变化只更新读数。任务需要新的演出时，在规则里发一个 `cue`，请地图负责人在 `_react` 里加一个分支。[村图的播放与反应](../game/src/ui/village_hub.gd) · [转场与预载](../game/src/ui/field_arrival.gd)
 
+### 三维漫游驻点与选玩任务
+
+`exploration_station` 是清单对三维驻点的唯一登记名。同一地标可以有多项主线任务。漫游地图调用 `TaskLink.task_at_station(驻点名)` 找到登记的任务，不依赖图钉顺序或当前章节。未登记和重复登记都返回空字符串。进入漫游前应等待 `prepare_exploration_resources()`，从驻点进入现场仍须等待 `prepare_field_resources(任务)`。现场通过原有的 `begin`、`entry` 和 `leave` 契约共享当前分册的进度。
+
+漫游用 `remember_map_view(场景, 位置和镜头)` 保存本次会话的视角，返回用 `map_view(场景)` 取回。切换分册时清空，玩家已有的落盘书签沿用原格式。
+
+选玩任务在清单标记 `"optional": true`，可以使用地图图钉、操作前置、存档与回访。十三关的引导推荐、完成计数和信物墙继续只统计主线清单。善水公账统一支付 33 枚启动筹码，选玩沙盘的预算与推演结果存在自己的任务记录中。
+
 ### 首次走访引导
 
 村图从 `TaskLink.act_guide()` 取当前幕次和推荐图钉的 `next_pin_id`、`next_pin_title`。判断是否已有主线行动时读取 `TaskLink.snapshot()`。第一项委托只办了一步时，章节完成数仍可能为零。已访地点和停留位置可从走访手记读取。
@@ -286,3 +294,5 @@ godot --headless --path game --script res://tests/chapter_map_test.gd
 - 地点 ID 是地图和现场共用的词汇，村图地点表和旧村测绘表各存一份，由契约测试核对清单里的地点。
 - 春季节点投资属于核心规则，暂时只能在二维图集里操作。
 - `chen_accounts`、`reservoir_sample`、`fund_charter` 三个旧任务被二维图集的点位表 `game/data/chapter_map.json` 按 ID 引用。删除或改名这三个目录要同时改点位表。新任务没有这层牵连。
+
+村志「春季账例」以六枚教学筹码演示一笔两枚的支出，直接构造展示数值。账例中没有实际走访记录，打开它不会推进驻点或改变本册书签。

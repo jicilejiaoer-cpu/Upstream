@@ -4,6 +4,7 @@ extends Control
 signal closed
 
 const VillageHub = preload("res://src/ui/village_hub.gd")
+const SceneCurtain = preload("res://src/ui/scene_curtain.gd")
 const GALLERY := "res://scenes/ui/asset_gallery.tscn"
 const THEATER := "res://scenes/ui/story_theater.tscn"
 const BOOK_DEFAULT_SIZE := Vector2(846, 458)
@@ -15,6 +16,7 @@ static var _return_bookmark := ""
 
 var _copy: Dictionary
 var _exhibit_request := 0
+var _open_tween: Tween
 var _opener: Control
 var _keepsake_mode := false
 var _gallery_data: Dictionary = {}
@@ -338,9 +340,12 @@ func _open_exhibit(path: String) -> void:
 		entry.grab_focus()
 		return
 	_journal_destination = path
-	if get_tree().change_scene_to_file(path) != OK:
+	var tree := get_tree()
+	if tree.change_scene_to_file(path) != OK:
 		_journal_destination = ""
 		entry.get_node("Note").text = _copy.exhibitRetry
+	else:
+		SceneCurtain.unveil_over_scene(tree, Color(0.065, 0.125, 0.115, 0.85), 0.34)
 
 
 func _resume_journal(path: String) -> void:
@@ -358,6 +363,10 @@ func _open() -> void:
 	if not visible:
 		_opener = get_viewport().gui_get_focus_owner()
 		show()
+		if not EntryPreferences.reduced_motion and not FieldAudio.is_headless():
+			modulate.a = 0.0
+			_open_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_open_tween.tween_property(self, "modulate:a", 1.0, 0.18)
 	_fit_book()
 
 
@@ -711,6 +720,9 @@ func _focus_controls(controls: Array) -> void:
 
 
 func close() -> void:
+	if _open_tween:
+		_open_tween.kill()
+	modulate.a = 1.0
 	_exhibit_request += 1
 	_set_keepsake_mode(false)
 	hide()

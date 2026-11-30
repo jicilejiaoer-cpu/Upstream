@@ -464,11 +464,15 @@ static func _build_tea_corner(pav: Node3D, mat_wood: Material, mat_bamboo: Mater
 				add_cyl(corner, s_pos + Vector3(lx, 0.19, lz), 0.02, 0.022, 0.38, mat_bamboo, 8)
 
 	# Ceramic teapot
+	var pot := Node3D.new()
+	pot.name = "Teapot"
+	pot.position = Vector3(-0.16, 0.71, -0.10)
+	corner.add_child(pot)
 	var pot_mat := solid(Color(0.38, 0.26, 0.20), 0.42)
-	add_sphere(corner, Vector3(-0.16, 0.71, -0.10), Vector3(0.11, 0.095, 0.11), pot_mat)
-	add_cyl(corner, Vector3(-0.16, 0.80, -0.10), 0.05, 0.055, 0.03, pot_mat, 14)
-	add_sphere(corner, Vector3(-0.16, 0.825, -0.10), Vector3(0.018, 0.018, 0.018), pot_mat)
-	add_cyl(corner, Vector3(-0.04, 0.73, -0.10), 0.014, 0.022, 0.12, pot_mat, 8, Vector3(0.0, 0.0, -55.0))
+	add_sphere(pot, Vector3.ZERO, Vector3(0.11, 0.095, 0.11), pot_mat)
+	add_cyl(pot, Vector3(0.0, 0.09, 0.0), 0.05, 0.055, 0.03, pot_mat, 14)
+	add_sphere(pot, Vector3(0.0, 0.115, 0.0), Vector3(0.018, 0.018, 0.018), pot_mat)
+	add_cyl(pot, Vector3(0.12, 0.02, 0.0), 0.014, 0.022, 0.12, pot_mat, 8, Vector3(0.0, 0.0, -55.0))
 
 	# Featured white porcelain tasting_cup with slightly turbid amber-green tea!
 	var cup_root := _build_porcelain_cup(corner, Vector3(0.16, 0.62, 0.08), 1.15)
@@ -484,6 +488,15 @@ static func _build_tea_corner(pav: Node3D, mat_wood: Material, mat_bamboo: Mater
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	smat.albedo_color = Color(0.95, 0.94, 0.88, 0.24)
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var mist := GradientTexture2D.new()
+	mist.gradient = fade
+	mist.fill = GradientTexture2D.FILL_RADIAL
+	mist.fill_from = Vector2(0.5, 0.5)
+	mist.fill_to = Vector2(1.0, 0.5)
+	smat.albedo_texture = mist
 	quad.material = smat
 	steam.mesh = quad
 	steam.position = Vector3(0.16, 0.74, 0.08)
@@ -496,7 +509,7 @@ static func _build_tea_corner(pav: Node3D, mat_wood: Material, mat_bamboo: Mater
 	steam.spread = 18.0
 	corner.add_child(steam)
 
-	return {"tasting_cup": cup_root, "tea_steam": steam}
+	return {"tasting_cup": cup_root, "tea_steam": steam, "teapot": pot}
 
 
 static func _build_porcelain_cup(parent: Node3D, pos: Vector3, scale_factor := 1.0) -> Node3D:
@@ -512,9 +525,19 @@ static func _build_porcelain_cup(parent: Node3D, pos: Vector3, scale_factor := 1
 	add_cyl(cup, Vector3(0.0, 0.008, 0.0), 0.072, 0.074, 0.014, saucer, 18)
 	# Cup body & foot
 	add_cyl(cup, Vector3(0.0, 0.022, 0.0), 0.036, 0.030, 0.016, porcelain, 18)
-	add_cyl(cup, Vector3(0.0, 0.062, 0.0), 0.054, 0.036, 0.068, porcelain, 20)
+	var body := add_cyl(cup, Vector3(0.0, 0.062, 0.0), 0.054, 0.036, 0.068, porcelain, 20)
+	(body.mesh as CylinderMesh).cap_top = false
+	var lip := TorusMesh.new()
+	lip.inner_radius = 0.048
+	lip.outer_radius = 0.055
+	var rim := MeshInstance3D.new()
+	rim.mesh = lip
+	rim.material_override = porcelain
+	rim.position.y = 0.096
+	rim.scale.y = 0.64
+	cup.add_child(rim)
 	# Amber-green turbid tea surface inside cup
-	add_cyl(cup, Vector3(0.0, 0.088, 0.0), 0.047, 0.045, 0.010, tea, 18)
+	add_cyl(cup, Vector3(0.0, 0.075, 0.0), 0.047, 0.045, 0.010, tea, 18).name = "TeaSurface"
 	return cup
 
 
@@ -524,6 +547,12 @@ static func _build_tea_farmer(pav: Node3D) -> Dictionary:
 	farmer.position = Vector3(-4.65, PAVILION_Y, -1.08)
 	farmer.rotation_degrees.y = 24.0
 	pav.add_child(farmer)
+	var steward := preload("res://assets/models/characters/npc_aming_tea.glb").instantiate() as Node3D
+	steward.name = "AmingTeaSteward"
+	steward.position = Vector3(-5.17, PAVILION_Y, -0.86)
+	steward.rotation_degrees.y = 55.0
+	pav.add_child(steward)
+	CharacterLiveliness.attach(steward)
 
 	# Gentle upward-bounced warm pavilion fill so the elder's face under the bamboo hat stays softly lit
 	var fill := OmniLight3D.new()
@@ -544,6 +573,7 @@ static func _build_tea_farmer(pav: Node3D) -> Dictionary:
 
 	return {
 		"tea_farmer": farmer,
+		"tea_steward": steward,
 		"farmer_anim": anim,
 	}
 
@@ -637,6 +667,17 @@ static func _build_sampling_desk(pav: Node3D, mat_timber: Material, mat_dark: Ma
 	var desk_cup := _build_porcelain_cup(surf, Vector3(-0.075, 0.0, 0.16), 0.94)
 	desk_cup.name = "DeskTastingCup"
 
+	# Keep both reference vials beside the sample bottle, clear of the two clickable papers.
+	var samples: Array[MeshInstance3D] = []
+	var glass := solid(Color(0.79, 0.86, 0.77, 0.24), 0.16)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	add_box(surf, Vector3(0.055, 0.01, 0.30), Vector3(0.24, 0.02, 0.09), mat_dark)
+	for x: float in [-0.015, 0.125]:
+		add_cyl(surf, Vector3(x, 0.13, 0.30), 0.032, 0.028, 0.22, glass, 16)
+		var liquid := solid(Color(0.80, 0.78, 0.58), 0.23)
+		samples.append(add_cyl(surf, Vector3(x, 0.080, 0.30), 0.026, 0.024, 0.112, liquid, 16))
+		add_cyl(surf, Vector3(x, 0.245, 0.30), 0.030, 0.026, 0.023, mat_timber, 16)
+
 	return {
 		"desk": desk,
 		"desk_surface": surf,
@@ -646,6 +687,7 @@ static func _build_sampling_desk(pav: Node3D, mat_timber: Material, mat_dark: Ma
 		"sheet_reading": sheet_reading,
 		"sheet_ring": sheet_ring,
 		"desk_bottle": desk_bottle,
+		"comparison_samples": samples,
 		"desk_cup": desk_cup,
 		"sheet_mat_blank": paper_mat(TEX_SHEET_BLANK),
 		"sheet_mat_filed": paper_mat(TEX_SHEET_FILED),

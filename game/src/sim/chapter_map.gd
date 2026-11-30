@@ -97,14 +97,11 @@ static func settle(sim: Dictionary, id: String, op: String, args: Dictionary = {
 
 
 static func spring_preview() -> Dictionary:
-	var sim := {"chapterMap": initial_state()}
-	apply(sim, "chen_accounts", "compensation")
-	apply(sim, "chen_accounts", "work_note")
-	apply(sim, "fund_charter", "pledge")
-	apply(sim, "fund_charter", "seal")
-	# Startup donation is registered in Task 4; the read-only spring example still starts with 6 sample tokens.
-	sim["chapterMap"]["tokens"] = 6
-	return sim["chapterMap"]
+	# The read-only ledger illustrates a two-token purchase. Opening the example
+	# must not mark visits, advance the itinerary or earn real startup funds.
+	var example := initial_state()
+	example.merge({"spring": true, "warmth": 35, "tokens": 6, "vetoes": 2}, true)
+	return example
 
 
 static func tier(value: int) -> int:

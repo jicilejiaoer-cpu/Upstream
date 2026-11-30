@@ -10,7 +10,9 @@ var _copy: Dictionary
 var _historic := true
 var _index := 0
 var _photo_index := 0
+const BGM_GALLERY := preload("res://assets/audio/bgm/bgm_exhibit_gallery.ogg")
 var _valley: Node3D
+var _bgm: AudioStreamPlayer
 
 func _ready() -> void:
 	var exhibits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/village_exhibits.json"))
@@ -37,6 +39,17 @@ func _ready() -> void:
 		button.pressed.connect(_select.bind(i))
 		%Sites.add_child(button)
 	_set_era(true)
+	OrientalSfxSuite.attach_scene(self)
+	if DisplayServer.get_name() != "headless":
+		_bgm = AudioStreamPlayer.new()
+		_bgm.bus = OrientalSfxSuite.safe_bus("Music")
+		_bgm.stream = BGM_GALLERY
+		_bgm.volume_db = -36.0
+		_bgm.finished.connect(_bgm.play.bind(0.0))
+		add_child(_bgm)
+		_bgm.add_to_group("field_task_score")
+		_bgm.play()
+		create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT).tween_property(_bgm, "volume_db", -13.5, 1.3)
 	if _from_journal:
 		%Back.grab_focus()
 
@@ -92,6 +105,11 @@ func _toggle_photos(show_photos: bool) -> void:
 		_valley.rig.modal_open = show_photos
 	if show_photos:
 		_show_photo(0)
+		if not EntryPreferences.reduced_motion:
+			%Photos.modulate.a = 0.0
+			create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(%Photos, "modulate:a", 1.0, 0.20)
+		else:
+			%Photos.modulate.a = 1.0
 	else:
 		%Photo.texture = null
 

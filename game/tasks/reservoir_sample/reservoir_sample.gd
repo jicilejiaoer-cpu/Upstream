@@ -64,6 +64,10 @@ var cam_yaw: float:
 
 var _anim_t := 0.0
 var farmer_rig: FieldNpcRig
+var steward_rig: FieldNpcRig
+@onready var voice := preload("res://src/audio/voice_line_player.gd").new()
+var _tea_tween: Tween
+var _teapot_rest: Vector3
 var _scoop_tween: Tween
 var _bottle_inlet_base := Vector3.ZERO
 var _seal_ring: MeshInstance3D
@@ -74,6 +78,9 @@ func _ready() -> void:
 	entry = TaskLink.entry(TASK)
 	completed_on_arrival = bool(entry.get("record", {}).get("done", false))
 	world_refs = WorldBuilder.build_all(%World)
+	voice.setup(self, FieldAudio.make_score(self, "res://assets/audio/bgm/bgm_reservoir_tea.ogg"))
+	steward_rig = FieldNpcRig.new(world_refs.tea_steward, &"idle")
+	_teapot_rest = world_refs.teapot.position
 	farmer_rig = FieldNpcRig.new(world_refs.tea_farmer, &"idle_tea", 0.0, 0.28)
 	_bottle_inlet_base = (world_refs.inlet_bottle.root as Node3D).position
 	_build_desk_seal_ring()
@@ -217,7 +224,9 @@ func _sync_world_visuals() -> void:
 	for cm: ShaderMaterial in world_refs.get("creek_flow_mats", []):
 		cm.set_shader_parameter("time_scale", 0.0 if EntryPreferences.reduced_motion else 1.0)
 	if world_refs.has("tea_steam"):
-		(world_refs.tea_steam as CPUParticles3D).emitting = not EntryPreferences.reduced_motion and DisplayServer.get_name() != "headless"
+		var steam: CPUParticles3D = world_refs.tea_steam
+		steam.visible = not EntryPreferences.reduced_motion and not FieldAudio.is_headless()
+		steam.emitting = steam.visible
 
 	(world_refs.spot_sign_mounted as Node3D).visible = sampled
 	(world_refs.inlet_beacon as Node3D).visible = not sampled
@@ -242,6 +251,8 @@ func _sync_world_visuals() -> void:
 	(world_refs.sheet_ring as Node3D).visible = checked_sheet or done
 
 	var desired_pose := &"talk_tea" if focus_mode == FocusMode.TEA_FARMER else (&"nod_tea" if done else &"idle_tea")
+	if steward_rig:
+		steward_rig.set_pose(&"talk" if focus_mode == FocusMode.TASTING_CUP else &"idle")
 	if farmer_rig:
 		farmer_rig.set_pose(desired_pose, farmer_rig.pose == &"", 0.28 if desired_pose == &"talk_tea" else 0.16)
 
@@ -325,6 +336,8 @@ func _activate_hotspot(id: String) -> void:
 			focus_mode = FocusMode.TEA_FARMER
 		"tasting_cup":
 			focus_mode = FocusMode.TASTING_CUP
+			if not entry.record.sampled:
+				voice.play_line("res_intro")
 		"creek_mouth":
 			focus_mode = FocusMode.CREEK_MOUTH
 		"inlet_sample":
@@ -366,7 +379,7 @@ func scoop_water() -> bool:
 	if scooped_unlabeled:
 		return true
 	scooped_unlabeled = true
-	FieldAudio.play_sfx(%SfxScoop)
+	OrientalSfxSuite.play(self, "water_scoop", FieldAudio.SFX_DB)
 	_sync_world_visuals()
 	if not EntryPreferences.reduced_motion:
 		if _scoop_tween:
@@ -393,6 +406,7 @@ func apply_label_and_submit() -> bool:
 		return false
 	entry = TaskLink.entry(TASK)
 	scooped_unlabeled = false
+	voice.play_line("res_sampled")
 	FieldAudio.play_sfx(%SfxLabel)
 	_sync_world_visuals()
 	_refresh_ui()
@@ -434,6 +448,7 @@ func submit_file_record() -> bool:
 	entry = TaskLink.entry(TASK)
 	completed_on_arrival = false
 	filing_plays += 1
+	voice.play_line("res_archived")
 	seal_dock.cancel_hold(false)
 	seal_dock.visible = false
 	if _seal_ring:
@@ -464,10 +479,52 @@ func _on_seal_completed() -> void:
 	submit_file_record()
 
 
+func _compare_samples() -> void:
+	if focus_mode != FocusMode.DESK_REVIEW or not bool(entry.record.sampled):
+		return
+	var colors := [Color("a3662d"), Color("d3c77a")]
+	for i in colors.size():
+		var liquid: MeshInstance3D = world_refs.comparison_samples[i]
+		(liquid.material_override as StandardMaterial3D).albedo_color = colors[i]
+	OrientalSfxSuite.play(self, "titration_clink", FieldAudio.SOFT_SFX_DB)
+	voice.play_line("res_titration")
+	_set_beat("titration", [], seal_dock.visible)
+
+
+func _pour_tea() -> void:
+	var pot: Node3D = world_refs.teapot
+	var surface: MeshInstance3D = world_refs.tasting_cup.get_node("TeaSurface")
+	if _tea_tween:
+		_tea_tween.kill()
+	pot.position = _teapot_rest
+	pot.rotation.z = 0.0
+	if EntryPreferences.reduced_motion:
+		surface.position.y = 0.092
+	else:
+		surface.position.y = 0.075
+		_tea_tween = create_tween().set_trans(Tween.TRANS_SINE)
+		_tea_tween.tween_property(pot, "position", _teapot_rest + Vector3(0.16, 0.19, 0.18), 0.35)
+		_tea_tween.tween_property(pot, "rotation:z", -0.6, 0.20)
+		_tea_tween.tween_property(surface, "position:y", 0.092, 0.45)
+		_tea_tween.tween_property(pot, "rotation:z", 0.0, 0.18)
+		_tea_tween.tween_property(pot, "position", _teapot_rest, 0.30)
+	OrientalSfxSuite.play(self, "tea_pour", FieldAudio.SFX_DB)
+	voice.play_line("res_tea_check")
+	_set_beat("pour_tea")
+
+
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
 		"talk_primary":
 			_on_talk_primary()
+		"pour_tea":
+			_pour_tea()
+		"titration":
+			_compare_samples()
+		"trace_culvert":
+			OrientalSfxSuite.play(self, "culvert_echo", FieldAudio.SOFT_SFX_DB)
+			voice.play_line("res_culvert")
+			_set_beat("trace_culvert")
 		"go_inlet":
 			_click_hotspot("inlet_sample", true)
 		"go_desk":
@@ -494,6 +551,10 @@ func _build_dialogue_choices(sampled: bool, done: bool, avail: Array) -> Array:
 		FocusMode.TEA_FARMER, FocusMode.TASTING_CUP, FocusMode.CREEK_MOUTH:
 			var primary_label := String(copy.buttons.go_inlet) if (focus_mode == FocusMode.CREEK_MOUTH or not sampled) else String(copy.buttons.go_desk)
 			choices.append({"id": "talk_primary", "label": primary_label})
+			if focus_mode == FocusMode.TASTING_CUP:
+				choices.append({"id": "pour_tea", "label": copy.buttons.pour_tea})
+			elif focus_mode == FocusMode.CREEK_MOUTH:
+				choices.append({"id": "trace_culvert", "label": copy.buttons.trace_culvert})
 			choices.append({"id": "back_roam", "label": String(copy.buttons.back_roam)})
 		FocusMode.INLET_SAMPLE:
 			if not sampled:
@@ -543,6 +604,8 @@ func _build_dialogue_choices(sampled: bool, done: bool, avail: Array) -> Array:
 				"disabled": file_disabled,
 				"accent": not file_disabled,
 			})
+			if sampled:
+				choices.append({"id": "titration", "label": copy.buttons.titration})
 			if done:
 				choices.append({"id": "leave_map", "label": "返回全景村图", "accent": true})
 			elif not sampled:

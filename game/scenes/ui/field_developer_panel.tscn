@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/field_developer_panel.gd" id="panel"]
 
-[ext_resource type="FontFile" path="res://assets/field_desk/register/visit_hand.ttf" id="hand"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="hand"]
 
 [sub_resource type="Theme" id="PaperText"]
 default_font = ExtResource("hand")
@@ -17,7 +17,7 @@ corner_radius_bottom_left = 2
 corner_radius_bottom_right = 2
 
 [sub_resource type="StyleBoxFlat" id="Active"]
-bg_color = Color(0.30, 0.39, 0.35, 0.93)
+bg_color = Color(0.17, 0.42, 0.36, 0.95)
 content_margin_top = 2.0
 content_margin_bottom = 2.0
 

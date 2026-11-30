@@ -233,9 +233,15 @@ func _run() -> void:
 	scene.open_focus_direct("tasting_cup")
 	await _wait_frames(2)
 	_check("白瓷" in scene.dialogue.speaker_text(), "Tasting cup close-up explains the cup question")
+	var tea_save: Dictionary = link.snapshot()
+	_check(scene.dialogue.trigger_choice("pour_tea"), "Ask the tea steward to pour from the earthen pot")
+	_check("阿茗婶" in scene.dialogue.speaker_text() and is_equal_approx(scene.world_refs.tasting_cup.get_node("TeaSurface").position.y, 0.092), "Reduced-motion tea service fills the porcelain cup immediately")
+	_check(scene.steward_rig.has_pose(&"talk") and link.snapshot() == tea_save, "The tea conversation preserves the campaign state")
+	await _capture("pour_tea")
 	scene.open_focus_direct("creek_mouth")
 	await _wait_frames(2)
 	_check("上游" in scene.dialogue.speaker_text(), "Upstream creek mouth clearly shows inflow direction")
+	_check(scene.dialogue.trigger_choice("trace_culvert") and "三号竹沟" in scene.dialogue.dialogue_text(), "Trace the runoff from the No. 3 bamboo ditch to this inlet")
 
 	# ---- 2. Go to north inlet LW-N1: scoop water -> apply label (`sample`) -> exit -> cold reload (partial) ----
 	scene.open_focus_direct("inlet_sample")
@@ -279,6 +285,13 @@ func _run() -> void:
 	await _wait_frames(3)
 	_check(scene.dialogue.choice_item("file_record").disabled, "File choice waits until both creek sketch and sheet are inspected")
 	await _capture("partial_desk")
+	var sampled_save: Dictionary = link.snapshot()
+	_check(scene.dialogue.trigger_choice("titration"), "Compare the reference vials at the sampling desk")
+	_check("1.42 mg/L" in scene.dialogue.dialogue_text() and "0.64 mg/L" in scene.dialogue.dialogue_text(), "Show both dated nitrogen observations")
+	var winter: Material = scene.world_refs.comparison_samples[0].material_override
+	var spring: Material = scene.world_refs.comparison_samples[1].material_override
+	_check(winter.albedo_color != spring.albedo_color and link.snapshot() == sampled_save, "The winter and spring vials develop different colors without changing live water quality")
+	await _capture("reference_vials")
 
 	await _click(scene.screen_point("sketch"))
 	_check(scene.checked_sketch and scene.world_refs.sketch_ring.visible, "Clicking 3D creek sketch verifies inflow & LW-N1 spot")

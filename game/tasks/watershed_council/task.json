@@ -1,0 +1,163 @@
+{
+  "id": "watershed_council",
+  "scene": "watershed_council.tscn",
+  "order": 50,
+  "rules": "rules.gd",
+  "sites": [
+    "hall"
+  ],
+  "requires": {
+    "seed_grant": [
+      "shanshui_ledger"
+    ],
+    "veto_camping": [
+      "shanshui_ledger"
+    ],
+    "pact_camping": [
+      "shanshui_ledger"
+    ],
+    "commercial_camping": [
+      "shanshui_ledger"
+    ],
+    "darksky_firefly": [
+      "shanshui_ledger"
+    ],
+    "lightshow_firefly": [
+      "shanshui_ledger"
+    ],
+    "build_bamboo": [
+      "shanshui_ledger"
+    ],
+    "build_school": [
+      "shanshui_ledger"
+    ],
+    "build_workshop": [
+      "shanshui_ledger"
+    ],
+    "build_teahouse": [
+      "shanshui_ledger"
+    ],
+    "conclude_council": [
+      "shanshui_ledger"
+    ]
+  },
+  "map_pin": {
+    "point": [
+      1590,
+      1060
+    ],
+    "avatar": "assets/portraits/council_elder_avatar.webp",
+    "title": "礼堂议事 · 善水长策",
+    "subtitle": "圆桌沙盘 · 底线否决与十年共治",
+    "who": "礼堂主议老书记 · 沈伯（沈敬山）",
+    "place": "新文化礼堂 · 老榆木圆桌与青山木雕沙盘",
+    "summary": "在青山村的木雕沙盘上回看初夏蓝藻和十年治理。打开善水第一笔公账后，把账上的 33 枚启动筹码摆进沙盘，试选库岸开发、暗夜护萤与四处营建，比较每种决议的后果。",
+    "objectives": [
+      {
+        "requires": "shanshui_ledger",
+        "text": "在村委旁旧文化礼堂完成善水第一笔公账"
+      },
+      {
+        "key": "seed_grant",
+        "text": "对照公账的 33 枚启动筹码，为木雕沙盘开局"
+      },
+      {
+        "key": "built_bamboo",
+        "text": "以青瓷筹码抚育水源竹林等村落生态节点，涵养上游来水"
+      },
+      {
+        "key": "done",
+        "text": "裁决库岸露营与南谷护萤两桩跨年大议，完成十年善水总决算"
+      }
+    ],
+    "enter_label": "步入文化礼堂",
+    "resume_label": "继续圆桌议事",
+    "revisit_label": "回访礼堂沙盘",
+    "reveal_after": [
+      "shanshui_ledger"
+    ]
+  },
+  "fixtures": {
+    "partial": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 33,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {
+          "compensation": true,
+          "work_note": true,
+          "done": true
+        },
+        "reservoir_sample": {
+          "sampled": true,
+          "spot": "LW-N1",
+          "done": true
+        },
+        "fund_charter": {
+          "pledged": true,
+          "done": true,
+          "empathy": 3,
+          "stance": "empathetic"
+        },
+        "shanshui_ledger": {
+          "evidence_placed": true,
+          "items_checked": 3,
+          "done": true
+        },
+        "watershed_council": {
+          "motion_algae": "monitor_pilot",
+          "seed_grant": true
+        }
+      }
+    },
+    "done": {
+      "clarity": 20,
+      "warmth": 41,
+      "tokens": 33,
+      "vetoes": 2,
+      "spring": true,
+      "tasks": {
+        "chen_accounts": {
+          "compensation": true,
+          "work_note": true,
+          "done": true
+        },
+        "reservoir_sample": {
+          "sampled": true,
+          "spot": "LW-N1",
+          "done": true
+        },
+        "fund_charter": {
+          "pledged": true,
+          "done": true,
+          "empathy": 3,
+          "stance": "empathetic"
+        },
+        "shanshui_ledger": {
+          "evidence_placed": true,
+          "items_checked": 3,
+          "done": true
+        },
+        "watershed_council": {
+          "motion_algae": "monitor_pilot",
+          "seed_grant": true,
+          "motion_camping": "veto",
+          "motion_firefly": "darksky",
+          "built_bamboo": 1,
+          "built_school": 1,
+          "built_workshop": 1,
+          "built_teahouse": 1,
+          "ending": "mirror_harmony",
+          "done": true
+        }
+      }
+    }
+  },
+  "exploration_station": "auditorium",
+  "optional": true,
+  "preload": [
+    "content.json"
+  ]
+}

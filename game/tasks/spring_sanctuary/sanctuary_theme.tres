@@ -1,0 +1,74 @@
+[gd_resource type="Theme" load_steps=6 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="1_reg"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_medium.ttf" id="2_med"]
+
+[sub_resource type="FontVariation" id="Font_body"]
+base_font = ExtResource("1_reg")
+spacing_glyph = 0
+
+[sub_resource type="StyleBoxEmpty" id="EmptyBox"]
+
+[sub_resource type="StyleBoxFlat" id="NavActiveLine"]
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.788, 0.659, 0.416, 0.94)
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 5.0
+
+[resource]
+default_font = SubResource("Font_body")
+default_font_size = 16
+Label/colors/font_color = Color(0.957, 0.937, 0.894, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.82)
+Label/constants/shadow_offset_x = 0
+Label/constants/shadow_offset_y = 2
+Label/constants/shadow_outline_size = 4
+Button/colors/font_color = Color(0.847, 0.831, 0.784, 0.88)
+Button/colors/font_hover_color = Color(0.973, 0.953, 0.902, 1)
+Button/colors/font_pressed_color = Color(0.894, 0.784, 0.545, 1)
+Button/colors/font_focus_color = Color(0.973, 0.953, 0.902, 1)
+Button/colors/font_disabled_color = Color(0.62, 0.64, 0.6, 0.52)
+Button/colors/font_shadow_color = Color(0, 0, 0, 0.84)
+Button/colors/font_outline_color = Color(0.035, 0.055, 0.055, 0.78)
+Button/constants/outline_size = 2
+Button/constants/shadow_offset_x = 0
+Button/constants/shadow_offset_y = 1
+Button/styles/normal = SubResource("EmptyBox")
+Button/styles/hover = SubResource("NavActiveLine")
+Button/styles/pressed = SubResource("NavActiveLine")
+Button/styles/disabled = SubResource("EmptyBox")
+Button/styles/focus = SubResource("EmptyBox")
+PanelContainer/styles/panel = SubResource("EmptyBox")
+MapAction/base_type = &"Button"
+MapAction/fonts/font = ExtResource("2_med")
+MapAction/colors/font_color = Color(0.976, 0.957, 0.906, 1)
+MapAction/colors/font_hover_color = Color(1, 0.98, 0.92, 1)
+MapAction/styles/normal = SubResource("NavActiveLine")
+MapAction/styles/hover = SubResource("NavActiveLine")
+MapAction/styles/pressed = SubResource("NavActiveLine")
+MapAction/styles/focus = SubResource("NavActiveLine")
+SealButton/base_type = &"Button"
+SealButton/fonts/font = ExtResource("2_med")
+SealButton/colors/font_color = Color(0.957, 0.937, 0.894, 0.95)
+SealButton/colors/font_hover_color = Color(1, 0.98, 0.92, 1)
+SealButton/styles/normal = SubResource("EmptyBox")
+SealButton/styles/hover = SubResource("EmptyBox")
+SealButton/styles/pressed = SubResource("EmptyBox")
+SealButton/styles/disabled = SubResource("EmptyBox")
+SealButton/styles/focus = SubResource("EmptyBox")
+VistaPin/base_type = &"Button"
+VistaPin/fonts/font = ExtResource("2_med")
+VistaPin/font_sizes/font_size = 14
+VistaPin/colors/font_color = Color(0.88, 0.93, 0.89, 0.9)
+VistaPin/colors/font_hover_color = Color(0.98, 0.93, 0.78, 1)
+VistaPin/colors/font_shadow_color = Color(0, 0, 0, 0.88)
+VistaPin/colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.82)
+VistaPin/constants/outline_size = 2
+VistaPin/constants/shadow_offset_y = 2
+VistaPin/styles/normal = SubResource("EmptyBox")
+VistaPin/styles/hover = SubResource("NavActiveLine")
+VistaPin/styles/pressed = SubResource("NavActiveLine")
+VistaPin/styles/focus = SubResource("EmptyBox")

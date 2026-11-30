@@ -10,6 +10,7 @@ const EnvDaylight = preload("res://components/field_env/env_daylight_spring.tscn
 
 const TASK := "chen_accounts"
 const Props = preload("props.gd")
+const VoiceLines = preload("res://src/audio/voice_line_player.gd")
 const FONT = preload("res://assets/fonts/village_print.otf")
 const TABLE_Y := 0.96
 const OPS := ["compensation", "work_note"]
@@ -44,6 +45,10 @@ var active_touch := -1
 var completed_on_arrival := false
 var completion_plays := 0
 var motion: Tween
+@onready var voice := VoiceLines.new()
+var abacus_open := false
+var _reckoning_line := ""
+var _bead_motion: Tween
 
 var _current_line := ""
 var _current_hint := ""
@@ -60,6 +65,9 @@ func _ready() -> void:
 	_build_ledger()
 	_build_interface()
 	_restore()
+	voice.setup(self, FieldAudio.make_score(self, "res://assets/audio/bgm/bgm_market_hearth.ogg"))
+	if not entry.record.compensation and not entry.record.work_note:
+		voice.play_line("chen_intro")
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
 
@@ -182,15 +190,70 @@ func _build_interface() -> void:
 	journal_drawer.name = "JournalDrawer"
 	frame.add_child(journal_drawer)
 	journal_drawer.bind_top_actions(top_actions)
+	journal_drawer.set_shortcuts([{"id": "abacus", "label": words.abacus.open}])
+	journal_drawer.shortcut_pressed.connect(func(_id: String) -> void:
+		top_actions.set_journal_open(false)
+		_open_abacus()
+	)
 
 
 func _on_dialogue_choice(choice_id: String) -> void:
-	if choice_id == "leave":
+	if abacus_open:
+		match choice_id:
+			"fert", "floor", "labor":
+				_reckon(choice_id)
+			"close_abacus":
+				abacus_open = false
+				_show_dialogue()
+	elif choice_id == "leave":
 		_leave()
+
+
+func _open_abacus() -> void:
+	if not selected.is_empty():
+		cancel_note()
+	abacus_open = true
+	_reckoning_line = String(words.abacus.intro)
+	_show_dialogue()
+
+
+func _reckon(account: String) -> void:
+	var calculation: Dictionary = words.abacus[account]
+	var amount := int(calculation.amount)
+	if _bead_motion:
+		_bead_motion.kill()
+	if not EntryPreferences.reduced_motion:
+		_bead_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	for rod in 13:
+		var digit := amount % 10
+		amount = floori(amount / 10.0)
+		for j in 7:
+			var bead: MeshInstance3D = abacus.beads[(12 - rod) * 7 + j]
+			var z := -0.37 + j * 0.105 if j < 2 else 0.02 + (j - 2) * 0.083
+			if j == 1 and digit >= 5:
+				z += 0.09
+			elif j >= 2 and j - 2 < digit % 5:
+				z -= 0.085
+			if EntryPreferences.reduced_motion:
+				bead.position.z = z
+			else:
+				_bead_motion.tween_property(bead, "position:z", z, 0.15).set_delay(0.018 * rod)
+	OrientalSfxSuite.play(self, "abacus_cascade", FieldAudio.SFX_DB)
+	if account in ["fert", "floor"]:
+		voice.play_line("chen_abacus_" + account)
+	_reckoning_line = String(calculation.line)
+	_show_dialogue()
 
 
 func _show_dialogue() -> void:
 	if dialogue == null:
+		return
+	if abacus_open:
+		var accounts: Array = []
+		for id: String in ["fert", "floor", "labor"]:
+			accounts.append({"id": id, "label": words.abacus[id].label})
+		accounts.append({"id": "close_abacus", "label": words.abacus.close})
+		dialogue.show_beat(words.abacus.title, _reckoning_line, accounts, {"hint": words.abacus.hint, "instant": true})
 		return
 	var speaker := "老陈 · 塔边市场"
 	var clean_line := _current_line.trim_prefix("老陈：")
@@ -275,6 +338,7 @@ func place_note(slot: String) -> bool:
 	if not TaskLink.submit(selected):
 		_set_hint(String(words.failed))
 		return false
+	voice.play_line("chen_comp_settled" if selected == "compensation" else "chen_work_settled")
 	selected = ""
 	_current_hint = String(words.instructions)
 	FieldAudio.play_sfx(_sfx_paper)
@@ -299,6 +363,7 @@ func _highlight() -> void:
 
 func _celebrate() -> void:
 	completion_plays += 1
+	OrientalSfxSuite.play(self, "lantern_ignite", FieldAudio.SOFT_SFX_DB)
 	FieldAudio.play_sfx(audio)
 	FieldAudio.play_sfx(_sfx_stamp)
 	if EntryPreferences.reduced_motion:
@@ -336,6 +401,14 @@ func _hit(pixel: Vector2, positions: Dictionary) -> String:
 
 
 func _press(pixel: Vector2) -> void:
+	if abacus_open:
+		return
+	var point: Variant = _point_on_table(pixel)
+	if point != null:
+		var local: Vector3 = abacus.root.to_local(point)
+		if absf(local.x) <= 0.73 and absf(local.z) <= 0.53:
+			_open_abacus()
+			return
 	var slot := _hit(pixel, slots)
 	if not selected.is_empty() and not slot.is_empty():
 		place_note(slot)
@@ -391,6 +464,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if abacus_open or top_actions.is_journal_open() or dialogue.is_history_open():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_press(event.position)
 	elif event is InputEventScreenTouch and event.pressed and active_touch == -1:
@@ -398,6 +473,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_press(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_A:
+				_open_abacus()
 			KEY_1, KEY_2:
 				cancel_note()
 				select_note(OPS[0 if event.keycode == KEY_1 else 1])
@@ -409,6 +486,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_escape() -> bool:
+	if abacus_open:
+		abacus_open = false
+		_show_dialogue()
+		return true
 	if not selected.is_empty():
 		cancel_note()
 		return true

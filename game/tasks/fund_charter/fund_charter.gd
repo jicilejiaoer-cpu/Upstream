@@ -108,6 +108,9 @@ var wang_house_rig: FieldNpcRig
 var wang_camphor_rig: FieldNpcRig
 var villager_rig: FieldNpcRig
 var witness_rig: FieldNpcRig
+var score: AudioStreamPlayer
+var _score_stage := Stage.WANG
+@onready var voice := preload("res://src/audio/voice_line_player.gd").new()
 
 var _hotspot_cams: Dictionary = {}
 var _clue_rings: Dictionary = {}
@@ -149,6 +152,14 @@ func _ready() -> void:
 	_setup_roam_and_hotspots()
 	_build_charter_reader()
 	_connect_ui()
+	score = FieldAudio.make_score(self, "res://tasks/fund_charter/courtyard_music.tres")
+	voice.setup(self, score)
+	# Both published versions address these same player controls by their scene-unique names.
+	_name_control(top_actions.journal_button, &"NotebookToggle")
+	_name_control(top_actions.map_button, &"Back")
+	_name_control(journal_drawer.get_child(0), &"ClueStripMargin")
+	_name_control(journal_drawer.note_label, &"JournalBadge")
+	_name_control(seal_dock.hold_button, &"SealHoldButton")
 	_restore_from_entry()
 	roam.update_camera(1.0)
 	roam.update_world_pins()
@@ -190,6 +201,8 @@ func _setup_characters() -> void:
 	wang_camphor_rig = CharacterRig.new(%WangKangyunCamphor, 0.5)
 	villager_rig = CharacterRig.new(%VillagerRep, 0.29)
 	witness_rig = CharacterRig.new(%TrustWitness, 0.71)
+	for performer: Node3D in [%WangKangyun, %WangKangyunCamphor, %VillagerRep, %TrustWitness]:
+		CharacterLiveliness.attach(performer)
 
 
 func _matte_paper_mat(tex: Texture2D, tint := Color(0.72, 0.70, 0.65), alpha := false) -> StandardMaterial3D:
@@ -569,6 +582,8 @@ func _activate_hotspot(id: String) -> void:
 			FieldAudio.play_sfx(%SfxPaper)
 			_refresh_ui()
 		"wang_npc":
+			if wang_phase == WangPhase.R1_OPEN:
+				voice.play_line("wang_house_intro")
 			_active_clue_id = ""
 			if wang_phase == WangPhase.DESK_CHECK:
 				_open_wang_desk()
@@ -596,6 +611,7 @@ func _activate_hotspot(id: String) -> void:
 				_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter")
 			else:
 				camphor_phase = CamphorPhase.CROWD_INQUIRY
+				voice.play_line("wang_camphor_intro")
 				_set_beat("camphor_crowd_inquiry")
 				_apply_camphor_poses(&"think_nod", &"watch_curious", &"check_charter")
 			_refresh_ui()
@@ -686,7 +702,10 @@ func inspect_clue(id: String) -> void:
 	if not copy.clues.has(id):
 		return
 	var clue: Dictionary = copy.clues[id]
+	var newly_found := not discovered_clues.has(id)
 	discovered_clues[id] = true
+	if newly_found and id in ["tuition", "water_notice"] and discovered_clues.has("tuition") and discovered_clues.has("water_notice"):
+		voice.play_line("wang_clue_soften")
 	_active_clue_id = id
 	if _clue_rings.has(id):
 		_clue_rings[id].visible = false
@@ -884,6 +903,7 @@ func submit_pledge() -> bool:
 	_apply_pledge_texture(true)
 	_sync_npc_locations(true, false)
 	_animate_brush_sign()
+	voice.play_line("wang_pledge_agreed")
 	FieldAudio.play_sfx(%SfxBrush)
 	_set_beat("pledged_ready" if "seal" in entry.get("available", []) else "pledged_wait_chen")
 	_refresh_ui()
@@ -1001,6 +1021,7 @@ func _complete_seal() -> void:
 	entry = TaskLink.entry(TASK)
 	camphor_phase = CamphorPhase.DONE
 	_revisit = false
+	voice.play_line("wang_seal_complete")
 	FieldAudio.play_sfx(%SfxStamp)
 	if _seal_mark:
 		_seal_mark.visible = true
@@ -1089,7 +1110,27 @@ func _build_dialogue_choices(pledged: bool, done: bool, avail: Array) -> Array:
 	return options
 
 
+# Keep published named controls connected to the actual shared UI, including its recreated choices.
+func _name_control(control: Control, published_name: StringName) -> void:
+	if control == null:
+		return
+	var previous := get_node_or_null(NodePath("%" + String(published_name)))
+	if previous == control:
+		return
+	if previous != null and previous.is_queued_for_deletion():
+		previous.get_parent().remove_child(previous)
+	control.name = published_name
+	control.owner = self
+	control.unique_name_in_owner = true
+
+
 func _refresh_ui() -> void:
+	if score != null and stage != _score_stage:
+		_score_stage = stage
+		if score.playing:
+			var music := score.get_stream_playback() as AudioStreamPlaybackInteractive
+			if music:
+				music.switch_to_clip(stage)
 	entry = TaskLink.entry(TASK)
 	var prog: Dictionary = entry.get("progress", {})
 	var rec: Dictionary = entry.get("record", {})
@@ -1112,7 +1153,12 @@ func _refresh_ui() -> void:
 		roam.set_hotspot_enabled(key, _is_hotspot_available(key))
 
 	var extra_tag := "已立委托契" if done else ("已留试点意向" if pledged else "")
-	meter_strip.set_standard_readings(prog, extra_tag)
+	meter_strip.set_standard_readings(prog, extra_tag, {"tokens_fmt": String(copy.meters.tokens_with_balance) % tokens})
+	for label in meter_strip.row.get_children():
+		if label is Label and label.text.begins_with("筹码 "):
+			_name_control(label, &"FundLabel")
+			break
+	_name_control(dialogue.subtitle_label, &"CluePopupDetail" if focus_mode == FocusMode.CLUE else &"Dialogue")
 
 	var emp_text := "推心置腹（签约烟火 +6）" if empathy_score >= 2 else ("渐生信任（%d/2）" % empathy_score if empathy_score == 1 else ("话不投机" if wang_phase == WangPhase.REFUSED else "初访戒备"))
 	journal_drawer.set_header("院落实情 %d/4" % discovered_clues.size(), emp_text)
@@ -1138,12 +1184,14 @@ func _refresh_ui() -> void:
 	shortcuts.append({"id": "stage_wang", "label": String(copy.stages.wang)})
 	shortcuts.append({"id": "stage_camphor", "label": String(copy.stages.camphor)})
 	journal_drawer.set_shortcuts(shortcuts, 2)
+	_name_control(journal_drawer.shortcut_button("stage_wang"), &"TabWang")
 
 	_sync_npc_locations(pledged, done)
 
 	var reader_open := is_charter_reader_open()
 	var show_seal_dock := (focus_mode == FocusMode.CAMPHOR_SEAL and not done and not reader_open)
 	seal_dock.visible = show_seal_dock
+	seal_dock.hold_button.visible = show_seal_dock
 	if show_seal_dock:
 		var can_seal: bool = "seal" in avail and camphor_phase == CamphorPhase.SEAL_READY
 		var idle_txt := String(copy.buttons.seal_hold) if can_seal else (String(copy.buttons.seal_need_pledge) if not pledged else String(copy.buttons.seal_waiting))
@@ -1178,6 +1226,10 @@ func _refresh_ui() -> void:
 		"hint": hint_out,
 		"capture_confirm_keys": not hold_keys_owned,
 	})
+	if focus_mode == FocusMode.CLUE:
+		_name_control(dialogue.choice_item("step_roam"), &"CluePopupClose")
+	if done:
+		_name_control(dialogue.choice_item("finish_return"), &"FinishReturn")
 
 
 func _set_beat(key: String) -> void:

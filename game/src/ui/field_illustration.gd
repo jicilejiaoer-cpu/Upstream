@@ -7,7 +7,7 @@ const HomeInk := preload("res://src/ui/field_home_ink.gdshader")
 const ATLAS := "res://assets/field_atlas/"
 const HOME_INKS := [0, 2, 1, 0, 3, 2, 3]
 const DATA := "res://data/field_atlas.json"
-const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
+const PEN := preload("res://assets/fonts/lxgw_wenkai_regular.ttf")
 const SHEET := Vector2(1586, 992)
 const PLATE := Rect2(54, 154, 1478, 704)
 const PORTRAIT_LABELS := {"market": Vector2(.17,.72), "school":Vector2(.36,.79), "hall":Vector2(.22,.53),
@@ -209,15 +209,17 @@ func _draw() -> void:
 		var center := pin_center(id)
 		var elbow := Vector2(lerpf(at.x, center.x, .45), at.y)
 		var end := center - Vector2(0, 5.0 * s.y)
-		var ink := Color("816b4ead")
-		var width := maxf(.75, s.x)
+		var ink := Color("3d5649b8")
+		var width := maxf(.85, 1.05 * s.x)
 		if info.provisional:
-			draw_dashed_line(at, elbow, ink, width, 2.8 * s.x, true, true)
-			draw_dashed_line(elbow, end, ink, width, 2.8 * s.x, true, true)
-			draw_arc(at, 2.8*s.x, 0, TAU, 16, Color("83644c"), width, true)
+			draw_dashed_line(at, elbow, ink, width, 3.0 * s.x, true, true)
+			draw_dashed_line(elbow, end, ink, width, 3.0 * s.x, true, true)
+			draw_arc(at, 3.2 * s.x, 0, TAU, 20, Color("2e6256cc"), width, true)
+			draw_circle(at, 1.5 * s.x, Color("2e6256cc"), true, -1.0, true)
 		else:
 			draw_polyline(PackedVector2Array([at, elbow, end]), ink, width, true)
-			draw_circle(at, 2.65*s.x, Color("965538"), true, -1.0, true)
+			draw_arc(at, 4.4 * s.x, 0, TAU, 20, Color("9c382578"), width * 0.85, true)
+			draw_circle(at, 2.75 * s.x, Color("9c3825"), true, -1.0, true)
 		var bounds := label_rect(id)
 		var font_size := font_size_for_site()
 		var baseline := bounds.position + Vector2(0, PEN.get_ascent(font_size))
@@ -225,8 +227,8 @@ func _draw() -> void:
 		draw_set_transform(baseline, 0, Vector2.ONE / view_zoom)
 		var screen_font := roundi(font_size * view_zoom)
 		draw_string_outline(PEN, Vector2.ZERO, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font,
-			maxi(1, roundi(2.0 * s.x)), Color("e9e1c7"))
-		draw_string(PEN, Vector2.ZERO, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font, Color("3c4134"))
+			maxi(2, roundi(2.4 * s.x)), Color("f6efdc"))
+		draw_string(PEN, Vector2.ZERO, site_label(id), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font, Color("1c2f2a"))
 		draw_set_transform(Vector2.ZERO)
 
 

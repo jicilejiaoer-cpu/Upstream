@@ -1,0 +1,22 @@
+[gd_resource type="AudioStreamInteractive" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/bgm/bgm_bamboo_courtyard.ogg" id="1_q3jhq"]
+[ext_resource type="AudioStream" path="res://assets/audio/bgm/bgm_camphor_covenant.ogg" id="2_61wkv"]
+
+[resource]
+resource_name = "Wang Courtyard and Camphor Plaza"
+clip_count = 2
+clip_0/name = &"courtyard"
+clip_0/stream = ExtResource("1_q3jhq")
+clip_0/auto_advance = 0
+clip_1/name = &"camphor"
+clip_1/stream = ExtResource("2_61wkv")
+clip_1/auto_advance = 0
+_transitions = {
+Vector2i(-1, -1): {
+"fade_beats": 0.8,
+"fade_mode": 3,
+"from_time": 0,
+"to_time": 2
+}
+}

@@ -60,14 +60,16 @@ func _ready() -> void:
 	_actions = $Footer.actions
 	for id: String in _actions:
 		_actions[id].pressed.connect(_choose.bind(id, _actions[id]))
-	_underline.bg_color = Color("aa583219")
-	_underline.border_color = Color("91442f")
+	_underline.bg_color = Color("286b5c1c")
+	_underline.border_color = Color("9c3825")
 	_underline.border_width_bottom = 2
 	_build_act_guide()
 	_guide_replay.text = _copy.guide.replay
 	_guide_replay.pressed.connect(func() -> void: chosen.emit("first_visit_guide"))
 	first_visit_guide.go.connect(_open_guided_pin)
 	first_visit_guide.skipped.connect(dismiss_first_visit_guide)
+	_underline.corner_radius_top_left = 3
+	_underline.corner_radius_top_right = 3
 	_build_survey()
 	resized.connect(_layout)
 	_viewport.size_changed.connect(_apply_view.call_deferred)
@@ -143,7 +145,7 @@ func focus_task_pin(task_id: String, zoom_target := 1.62, pulse := true) -> bool
 	var plate := _illustration.plate_rect()
 	if plate.size.x <= 0.0 or plate.size.y <= 0.0:
 		return false
-	var anchor := _illustration.world_point(_task_points[key])
+	var anchor := _hit_rects[key].get_center() if _hit_rects.has(key) else _illustration.world_point(_task_points[key])
 	var norm := (anchor - plate.position) / plate.size
 	var desired_zoom := maxf(map_zoom, zoom_target) if zoom_target > 0.0 else map_zoom
 	_chart.animate_to(norm, desired_zoom, 0.68)
@@ -456,6 +458,14 @@ func hud_rect() -> Rect2:
 	return $Footer.hud_rect()
 
 
+func show_exploration_progress(progress: float, failed := false) -> void:
+	$Footer.show_exploration_progress(progress, failed)
+
+
+func exploration_titles() -> Dictionary:
+	return _copy.exploration
+
+
 func set_sample_active(on: bool) -> void:
 	_previewing = on
 	_chart.cancel_gesture()
@@ -545,13 +555,17 @@ func _add_stamp(id: String) -> void:
 	stamp.text = _copy.visited
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stamp.rotation = -0.055
-	stamp.add_theme_color_override("font_color", Color("8b382b"))
+	stamp.add_theme_color_override("font_color", Color("9c2e20"))
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("e1d4b5ec")
-	box.border_color = Color("9c4532")
+	box.bg_color = Color("f5ecd6f0")
+	box.border_color = Color("a63626d8")
 	box.set_border_width_all(1)
-	box.content_margin_left = 3
-	box.content_margin_right = 3
+	box.set_corner_radius_all(2)
+	box.shadow_color = Color(0.12, 0.08, 0.05, 0.18)
+	box.shadow_size = 4
+	box.shadow_offset = Vector2(0, 1)
+	box.content_margin_left = 4
+	box.content_margin_right = 4
 	stamp.add_theme_stylebox_override("normal", box)
 	%Signs.add_child(stamp)
 	_stamps[id] = stamp
@@ -625,7 +639,8 @@ func _draw_map_scale() -> void:
 	var sheet: TextureRect = $Sheet
 	var units := _illustration.unit_scale()
 	var patch := Rect2(Vector2(1368, 898) * units, Vector2(166, 39) * units)
-	sheet.draw_texture_rect_region(sheet.texture, patch, Rect2(1368, 940, 166, 39))
+	var tex_scale := sheet.texture.get_size() / Vector2(1586.0, 992.0)
+	sheet.draw_texture_rect_region(sheet.texture, patch, Rect2(Vector2(1368, 940) * tex_scale, Vector2(166, 39) * tex_scale))
 	var meters := 100
 	for distance: int in [500, 250, 200]:
 		if distance * map_zoom <= 500.0:
@@ -678,13 +693,19 @@ func _place_signs() -> void:
 			stamp.add_theme_font_size_override("font_size", maxi(9,roundi(_illustration.font_size_for_site() * .64)))
 			stamp.reset_size()
 			stamp.position = caption.end - Vector2(0, caption.size.y * .53)
-	for key: String in _task_pins:
-		var pin_ctrl: Control = _task_pins[key]
+	var keys := _task_pins.keys()
+	keys.sort()
+	var plate := _illustration.plate_rect()
+	var gap := maxf(1.5, 3.0 * _illustration.unit_scale().x)
+	for key: String in keys:
+		var pin_ctrl: TaskPin = _task_pins[key]
 		if not pin_ctrl.visible:
 			_hit_rects.erase(key)
 			continue
 		var anchor := _illustration.world_point(_task_points[key])
-		var pin_hit: Rect2 = pin_ctrl.fit_at(anchor, _illustration.unit_scale().x, _illustration.view_zoom, _illustration.narrow())
+		var pin_hit := pin_ctrl.fit_at(anchor, _illustration.unit_scale().x, _illustration.view_zoom, _illustration.narrow())
+		pin_hit.position = SurveyLayout.pin_position(pin_hit, plate, reserved, gap)
+		pin_ctrl.place_label(pin_hit.position)
 		_hit_rects[key] = pin_hit
 		_focus[key].position = pin_hit.position
 		_focus[key].size = pin_hit.size
@@ -708,7 +729,7 @@ func _link_focus() -> void:
 	order.append_array([_actions.fund, _actions.hearth, _actions.water])
 	order.append_array($ZoomBar.get_node("Marks").get_children())
 	if _actions.enter.visible:
-		order.append_array([_actions.enter, _actions.archive])
+		order.append_array([_actions.enter, _actions.archive, _actions.explore_village])
 	for i in order.size():
 		var b := order[i]
 		b.focus_next = b.get_path_to(order[(i + 1) % order.size()])
@@ -764,11 +785,15 @@ func _highlight(id: String) -> void:
 		_task_pins[_hover].set_hovered(false)
 	elif _focus.has(_hover):
 		_focus[_hover].add_theme_stylebox_override("normal", _blank)
+		if _tickets.has(_hover):
+			(_tickets[_hover].material_override as ShaderMaterial).set_shader_parameter("highlight", 0.0)
 	_hover = id
 	if _task_pins.has(id):
 		_task_pins[id].set_hovered(true)
 	elif _focus.has(id):
 		_focus[id].add_theme_stylebox_override("normal", _underline)
+		if _tickets.has(id):
+			(_tickets[id].material_override as ShaderMaterial).set_shader_parameter("highlight", 1.0)
 
 
 func _choose(id: String, opener: Button) -> void:

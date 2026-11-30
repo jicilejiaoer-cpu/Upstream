@@ -37,6 +37,8 @@ var _stop_worker := false
 var _synth_started := false
 var _override_active := false
 var _last_scene_path := ""
+var _scene_score_playing := false
+var _score_poll := 0.0
 
 
 func _ready() -> void:
@@ -78,14 +80,31 @@ func _exit_tree() -> void:
 	_layers.clear()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var tree := get_tree()
 	if tree == null or tree.current_scene == null:
 		return
 	var scene_path := tree.current_scene.scene_file_path
-	if scene_path != _last_scene_path:
+	var scene_changed := scene_path != _last_scene_path
+	_score_poll += delta
+	if not scene_changed and _score_poll < 0.15:
+		return
+	_score_poll = 0.0
+	var playing := _has_location_score(tree.current_scene)
+	var score_changed := playing != _scene_score_playing
+	_scene_score_playing = playing
+	if scene_changed:
 		_last_scene_path = scene_path
 		_sync_scene_context()
+	elif score_changed:
+		_apply_mix()
+
+
+func _has_location_score(scene: Node) -> bool:
+	for node in get_tree().get_nodes_in_group(&"field_task_score"):
+		if node is AudioStreamPlayer and node.playing and not node.stream_paused and scene.is_ancestor_of(node):
+			return true
+	return false
 
 
 func is_active() -> bool:
@@ -258,6 +277,9 @@ func compute_layer_targets(snapshot: Dictionary, ctx: String, env_mood: String, 
 
 func _apply_mix() -> void:
 	var targets := compute_layer_targets(current_snapshot, context, mood, dialogue_duck)
+	if _scene_score_playing:
+		for instrument in ["guqin", "flute", "strings"]:
+			targets[instrument] = SILENT_DB
 	match context:
 		"cover":
 			effective_duck_db = -6.5

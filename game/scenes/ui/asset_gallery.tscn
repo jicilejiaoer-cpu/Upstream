@@ -64,7 +64,7 @@ mouse_default_cursor_shape = 2
 
 [node name="Viewport" type="SubViewport" parent="View/Stage/ModelView"]
 own_world_3d = true
-msaa_3d = 1
+msaa_3d = 2
 
 [node name="Display" parent="View/Stage/ModelView/Viewport" instance=ExtResource("3")]
 unique_name_in_owner = true
@@ -78,7 +78,7 @@ stretch = true
 
 [node name="Viewport" type="SubViewport" parent="View/Stage/VillageView"]
 own_world_3d = true
-msaa_3d = 1
+msaa_3d = 2
 
 [node name="Photos" type="PanelContainer" parent="View/Stage"]
 unique_name_in_owner = true

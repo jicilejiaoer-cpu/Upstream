@@ -265,12 +265,14 @@ static func abacus(parent: Node3D) -> Dictionary:
 		box(root, Vector3(x, 0, 0), Vector3(0.09, 0.09, 0.95), wood)
 	for z in [-0.48, 0.48, -0.12]:
 		box(root, Vector3(0, 0, z), Vector3(1.4, 0.09, 0.06), wood)
-	for i in 9:
-		var x := -0.55 + i * 0.137
-		rod(root, Vector3(x, 0, -0.43), Vector3(x, 0, 0.43), 0.012, material("b19a66"))
+	var boxwood := material("815537")
+	var brass := material("b19a66")
+	for i in 13:
+		var x := -0.55 + i * 1.10 / 12
+		rod(root, Vector3(x, 0, -0.43), Vector3(x, 0, 0.43), 0.009, brass)
 		for j in 7:
 			var z := -0.37 + j * 0.105 if j < 2 else 0.02 + (j - 2) * 0.083
-			beads.append(oval(root, Vector3(x, 0.015, z), Vector3(0.115, 0.09, 0.07), material("704a30")))
+			beads.append(oval(root, Vector3(x, 0.015, z), Vector3(0.081, 0.09, 0.07), boxwood))
 	return {"root": root, "beads": beads}
 
 

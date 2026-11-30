@@ -91,9 +91,28 @@ func _draw() -> void:
 		var box := image.get_size() * minf(size_limit.x / image.get_width(), size_limit.y / image.get_height()) * scale_to_page
 		var mirror := bool(person.flip) != (t > length)
 		var bob := 0.0 if EntryPreferences.reduced_motion else sin(_clock * 5.2 + i) * box.y * .034
+		# Grounded contact shadow anchors each villager to the terrain scroll
+		draw_set_transform(foot + Vector2(0, 1.0 * scale_to_page.y), 0.0, Vector2(1.0, 0.36))
+		draw_circle(Vector2.ZERO, box.x * 0.36, Color(0.10, 0.16, 0.13, 0.24), true, -1.0, true)
 		draw_set_transform(foot + Vector2(0, bob), 0.0, Vector2(-1.0 if mirror else 1.0, 1))
 		draw_texture_rect(image, Rect2(Vector2(-box.x * .5, -box.y), box), false)
 	draw_set_transform(Vector2.ZERO)
+	# Subtle Song-scroll mountain birds gliding over the upper valley when village life returns
+	if not EntryPreferences.reduced_motion and visible_people >= 3:
+		for b in 3:
+			var bx := fposmod(_clock * (0.016 + b * 0.003) + b * 0.27, 1.16) - 0.08
+			var by := 0.14 + b * 0.045 + sin(_clock * 0.7 + b * 2.1) * 0.018
+			var bp := _plate.position + Vector2(bx, by) * _plate.size
+			var wing := sin(_clock * 5.4 + b * 1.9) * 3.0 * scale_to_page.y
+			var span := 5.2 * scale_to_page.x
+			var bird_col := Color(0.16, 0.26, 0.24, 0.52)
+			draw_polyline(PackedVector2Array([
+				bp + Vector2(-span, -wing),
+				bp + Vector2(-span * 0.35, -absf(wing) * 0.5),
+				bp,
+				bp + Vector2(span * 0.35, -absf(wing) * 0.5),
+				bp + Vector2(span, -wing),
+			]), bird_col, maxf(0.9, 1.15 * scale_to_page.x), true)
 	if _ripple >= 0:
 		var at := _plate.position + _water_point / _extent * _plate.size
 		var pulse := _ripple / 1.7

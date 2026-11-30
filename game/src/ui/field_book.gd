@@ -46,7 +46,8 @@ var _has_history := false
 var _hover := &""
 var _touch := -1
 var _fold := ShaderMaterial.new()
-var _font := SystemFont.new()
+const WENKAI := preload("res://assets/fonts/lxgw_wenkai_regular.ttf")
+var _font: Font = WENKAI
 var _turn: Tween
 var _requested := false
 var _pressed := &""
@@ -81,7 +82,6 @@ func _ready() -> void:
 	_sheet.custom_aabb = AABB(Vector3(-4.25, -.2, -3.2), Vector3(8.5, 3.4, 6.4))
 	survey.hide()
 	_dress_table()
-	_font.font_names = PackedStringArray(["Songti SC", "Noto Serif CJK SC", "SimSun"])
 	_add_pastedown(_copy.stamp)
 	var photo: Node3D = _cover.find_child("ContactPrint", true, false)
 	_photo = photo.find_child("ContactImage", true, false)

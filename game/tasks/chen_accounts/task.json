@@ -1,5 +1,6 @@
 {
   "id": "chen_accounts",
+  "exploration_station": "market",
   "rules": "rules.gd",
   "order": 1,
   "sites": [

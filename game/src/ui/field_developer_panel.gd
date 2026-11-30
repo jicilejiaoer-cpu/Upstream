@@ -92,7 +92,9 @@ func _place() -> void:
 func _draw_paper() -> void:
 	var panel: Control = $Panel
 	var page := Rect2(Vector2.ZERO, panel.size)
-	panel.draw_rect(Rect2(Vector2(2, 3), page.size), Color("463e2d55"))
-	panel.draw_texture_rect(STOCK, page, true, Color("fff9e8"))
-	panel.draw_rect(page, Color("827350"), false, 1)
-	panel.draw_line(Vector2(8, 0), Vector2(8, page.size.y), Color("aa695659"), 1)
+	panel.draw_rect(Rect2(Vector2(-3, 5), page.size + Vector2(6, 4)), Color("09171436"))
+	panel.draw_rect(Rect2(Vector2(2, 3), page.size), Color("28241944"))
+	panel.draw_texture_rect(STOCK, page, true, Color("fcf6e6"))
+	panel.draw_rect(page, Color("a68b58"), false, 1.0)
+	panel.draw_line(Vector2(9, 4), Vector2(9, page.size.y - 4), Color("a8564066"), 1.0, true)
+	panel.draw_line(Vector2(11.5, 4), Vector2(11.5, page.size.y - 4), Color("b8965c40"), 0.8, true)

@@ -1,5 +1,6 @@
 {
   "id": "reservoir_sample",
+  "exploration_station": "east_bay",
   "order": 2,
   "scene": "reservoir_sample.tscn",
   "rules": "rules.gd",

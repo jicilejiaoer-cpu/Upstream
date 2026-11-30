@@ -174,9 +174,11 @@ func _draw() -> void:
 	var end := Vector2(clampf(at.x, box.position.x, box.end.x), clampf(at.y, box.position.y, box.end.y))
 	var direction := at.direction_to(end)
 	var middle := end - direction * minf(12.0, radius * .50)
-	draw_polyline(PackedVector2Array([at + direction * radius * .72, middle, end]), Color(ink, .8 * _reveal), 1.5, true)
-	draw_rect(box, Color(Color("e9dec2"), .95 * _reveal))
-	draw_line(Vector2(box.position.x, box.end.y), box.end, Color(ink, .76 * _reveal), 1.4, true)
+	draw_polyline(PackedVector2Array([at + direction * radius * .72, middle, end]), Color(ink, .84 * _reveal), 1.6, true)
+	draw_rect(Rect2(box.position + Vector2(2, 3), box.size), Color(0.06, 0.12, 0.10, 0.18 * _reveal))
+	draw_rect(box, Color(Color("f5edd6"), .96 * _reveal))
+	draw_rect(box, Color(Color("b6955c"), .55 * _reveal), false, 1.0)
+	draw_line(Vector2(box.position.x, box.end.y), box.end, Color(ink, .86 * _reveal), 1.8, true)
 	draw_string(font, box.position + Vector2(8.0, 3.0 + font.get_ascent(px)), _brief,
 		HORIZONTAL_ALIGNMENT_LEFT, text_width + 1.0, px, ink)
 

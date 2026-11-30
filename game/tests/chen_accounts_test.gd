@@ -44,6 +44,23 @@ func _run() -> void:
 	_check(chen_pin.get("id") == "chen_accounts" and chen_pin.get("badge") == "!", "chen_accounts registers a map_pin avatar on the village panorama")
 	_check(stage.cards.compensation.position == stage.homes.compensation, "Fresh note starts on desk")
 	await _screenshot("fresh")
+	var desk_save: Dictionary = link.snapshot()
+	await _click(stage.camera.unproject_position(stage.abacus.root.global_position))
+	_check(stage.abacus_open and stage.abacus.beads.size() == 13 * 7, "Clicking the desk opens the 13-rod abacus")
+	for account: String in ["fert", "floor", "labor"]:
+		_check(stage.dialogue.trigger_choice(account), "Operate the " + account + " reckoning")
+		var printed: String = {"fert": "8,280", "floor": "9,000", "labor": "11,880"}[account]
+		_check(printed in stage.dialogue.dialogue_text(), "Show the 18-mu example total " + printed)
+	var hundreds_upper: MeshInstance3D = stage.abacus.beads[10 * 7 + 1]
+	_check(hundreds_upper.position.z > -0.2, "The upper bead represents five in the hundreds column of 11,880")
+	await _screenshot("abacus")
+	_check(stage.dialogue.trigger_choice("close_abacus") and not stage.abacus_open, "Return from the abacus to the ledger")
+	_check(link.snapshot() == desk_save, "Reckoning alone keeps both ledger notes and the campaign balance intact")
+	await _key(KEY_A)
+	_check(stage.abacus_open, "The desk abacus is also keyboard accessible")
+	await _key(KEY_ESCAPE)
+	_check(not stage.abacus_open, "Escape returns to placing the paper notes")
+
 	var before: Dictionary = link.snapshot()
 	_check(stage.select_note("compensation"), "Select the land note")
 	_check(not stage.place_note("work_note"), "Wrong column must reject the note")

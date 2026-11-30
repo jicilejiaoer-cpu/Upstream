@@ -59,6 +59,10 @@ class FieldPackBuildTest(unittest.TestCase):
                 "assets/field_records/fund.glb": b"model",
                 "assets/field_desk/writing_desk.glb": b"original desk",
                 "characters/fieldworker/fieldworker.glb": b"worker",
+                "assets/models/qingshan_village/village.glb": b"exploration",
+                "assets/audio/vo/village_arrive_intro.ogg": b"greeting",
+                "assets/fonts/lxgw_wenkai_regular.ttf": b"map handwriting",
+                "assets/fonts/village_print.otf": b"cover print",
             }
         )
         packs.write_pack(self.base, None, [], self.original)
@@ -86,12 +90,18 @@ class FieldPackBuildTest(unittest.TestCase):
                     self.assertIn("tasks/alpha/site.tscn.remap", pack.entries)
                     self.assertIn("assets/field_entry/cover.webp", pack.entries)
                     self.assertIn(".godot/uid_cache.bin", pack.entries)
+                    self.assertIn("assets/fonts/village_print.otf", pack.entries)
+                    self.assertNotIn("assets/fonts/lxgw_wenkai_regular.ttf", pack.entries)
                     self.assertNotIn(".godot/imported/alpha_avatar.ctex", pack.entries)
                     self.assertNotIn(".godot/imported/alpha_detail.ctex", pack.entries)
                 if path == self.folder / tasks["village_map"]["file"]:
                     self.assertIn(".godot/imported/alpha_avatar.ctex", pack.entries)
                     self.assertIn("assets/field_atlas/valley.webp", pack.entries)
                     self.assertNotIn("assets/field_records/fund.glb", pack.entries)
+                    self.assertIn("assets/fonts/lxgw_wenkai_regular.ttf", pack.entries)
+                if path == self.folder / tasks["village_exploration"]["file"]:
+                    self.assertIn("assets/models/qingshan_village/village.glb", pack.entries)
+                    self.assertIn("assets/audio/vo/village_arrive_intro.ogg", pack.entries)
                 if path == self.folder / tasks["arrival_photo_lake"]["file"]:
                     self.assertIn("assets/field_desk/views/lake.webp", pack.entries)
                 if path == self.folder / tasks["record_objects"]["file"]:
@@ -108,6 +118,7 @@ class FieldPackBuildTest(unittest.TestCase):
                     )
         self.assertEqual(json.loads(combined.pop(packs.MANIFEST)), manifest)
         self.assertEqual(manifest["dependencies"]["beta"], ["village_map", "field_shared"])
+        self.assertEqual(manifest["dependencies"]["village_exploration"], ["village_map", "field_shared"])
         self.assertEqual(combined, self.original)
         sizes = packs.html_config(self.html.read_text())[0]["fileSizes"]
         self.assertEqual(
