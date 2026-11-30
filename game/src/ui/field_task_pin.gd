@@ -1,11 +1,11 @@
 extends Control
-## Generic 2D ink-wash task avatar pin with red exclamation badge rendered on the village panorama.
+## Ink-wash portrait and task status badge on the village panorama.
 
 const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
 const INK_DROP_DURATION := 1.45
 
 var pin_data: Dictionary = {}
-var _avatar: TextureRect
+var _avatar: Texture2D
 var _avatar_path := ""
 var _hovered := false
 var _diameter := 58.0
@@ -25,13 +25,7 @@ var _title_font: Font
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar = TextureRect.new()
-	_avatar.name = "Avatar"
-	_avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_avatar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(_avatar)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_title_font = SERIF_FONT
 
 
@@ -46,7 +40,6 @@ func _process(delta: float) -> void:
 		_drop_t += delta / INK_DROP_DURATION
 		if _drop_t >= 1.0:
 			_drop_t = -1.0
-		_position_avatar()
 		dirty = true
 	if dirty:
 		queue_redraw()
@@ -62,7 +55,6 @@ func play_ink_drop() -> void:
 		_still_drop.tween_callback(clear_ink_drop)
 		return
 	_drop_t = 0.0
-	_position_avatar()
 	queue_redraw()
 
 
@@ -71,7 +63,6 @@ func clear_ink_drop() -> void:
 		_still_drop.kill()
 		_still_drop = null
 	_drop_t = -1.0
-	_position_avatar()
 	queue_redraw()
 
 
@@ -84,7 +75,7 @@ func apply_pin(data: Dictionary) -> void:
 	var next_path := String(data.get("avatar", ""))
 	if next_path != _avatar_path:
 		_avatar_path = next_path
-		_avatar.texture = load(next_path) as Texture2D if not next_path.is_empty() and ResourceLoader.exists(next_path) else null
+		_avatar = load(next_path) as Texture2D if not next_path.is_empty() and ResourceLoader.exists(next_path) else null
 	queue_redraw()
 
 
@@ -92,7 +83,6 @@ func set_hovered(on: bool) -> void:
 	if _hovered == on:
 		return
 	_hovered = on
-	_position_avatar()
 	queue_redraw()
 
 
@@ -118,22 +108,8 @@ func fit_at(anchor: Vector2, unit_x: float, view_zoom: float, narrow: bool) -> R
 	_plate_rect = Rect2(_anchor_local.x - plate_w * 0.5, plate_bottom - plate_h, plate_w, plate_h)
 	_medallion_center = Vector2(_anchor_local.x, _plate_rect.position.y - _diameter * 0.46)
 	_badge_center = _medallion_center + Vector2(_diameter * 0.36, -_diameter * 0.36)
-	_position_avatar()
 	queue_redraw()
 	return hit
-
-
-func _position_avatar() -> void:
-	if not _avatar:
-		return
-	var zoom_comp := maxf(1.0, _view_zoom / 1.85)
-	var lift := -2.2 * _unit / zoom_comp if _hovered else 0.0
-	if _drop_t >= 0.0 and _drop_t < 0.28 and not EntryPreferences.reduced_motion:
-		var settle := 1.0 - (_drop_t / 0.28)
-		lift -= 6.5 * settle * settle * _unit / zoom_comp
-	var r := _diameter * 0.5
-	_avatar.position = _medallion_center + Vector2(-r, -r + lift)
-	_avatar.size = Vector2(_diameter, _diameter)
 
 
 func _draw() -> void:
@@ -169,6 +145,12 @@ func _draw() -> void:
 
 	# Soft paper drop shadow beneath medallion.
 	draw_circle(mc + Vector2(1.4, 2.8) * _unit / zoom_comp, r * 1.01, Color(0.18, 0.14, 0.09, 0.24), true, -1.0, true)
+
+	# Draw the portrait before its frame, nameplate and status badge.
+	if _avatar:
+		var portrait_size := _avatar.get_size()
+		portrait_size *= _diameter / maxf(portrait_size.x, portrait_size.y)
+		draw_texture_rect(_avatar, Rect2(mc - portrait_size * 0.5, portrait_size), false)
 
 	# Hover glow halo around the ink-wash portrait.
 	if _hovered:
