@@ -79,13 +79,21 @@ func _next() -> String:
 	return "bell"
 
 
+func _current_period() -> String:
+	if bool(record.get("wetland_built", false)) or bool(record.get("done", false)):
+		return String(copy.opening)
+	if bool(record.get("school_planned", false)):
+		return String(copy.wetland_period)
+	return String(copy.period)
+
+
 func _refresh(animate := false) -> void:
 	entry = TaskLink.entry(TASK)
 	record = entry.record
 	world.set_progress(record, animate)
 	var next := _next()
 	var location: String = copy.name if record.school_planned else copy.school
-	hud.set_location(copy.opening if record.done else copy.period, location)
+	hud.set_location(_current_period(), location)
 	hud.set_help(copy.help)
 	meter.set_standard_readings(entry.progress, copy.rebate % entry.progress.nextRebate)
 	var completed := [record.school_planned, record.wetland_built, record.baseline_mounted and record.today_mounted, record.done]
@@ -120,7 +128,7 @@ func _beat(who: String, line: String, ids: Array, holding := false) -> void:
 
 func _open_station(site: String) -> void:
 	if site == "wetland":
-		hud.set_location(copy.opening if record.done else copy.period, copy.ditch)
+		hud.set_location(_current_period(), copy.ditch)
 	if record.done:
 		var who := "girl" if site in ["board", "bell"] else "principal"
 		_beat(who, copy.revisit[site], ["listen", "back", "leave"] if site == "bell" else ["back", "leave"])

@@ -20,6 +20,13 @@ const TASK_THEME := preload("res://components/field_visit/task_theme.tres")
 @export var pin_show_distance := 6.5
 @export var pin_label_distance := 3.2
 @export var footsteps_enabled := true
+@export var camera_collision_mask := 0
+@export var camera_collision_margin := 0.34
+@export var min_collision_distance := 1.45
+@export var max_narrow_pull := 1.85
+
+var roam_distance_fn: Callable
+var occluder_update_fn: Callable
 
 var player: Fieldworker
 var camera: Camera3D
@@ -360,31 +367,83 @@ func update_camera(blend: float) -> void:
 		return
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
-	var narrow_pull := 1.0 if aspect >= 1.45 else clampf(1.45 / maxf(aspect, 0.55), 1.0, 1.85)
+	var narrow_pull := 1.0 if aspect >= 1.45 else clampf(1.45 / maxf(aspect, 0.55), 1.0, max_narrow_pull)
 	var desired_eye: Vector3
 	var desired_look: Vector3
 	var desired_fov: float
+	var pivot: Vector3
 	if roaming:
 		desired_look = player.global_position + Vector3(0.0, 1.44, -0.55).rotated(Vector3.UP, cam_yaw)
-		var dist := cam_distance * narrow_pull
+		var dist := float(roam_distance_fn.call(player.global_position, cam_distance, narrow_pull)) if roam_distance_fn.is_valid() else (cam_distance * narrow_pull)
 		var horiz := cos(cam_pitch) * dist
 		var offset := Vector3(sin(cam_yaw) * horiz, sin(cam_pitch) * dist, cos(cam_yaw) * horiz)
 		desired_eye = desired_look + offset
 		if _height_fn.is_valid():
 			desired_eye.y = maxf(desired_eye.y, float(_height_fn.call(desired_eye.x, desired_eye.z)) + 0.45)
 		desired_fov = roam_fov
+		pivot = player.global_position + Vector3(0.0, 1.42, 0.0)
 	else:
 		desired_look = _focus_look
 		desired_eye = _focus_look + (_focus_eye - _focus_look) * narrow_pull
 		desired_fov = _focus_fov
+		pivot = _focus_look
+
+	var collided := false
+	if camera_collision_mask != 0:
+		var resolved := _resolve_camera_collision(pivot, desired_eye, min_collision_distance if roaming else 0.85)
+		if resolved.distance_squared_to(desired_eye) > 0.0004:
+			desired_eye = resolved
+			collided = true
 
 	var target_xform := Transform3D(Basis.IDENTITY, desired_eye).looking_at(desired_look, Vector3.UP)
 	if blend >= 0.99 or _reduced_motion():
 		camera.global_transform = target_xform
 		camera.fov = desired_fov
 	else:
-		camera.global_transform = camera.global_transform.interpolate_with(target_xform, blend)
+		var move_blend := maxf(blend, 0.48) if collided else blend
+		camera.global_transform = camera.global_transform.interpolate_with(target_xform, move_blend)
+		if collided and camera_collision_mask != 0:
+			var clamped_pos := _resolve_camera_collision(pivot, camera.global_position, min_collision_distance if roaming else 0.85)
+			if clamped_pos.distance_squared_to(camera.global_position) > 0.0004:
+				camera.global_transform = Transform3D(Basis.IDENTITY, clamped_pos).looking_at(desired_look, Vector3.UP)
 		camera.fov = lerpf(camera.fov, desired_fov, blend)
+	if occluder_update_fn.is_valid():
+		occluder_update_fn.call(camera.global_position, player.global_position, active_focus)
+
+
+func _resolve_camera_collision(pivot: Vector3, desired_eye: Vector3, min_dist: float) -> Vector3:
+	if camera == null or camera.get_world_3d() == null:
+		return desired_eye
+	var ray_vec := desired_eye - pivot
+	var total_len := ray_vec.length()
+	if total_len <= min_dist:
+		return desired_eye
+	var dir := ray_vec / total_len
+	var right := dir.cross(Vector3.UP)
+	if right.length_squared() < 0.0001:
+		right = Vector3.RIGHT
+	else:
+		right = right.normalized()
+	var up := right.cross(dir).normalized()
+	var space := camera.get_world_3d().direct_space_state
+	var best_dist := total_len
+	var probes := [
+		Vector3.ZERO,
+		right * 0.22,
+		-right * 0.22,
+		up * 0.20,
+		-up * 0.12,
+	]
+	for off: Vector3 in probes:
+		var query := PhysicsRayQueryParameters3D.create(pivot + off * 0.35, desired_eye + off, camera_collision_mask)
+		query.collide_with_areas = false
+		query.collide_with_bodies = true
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			var hit_dist := (Vector3(hit.position) - pivot).dot(dir)
+			if hit_dist > 0.0:
+				best_dist = minf(best_dist, maxf(min_dist, hit_dist - camera_collision_margin))
+	return pivot + dir * best_dist
 
 
 func _is_journal_blocking() -> bool:

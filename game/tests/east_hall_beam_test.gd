@@ -257,6 +257,110 @@ func _test_walking_shortcut() -> void:
 				break
 		_check(scene.roam.active_focus == "blueprint" and scene.dialogue.is_open(), "Walk through the hall entrance to the blueprint")
 	await _unload()
+	await _test_camera_and_routes()
+	prefs.reduced_motion = true
+
+
+func _is_occluded_opaque(from_pos: Vector3, to_pos: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = scene.roam.camera.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(from_pos, to_pos, scene.world.CAMERA_COLLISION_LAYER)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	# Passing through the entrance fade plane while it is faded out (< 0.5) is acceptable; opaque hit is not.
+	return scene.world.entrance_fade_alpha() > 0.5
+
+
+func _test_camera_and_routes() -> void:
+	var prefs := root.get_node("EntryPreferences")
+	prefs.reduced_motion = false
+	_seed(fixtures.partial)
+	await _enter()
+	# Verify walkable excludes Lao Jiang's bench & scaffold while keeping all 4 station stands walkable.
+	_check(not scene.world.walkable(-1.15, 7.65), "Lao Jiang's bench is excluded from walkable area")
+	_check(not scene.world.walkable(-2.8, 7.0), "Bamboo scaffold is excluded from walkable area")
+	for st: String in ["carpenter", "blueprint", "workbench", "shelf"]:
+		var p: Vector3 = scene.world.approach(st)
+		_check(scene.world.walkable(p.x, p.z), "Station stand is walkable: " + st)
+
+	for vp_size: Vector2i in [Vector2i(900, 890), Vector2i(1280, 800)]:
+		root.size = vp_size
+		await process_frame
+		# 1. Stand at blueprint table facing north (exact repro of 06:47 near-square brick-wall occlusion).
+		scene.roam.exit_focus()
+		scene.roam.teleport(Vector2(2.6, 1.8), 0.0)
+		scene.roam.update_camera(1.0)
+		await physics_frame
+		var cam_pos: Vector3 = scene.roam.camera.global_position
+		var player_chest: Vector3 = scene.player.global_position + Vector3(0.0, 1.3, 0.0)
+		_check(cam_pos.z < 5.35, "Blueprint roaming camera stays inside front wall at %s (got z=%.2f)" % [str(vp_size), cam_pos.z])
+		_check(not _is_occluded_opaque(cam_pos, player_chest), "Blueprint roaming camera has unobstructed view of player at %s" % str(vp_size))
+
+		# 2. Keyboard walk from blueprint table toward workbench (walk_forward + walk_left).
+		Input.action_press("walk_forward")
+		Input.action_press("walk_left")
+		var max_opaque_hits := 0
+		for tick in 85:
+			await physics_frame
+			var cp: Vector3 = scene.roam.camera.global_position
+			var pc: Vector3 = scene.player.global_position + Vector3(0.0, 1.3, 0.0)
+			if _is_occluded_opaque(cp, pc):
+				max_opaque_hits += 1
+		Input.action_release("walk_forward")
+		Input.action_release("walk_left")
+		_check(scene.player.global_position.z < 0.8 and scene.player.global_position.x < 1.6,
+				"Keyboard walking moves smoothly from blueprint table toward workbench at %s" % str(vp_size))
+		_check(max_opaque_hits == 0, "Keyboard walk between blueprint table and workbench has zero opaque camera occlusions at %s" % str(vp_size))
+
+		# 3. Journal-guided walk from carpenter outside through the doorway to workbench (exact repro of 07:17 lintel occlusion).
+		scene.roam.exit_focus()
+		scene.roam.teleport(Vector2(-1.0, 9.0), 0.0)
+		scene.roam.update_camera(1.0)
+		await physics_frame
+		_check(scene.world.entrance_fade_alpha() > 0.9, "Outdoor camera keeps front hall facade opaque at %s" % str(vp_size))
+		scene.actions.journal_button.button_pressed = true
+		var wb_shortcut: Button = scene.drawer.shortcut_button("workbench")
+		_check(wb_shortcut != null and wb_shortcut.is_visible_in_tree(), "Journal shortcut offers workbench route")
+		var saw_fade_at_doorway := false
+		var opaque_block_frames := 0
+		if wb_shortcut:
+			wb_shortcut.pressed.emit()
+			for tick in 750:
+				await physics_frame
+				var cp: Vector3 = scene.roam.camera.global_position
+				var pc: Vector3 = scene.player.global_position + Vector3(0.0, 1.3, 0.0)
+				if cp.z > 5.2 and scene.player.global_position.z < 6.4 and scene.world.entrance_fade_alpha() < 0.4:
+					saw_fade_at_doorway = true
+				if scene.roam.roaming and _is_occluded_opaque(cp, pc):
+					opaque_block_frames += 1
+				if scene.roam.active_focus == "workbench" and scene.dialogue.is_open():
+					break
+			_check(scene.roam.active_focus == "workbench" and scene.dialogue.is_open(),
+					"Journal-guided walk reaches workbench cleanly from carpenter bench at %s" % str(vp_size))
+			_check(opaque_block_frames == 0,
+					"Journal-guided walk through doorway to workbench has zero opaque occlusions at %s (got %d)" % [str(vp_size), opaque_block_frames])
+			_check(scene.roam.camera.global_position.z < 5.35,
+					"Workbench camera stays inside hall at %s" % str(vp_size))
+			scene._close()
+			await physics_frame
+		# Confirm beam focus camera also stays inside front wall on near-square viewports.
+		scene.roam.enter_focus("blueprint", scene.world.focus_eye("beam"), scene.world.focus_look("beam"), 52.0)
+		scene.roam.update_camera(1.0)
+		await physics_frame
+		_check(scene.roam.camera.global_position.z < 5.35,
+				"Beam inspection camera stays inside front wall at %s (got z=%.2f)" % [str(vp_size), scene.roam.camera.global_position.z])
+		scene.roam.exit_focus()
+		# Check doorway crossing explicitly triggers foreground fade when camera is outside looking in.
+		scene.roam.teleport(Vector2(0.0, 6.0), 0.0)
+		scene.roam.update_camera(1.0)
+		await physics_frame
+		for tick in 10:
+			await physics_frame
+		_check(saw_fade_at_doorway or scene.world.entrance_fade_alpha() < 0.4 or scene.roam.camera.global_position.z < 5.35,
+				"Crossing doorway either pulls camera inside or fades foreground lintel at %s" % str(vp_size))
+	await _unload()
 	prefs.reduced_motion = true
 
 
@@ -264,6 +368,7 @@ func _test_main_route() -> void:
 	_seed(fixtures.ready)
 	await _enter()
 	_world_state(false)
+	_check("回到 2017 年秋" in scene.hud.get_node("%Location/%Region").text, "East Hall top-left HUD clearly marks 2017 autumn flashback on entry (got '%s')" % scene.hud.get_node("%Location/%Region").text)
 	await _test_hud()
 	await _capture("before", true)
 	_station("carpenter")
@@ -299,6 +404,7 @@ func _test_main_route() -> void:
 	_choose("steel")
 	_check(not link.entry().record.beam_repaired, "Steel substitution can be corrected")
 	_choose("dovetail")
+	_check("2018 年 6 月" in scene.hud.get_node("%Location/%Region").text, "East Hall top-left HUD advances to 2018 June once beam is repaired (got '%s')" % scene.hud.get_node("%Location/%Region").text)
 	_choose("continue")
 	_station("shelf")
 	_choose("bamboo")

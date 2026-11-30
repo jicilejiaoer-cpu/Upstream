@@ -176,7 +176,16 @@ func _finish_reveal() -> void:
 		_has_known_pins = true
 	if _resume_after_turn:
 		_resume_after_turn = false
-		arrival.travel("", panorama.item_rect(OldVisit.last_site), _show_cover)
+		var target: Dictionary = panorama.primary_entry()
+		if String(target.get("mode", "")) == "next_task" and bool(target.get("last_task_completed", false)):
+			_play_feedback()
+			var next_id := String(target.get("task_id", ""))
+			if not next_id.is_empty():
+				panorama.focus_task_pin(next_id)
+			panorama.focus_item("enter")
+			WebStart.mark_drawn(panorama, "qingshan-map-ready")
+		else:
+			arrival.travel("", panorama.item_rect(OldVisit.last_site), _show_cover)
 	else:
 		_play_feedback()
 		if _offer_first_visit:
@@ -293,8 +302,22 @@ func activate_item(id: String) -> void:
 		"settings":
 			menu.open_settings()
 		"enter":
-			$Sound.turn_page()
-			arrival.travel("", panorama.item_rect(id))
+			var target: Dictionary = panorama.primary_entry()
+			var target_task := String(target.get("task_id", ""))
+			if String(target.get("mode", "")) in ["next_task", "resume_task", "revisit_task"] and not target_task.is_empty():
+				if SceneTransition.busy:
+					return
+				_known_pin_ids = panorama.visible_task_pin_ids()
+				_has_known_pins = true
+				$Sound.turn_page()
+				SceneTransition.enter_task(target_task, HUB, "回到村图", func() -> void:
+					var pin := TaskLink.map_pin(target_task)
+					if not pin.is_empty():
+						task_card.open_pin(pin)
+						task_card.show_entry_error())
+			else:
+				$Sound.turn_page()
+				arrival.travel("", panorama.item_rect(id))
 		_:
 			if id.begins_with("task:"):
 				var task_id := id.trim_prefix("task:")

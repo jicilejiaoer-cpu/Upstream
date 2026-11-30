@@ -286,7 +286,7 @@ func open_pin(pin: Dictionary) -> void:
 		"refused": ["曾遭婉拒", Color("a62c1e")],
 		"waiting": ["待前序办妥", Color("8b5a1e")],
 		"active": ["可继续推进", Color("963222")],
-		"done": ["已办妥", Color("2d6240")],
+		"done": ["已办妥 · 回访", Color("2d6240")],
 	}
 	var st_pair: Array = status_map.get(status, ["进行中", Color("5f4b37")])
 	_status_label.text = String(st_pair[0])

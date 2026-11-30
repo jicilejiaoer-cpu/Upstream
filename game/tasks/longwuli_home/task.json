@@ -29,6 +29,11 @@
     "resume_label": "继续张罗",
     "revisit_label": "回访青山学堂"
   },
+  "periods": [
+    {"label": "2023 年秋"},
+    {"when": "dinner_shared", "label": "2024 年秋"},
+    {"when": "done", "label": "2024 年秋"}
+  ],
   "keepsake": {
     "id": "longwuli_shared_covenant",
     "title": "龙坞里共居公约",

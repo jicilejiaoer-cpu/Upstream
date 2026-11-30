@@ -30,6 +30,10 @@
     "resume_label": "继续筹备",
     "revisit_label": "重逛生活集"
   },
+  "periods": [
+    {"label": "2019 年冬"},
+    {"when": "done", "label": "2021 年春"}
+  ],
   "keepsake": {
     "id": "blank_cedar_plaque",
     "title": "空白杉木牌",

@@ -31,6 +31,9 @@ BASE = 112
 VERSION = (b"GDPC", 4, 4, 7, 2, 2)
 MANIFEST = "web_field_packs.json"
 TASK_PATH = re.compile(r"tasks/([a-z][a-z0-9_]*)/")
+FIRST_TASK = "chen_accounts"
+RES_REF = re.compile(r"""res://([^"'\s<>]+)""")
+REL_LOAD = re.compile(r"""(?:preload|load)\(\s*["']([^:"']+)["']""")
 REMAP = re.compile(rb'^path(?:\.[^=]+)?="res://([^"\r\n]+)"', re.MULTILINE)
 CONFIG = re.compile(r"\bconst\s+GODOT_CONFIG\s*=\s*")
 MEDIA = {
@@ -264,9 +267,60 @@ def old_asset(name):
     )
 
 
+def first_task_shared_assets(game, manifests):
+    """Trace static shared media referenced by the first playable task so it
+    can mount a lean field_core pack without waiting on later-level assets."""
+    if FIRST_TASK not in manifests or not (game / "project.godot").is_file():
+        return set()
+    manifest = manifests[FIRST_TASK]
+    scene = manifest.get("scene", "")
+    seeds = []
+    if scene:
+        seeds.append(scene[6:] if scene.startswith("res://") else f"tasks/{FIRST_TASK}/{scene}")
+    for extra in manifest.get("preload", []):
+        seeds.append(extra[6:] if extra.startswith("res://") else f"tasks/{FIRST_TASK}/{extra}")
+    # Autoload/shared UI helpers that may be invoked when entering the first task.
+    seeds.extend(
+        [
+            "src/link/scene_transition.gd",
+            "components/field_visit/field_audio.gd",
+            "components/field_visit/quick_settings.gd",
+        ]
+    )
+    visited = set()
+    needed = set()
+    queue = list(seeds)
+    while queue:
+        rel = posixpath.normpath(queue.pop())
+        if rel in visited or rel.startswith(".."):
+            continue
+        visited.add(rel)
+        target_owner = owner(rel)
+        if target_owner and target_owner != FIRST_TASK:
+            continue
+        suffix = PurePosixPath(rel).suffix.lower()
+        if suffix in MEDIA:
+            needed.add(rel)
+            continue
+        path = game / rel
+        if not path.is_file() or suffix not in SOURCE_TEXT:
+            continue
+        code = path.read_text(encoding="utf-8")
+        refs = list(RES_REF.findall(code))
+        refs.extend(
+            posixpath.normpath(posixpath.join(posixpath.dirname(rel), ref))
+            for ref in REL_LOAD.findall(code)
+        )
+        for ref in refs:
+            cleaned = posixpath.normpath(ref)
+            if cleaned not in visited and not cleaned.startswith(".."):
+                queue.append(cleaned)
+    return needed
+
+
 def select_groups(source, game):
     manifests = read_manifests(source)
-    if manifests.keys() & {"village_map", "field_shared", "village_exhibits", "desktop_book", "record_objects"} or any(
+    if manifests.keys() & {"village_map", "field_core", "field_shared", "village_exhibits", "desktop_book", "record_objects"} or any(
         name.startswith("arrival_photo_") for name in manifests
     ):
         raise PackError("A task ID collides with a reserved Web resource pack")
@@ -293,6 +347,7 @@ def select_groups(source, game):
                     aliases[target].add(name.rsplit(".", 1)[0])
 
     shared = shared_assets(game, manifests, public)
+    core_shared = first_task_shared_assets(game, manifests)
     # A .glb import shared under two owners may depend on separately imported
     # textures. Keep those dependency trees together on the very first load.
     for paths in aliases.values():
@@ -331,6 +386,8 @@ def select_groups(source, game):
             return "record_objects"
         if virtual.startswith(("assets/field_atlas/", "assets/field_desk/", "assets/field_records/", "assets/field_menu/")):
             return "village_map"
+        if virtual in core_shared:
+            return "field_core"
         return "field_shared"
 
     groups = defaultdict(set)
@@ -344,6 +401,8 @@ def select_groups(source, game):
             group_id = None
         elif "village_map" in candidates:
             group_id = "village_map"
+        elif "field_core" in candidates:
+            group_id = "field_core"
         else:
             group_id = "field_shared"
         groups[group_id].add(name)
@@ -447,8 +506,12 @@ def split(html_path, game):
                 ready.append((candidate, output / name))
             if "old_walk" in tasks:
                 tasks["village_exhibits"] = tasks["old_walk"]
-            shared_packs = [key for key in ("village_map", "field_shared") if key in tasks]
-            dependencies = {key: shared_packs for key in manifests}
+            core_packs = [key for key in ("village_map", "field_core") if key in tasks]
+            shared_packs = [key for key in ("village_map", "field_core", "field_shared") if key in tasks]
+            dependencies = {
+                key: (core_packs if key == FIRST_TASK and "field_core" in tasks else shared_packs)
+                for key in manifests
+            }
             if "village_exhibits" in tasks:
                 dependencies["village_exhibits"] = shared_packs
             manifest = {"version": 1, "tasks": tasks, "dependencies": dependencies}

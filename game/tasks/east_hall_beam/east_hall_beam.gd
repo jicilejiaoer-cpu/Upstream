@@ -50,6 +50,12 @@ func _ready() -> void:
 	stamp_sound = FieldAudio.make_player(self, FieldAudio.SFX_STAMP)
 	FieldAudio.play_ambience(FieldAudio.make_player(self, FieldAudio.AMBIENCE_BAMBOO, FieldAudio.AMBIENCE_DB))
 
+	roam.camera_collision_mask = world.CAMERA_COLLISION_LAYER
+	roam.camera_collision_margin = 0.36
+	roam.min_collision_distance = 1.55
+	roam.max_narrow_pull = 1.24
+	roam.roam_distance_fn = _roam_distance
+	roam.occluder_update_fn = _update_occluders
 	roam.setup(player, $Camera3D, $HudLayer/HUD/WorldPins, $Targets, world.ground_height,
 			world.walkable, Rect2i(-14, -21, 29, 46), 0.5, hud, dialogue)
 	for id: String in STATIONS:
@@ -72,6 +78,20 @@ func _ready() -> void:
 	roam.update_camera(1.0)
 
 
+func _roam_distance(player_pos: Vector3, base_dist: float, narrow_pull: float) -> float:
+	# Pull the follow camera closer indoors so walls and the doorway balcony beam stay behind the lens.
+	var outdoor_mix := smoothstep(4.6, 7.6, player_pos.z)
+	var indoor_dist := clampf(base_dist * 0.66, 2.75, 3.65)
+	var outdoor_dist := base_dist * narrow_pull
+	return lerpf(indoor_dist, outdoor_dist, outdoor_mix)
+
+
+func _update_occluders(cam_pos: Vector3, player_pos: Vector3, active_focus: String) -> void:
+	var target_id := active_focus if (not active_focus.is_empty() and active_focus in STATIONS) else _suggested()
+	var target_pos: Vector3 = world.anchor(target_id) if target_id in STATIONS else Vector3.INF
+	world.update_camera_occluders(cam_pos, player_pos, active_focus, target_pos)
+
+
 func _suggested() -> String:
 	if record.done:
 		return "carpenter"
@@ -90,16 +110,27 @@ func _shelf_mask() -> int:
 	return mask
 
 
+func _current_region() -> String:
+	if bool(record.get("done", false)):
+		return String(copy.opened_region)
+	if bool(record.get("beam_repaired", false)):
+		return String(copy.repaired_region)
+	return String(copy.region)
+
+
 func _refresh(animate := false) -> void:
 	entry = TaskLink.entry(TASK)
 	record = entry.record
+	var was_opened: bool = world.opened
 	var opened: bool = record.done
 	world.set_opened(opened, animate)
+	if was_opened != opened:
+		roam.invalidate_nav_grid()
 	world.set_materials(_shelf_mask())
 	var count: int = record.joints_aligned
 	joint_offset = JOINT_OFFSETS[count] if count < JOINT_OFFSETS.size() else 0
 	world.show_ruler(mini(count, 2), joint_offset, count)
-	hud.set_location(copy.opened_region if opened else copy.region, copy.library if opened else copy.place)
+	hud.set_location(_current_region(), copy.library if opened else copy.place)
 	hud.set_help(copy.guide)
 	meter.set_standard_readings(entry.progress, "")
 	var checks := [record.beam_inspected, record.craft_agreed, record.beam_repaired, opened]

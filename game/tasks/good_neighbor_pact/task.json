@@ -30,6 +30,10 @@
     "resume_label": "继续议约",
     "revisit_label": "查看好邻居榜"
   },
+  "periods": [
+    {"label": "2021 年"},
+    {"when": "done", "label": "2022 年秋"}
+  ],
   "keepsake": {
     "id": "first_neighbor_plaque",
     "title": "首块自然好邻居杉木牌",

@@ -16,6 +16,7 @@ var busy := false
 var active_title := ""
 var active_eyebrow := ""
 var last_progress := 0.0
+var last_max_frame_gap_ms := 0.0
 
 var _root: Control
 var _curtain: ColorRect
@@ -28,6 +29,8 @@ var _place_label: Label
 var _progress_bar: ProgressBar
 var _status_label: Label
 var _time := 0.0
+var _last_frame_msec := 0
+var _first_task_marked := false
 var _programs: Dictionary = {}
 var _loaded_cache: Array[Resource] = []
 var _serif_font: Font
@@ -140,7 +143,13 @@ func _build_ui() -> void:
 func _process(delta: float) -> void:
 	if _root and _root.visible:
 		_time += delta
+		_curtain_mat.set_shader_parameter("cover", _curtain_mat.get_shader_parameter("cover"))
 		_curtain_mat.set_shader_parameter("time_sec", _time)
+		if busy:
+			var now := Time.get_ticks_msec()
+			if _last_frame_msec > 0:
+				last_max_frame_gap_ms = maxf(last_max_frame_gap_ms, float(now - _last_frame_msec))
+			_last_frame_msec = now
 
 
 func is_visible_curtain() -> bool:
@@ -201,6 +210,8 @@ func _run_transition(paths: PackedStringArray, eyebrow: String, title: String, p
 		on_fail: Callable, task_id := "", entry_options := {}) -> void:
 	busy = true
 	last_progress = 0.0
+	last_max_frame_gap_ms = 0.0
+	_last_frame_msec = Time.get_ticks_msec()
 	var tree := get_tree()
 	var fast := DisplayServer.get_name() == "headless" or EntryPreferences.reduced_motion
 	var is_return := task_id.is_empty()
@@ -231,17 +242,20 @@ func _run_transition(paths: PackedStringArray, eyebrow: String, title: String, p
 	var changed := false
 	if packed != null:
 		if not fast:
+			_show_progress(0.96, "正在展开现场…")
+			await _wait_drawn()
 			var hold_min := RETURN_HOLD_MIN_SEC if is_return else TASK_HOLD_MIN_SEC
 			var elapsed := (Time.get_ticks_msec() - hold_start) / 1000.0
 			if elapsed < hold_min:
 				await tree.create_timer(hold_min - elapsed).timeout
-		_progress_bar.value = 1.0
-		last_progress = 1.0
-		_status_label.text = "卷轴已展"
 		if is_return or TaskLink.begin(task_id, entry_options):
 			changed = tree.change_scene_to_packed(packed) == OK
 			if not changed and not is_return:
 				TaskLink.end()
+		if changed:
+			_progress_bar.value = 1.0
+			last_progress = 1.0
+			_status_label.text = "卷轴已展"
 
 	if fast:
 		_root.hide()
@@ -252,19 +266,35 @@ func _run_transition(paths: PackedStringArray, eyebrow: String, title: String, p
 		var open_sec := RETURN_OPEN_SEC if is_return else TASK_OPEN_SEC
 		await _fade_out(open_sec if changed else 0.22)
 	_loaded_cache.clear()
+	_last_frame_msec = 0
 	busy = false
+	if changed and not is_return:
+		_mark_web_task_ready()
 	if not changed and on_fail.is_valid():
 		on_fail.call()
+
+
+func _mark_web_task_ready() -> void:
+	if not OS.has_feature("web"):
+		return
+	await RenderingServer.frame_post_draw
+	var perf := JavaScriptBridge.get_interface("performance")
+	if perf == null:
+		return
+	perf.mark("qingshan-task-ready")
+	if not _first_task_marked:
+		_first_task_marked = true
+		perf.mark("qingshan-first-task-ready")
 
 
 func _show_pack_progress(fraction: float) -> void:
 	_show_progress(0.75 * clampf(fraction, 0.0, 1.0))
 
 
-func _show_progress(fraction: float) -> void:
-	last_progress = fraction
-	_progress_bar.value = fraction
-	_status_label.text = "正在展卷… %d%%" % roundi(fraction * 100.0)
+func _show_progress(fraction: float, custom_status := "") -> void:
+	last_progress = clampf(fraction, last_progress, 1.0)
+	_progress_bar.value = last_progress
+	_status_label.text = ("正在展卷… %d%%" % roundi(last_progress * 100.0)) if custom_status.is_empty() else custom_status
 
 
 func _load_immediate(paths: PackedStringArray) -> PackedScene:
@@ -301,28 +331,44 @@ func _wait_drawn() -> void:
 func _load_threaded_all(paths: PackedStringArray) -> PackedScene:
 	_loaded_cache.clear()
 	var seen := {}
+	var programs_to_load := PackedStringArray()
 	for path in paths:
 		if not ResourceLoader.exists(path):
 			return null
-		_prepare_programs(path, seen)
+		_collect_programs(path, seen, programs_to_load)
+
+	var prog_start := last_progress
+	var prog_end := maxf(prog_start, 0.86)
+	var slice_start := Time.get_ticks_msec()
+	for idx in programs_to_load.size():
+		var program_path := programs_to_load[idx]
+		if not _programs.has(program_path) and ResourceLoader.exists(program_path):
+			_programs[program_path] = load(program_path)
+		if Time.get_ticks_msec() - slice_start >= 12 or idx == programs_to_load.size() - 1:
+			_show_progress(lerpf(prog_start, prog_end, float(idx + 1) / float(maxi(1, programs_to_load.size()))))
+			await get_tree().process_frame
+			slice_start = Time.get_ticks_msec()
 
 	var start := last_progress
 	var total := float(maxi(1, paths.size()))
 	for idx in paths.size():
 		var path := paths[idx]
+		if OS.has_feature("web"):
+			await get_tree().process_frame
 		var req_err := ResourceLoader.load_threaded_request(path)
 		if req_err != OK:
 			var fallback := load(path)
 			if fallback == null:
 				return null
 			_loaded_cache.append(fallback)
+			_show_progress(lerpf(start, 0.95, float(idx + 1) / total))
 			continue
 		var progress := []
 		var status := ResourceLoader.load_threaded_get_status(path, progress)
 		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			var p := float(progress[0]) if not progress.is_empty() else 0.0
 			var overall := clampf((float(idx) + p) / total, 0.0, 0.99)
-			_show_progress(lerpf(start, 1.0, overall))
+			_show_progress(lerpf(start, 0.95, overall))
 			await get_tree().process_frame
 			status = ResourceLoader.load_threaded_get_status(path, progress)
 		var res := ResourceLoader.load_threaded_get(path)
@@ -331,10 +377,11 @@ func _load_threaded_all(paths: PackedStringArray) -> PackedScene:
 		if res == null:
 			return null
 		_loaded_cache.append(res)
+		_show_progress(lerpf(start, 0.95, float(idx + 1) / total))
 	return _loaded_cache[0] as PackedScene
 
 
-func _prepare_programs(scene_path: String, seen: Dictionary) -> void:
+func _collect_programs(scene_path: String, seen: Dictionary, into: PackedStringArray) -> void:
 	if seen.has(scene_path):
 		return
 	seen[scene_path] = true
@@ -342,7 +389,7 @@ func _prepare_programs(scene_path: String, seen: Dictionary) -> void:
 		var path: String = entry.split("::")[-1]
 		match path.get_extension():
 			"gd", "gdshader":
-				if not _programs.has(path) and ResourceLoader.exists(path):
-					_programs[path] = load(path)
+				if not _programs.has(path) and path not in into:
+					into.append(path)
 			"glb", "scn", "tscn":
-				_prepare_programs(path, seen)
+				_collect_programs(path, seen, into)

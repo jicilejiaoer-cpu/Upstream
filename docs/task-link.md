@@ -83,6 +83,7 @@ game/tasks/creek_survey/
 | `map_pin` | 否 | 挂在村图上的任务发布头像标：`point`（村图地理坐标，须遵循[坐标注册表](cue-and-map-registry.md)避免碰撞）、`avatar`（相对本目录的 320×320 `.webp` 头像）、`reveal_after`（前置任务 ID 数组，全部 `done` 后图钉才显示）、`reveal_on_spring`（布尔，为真时仅开春后显示）、`title`、`subtitle`、`who`、`place`、`summary`、`objectives` 与进场按钮文案。村图按 `TaskLink.map_pins()` 通用绘制，不写死任何任务 ID。 |
 | `restored_site` | 否 | 该任务办妥后，村图将此地点固定为改建后的图像与名称。填写村图中已注册的地点 ID。 |
 | `keepsake` | 否 | 可选，声明任务完成后在手记留档的信物元数据（`id`/`title`/`subtitle`/`unlock_key`/`summary`），详见[注册表第四节](cue-and-map-registry.md)。 |
+| `periods` | 否 | 可选，按阶段声明转场卷轴与现场同步的时间标签数组（每项 `{label, when?}`，缺省 `when` 为进场初始阶段，按当前任务记录取最后一条满足条件的 `label`），避免筹备期卡片误显竣工年份。 |
 | `fixtures` | 否 | 演练用的存档片段，键是预设名，值是本章状态里要改写的部分。 |
 
 挂在二维图集上的三个旧任务另有 `pin`、`place`、`name`、`brief`、`result`、`track`、`art`、`advice` 字段，供图集的走访手记显示。[带前置和预设的清单](../game/tasks/fund_charter/task.json) · [纯走访的清单](../game/tasks/old_walk/task.json)
@@ -191,8 +192,9 @@ static func apply(tx: Settlement, op: String) -> void:
 | `TaskLink.tasks() -> Dictionary` | 全部清单，键为任务 ID。 |
 | `TaskLink.tasks_at(site) -> Array[String]` | 挂在该地点且有场景的任务，默认入口排第一。同一地点出现多个任务时，由地图决定各自的入口。 |
 | `TaskLink.map_pins(state := {}) -> Array[Dictionary]` | 全部在清单里声明了 `map_pin` 的任务标，含已解析的头像路径、当前状态（`new`/`active`/`waiting`/`refused`/`done`）、角标与目标清单。只读快照，不触发写盘。 |
-| `TaskLink.task_meta(task) -> Dictionary` | 根据清单 `order`、`map_pin` 与 `keepsake` 派生结构化的卷轴转场元数据（幕次名、年份季节、标题、地点、组合眉签 `eyebrow`）。 |
+| `TaskLink.task_meta(task, state := {}) -> Dictionary` | 根据清单 `order`、`map_pin`、`periods`（按当前任务阶段记录解析）与 `keepsake` 派生结构化的卷轴转场元数据（幕次名、年份季节、标题、地点、组合眉签 `eyebrow`）。 |
 | `TaskLink.act_guide(state := {}) -> Dictionary` | 统计当前幕次进度（`act_name`/`year`/`headline`/`done_in_act`/`total_in_act`/`label`）与待办可见图钉列表 `pending_pins`，供村图幕次引导条平滑摇镜定位。 |
+| `TaskLink.primary_entry(state := {}) -> Dictionary` | 解析村图底部主入口目标（`mode`/`task_id`/`site`/`title`/`label`/`compact_label`/`tooltip`/`last_task_completed`）：未办完的当前现场续走显示「继续·地点名」；有主线进度且存在待办红标时与 `act_guide().next_pin_id` 一致并显示「前往下一章·任务名」或「前往·任务名」；全章办妥后标为「回访·任务名」。 |
 | `TaskLink.keepsake_gallery(state := {}) -> Dictionary` | 整理全部 13 件走访信物的手账图鉴状态（解锁与否、年份、玩家关键抉择摘要）及终局档案 `ending`，供村志信物墙展示而不触碰任务 ID。 |
 | `TaskLink.resources(task) -> PackedStringArray` | 转场前要加载的资源，第一项是现场场景。 |
 | `await TaskLink.prepare_field_resources(task, progress := Callable()) -> bool` | 加载现场前调用。可传入接收一个 `float` 的回调来显示 0 至 1 的进度。成功后使用 `resources(task)`，失败时留在原场景，可再次调用重试。 |
@@ -261,7 +263,7 @@ godot --path game --script res://tests/task_preview.gd -- old_walk fresh lake
 
 Web 首包内的 `res://web_field_packs.json` 列出每个资源包的 `file`、`size` 和小写 `sha256`。封面调用 `prepare_field_resources("village_map")` 展开村图。玩家转动手记实物或前往某个地标时，宿主再分别准备 `record_objects` 或 `arrival_photo_<地点>`。进入现场或展馆时，加载器按版本 1 清单可选的 `dependencies` 列表，先挂载共用资源，再挂载目的地资源。总进度按各包字节数计算。
 
-`village_map`、`field_shared`、`village_exhibits`、`record_objects`、`desktop_book` 和前缀 `arrival_photo_` 保留给导出器。`desktop_book` 保存原三维书桌，Web 正式封面使用同一书桌的渲染图。未声明分包的桌面版本直接就绪。
+`village_map`、`field_core`、`field_shared`、`village_exhibits`、`record_objects`、`desktop_book` 和前缀 `arrival_photo_` 保留给导出器。首关仅挂载最小公共资源包 `field_core`，其余现场再按需挂载 `field_shared`。`desktop_book` 保存原三维书桌，Web 正式封面使用同一书桌的渲染图。未声明分包的桌面版本直接就绪。
 
 文件位于导出页面同源的 `packs/` 目录。加载器检查实际字节数和 SHA-256，挂载成功后才报告完成。相同内容的并发访问共用一次请求。后续启动会校验并复用 `user://field-packs/` 内的对应文件。
 

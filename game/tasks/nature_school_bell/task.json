@@ -29,6 +29,12 @@
     "resume_label": "继续办学",
     "revisit_label": "回校听课"
   },
+  "periods": [
+    {"label": "2018 年秋"},
+    {"when": "school_planned", "label": "2019 年夏"},
+    {"when": "wetland_built", "label": "2019 年秋"},
+    {"when": "done", "label": "2019 年秋"}
+  ],
   "keepsake": {
     "id": "nature_school_first_lesson",
     "title": "第一堂水源课讲解板",

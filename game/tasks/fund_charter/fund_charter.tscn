@@ -131,7 +131,7 @@ unique_name_in_owner = true
 [node name="PlazaLantern" type="OmniLight3D" parent="CamphorPlaza"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 16.8)
 light_color = Color(1, 0.95, 0.86, 1)
-light_energy = 0.28
+light_energy = 0.06
 omni_range = 10.0
 
 [node name="WangKangyunCamphor" parent="CamphorPlaza" instance=ExtResource("20_wang")]

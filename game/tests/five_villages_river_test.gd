@@ -323,10 +323,28 @@ func _map_and_revisit(cue: Dictionary) -> void:
 	await _unload()
 
 
+func _check_actor_heights(stage_label: String) -> void:
+	var w = scene.world
+	for id: String in w.actor_ids():
+		var actor: Node3D = w._actors[id]
+		var expected_y: float = w.surface_height(actor.position.x, actor.position.z)
+		var foot_y: float = w.actor_foot_y(id)
+		_check(absf(foot_y - expected_y) <= 0.015,
+				"%s: %s foot_y=%.3f must sit flush on surface_y=%.3f at (%.2f, %.2f)" % [stage_label, id, foot_y, expected_y, actor.position.x, actor.position.z])
+		_check(absf(actor.rotation.x) < 0.02 and absf(actor.rotation.z) < 0.02,
+				"%s: %s must stand upright without pitch/roll tilt" % [stage_label, id])
+	# Verify home delegates sit on the raised orange terrace (y ~= 0.20) rather than sunken at y=0.
+	if stage_label == "idle":
+		for deg_id: String in w.DELEGATES:
+			var fy: float = w.actor_foot_y(deg_id)
+			_check(fy >= 0.18, "Idle delegate %s must stand on top of raised terrace (foot_y=%.3f)" % [deg_id, fy])
+
+
 func _main_route() -> void:
 	_seed(fixtures.ready_true)
 	await _enter_from_map()
 	await _hud()
+	_check_actor_heights("idle")
 	var before: Dictionary = link.snapshot()
 	_check(TASK in link.tasks_at("hall") and link.map_pin(TASK).point == [1160.0, 1210.0], "The new hall receives the marked village pin")
 	_station("qingbo")
@@ -335,6 +353,7 @@ func _main_route() -> void:
 	for i in DELEGATIONS.size():
 		var row: Array = DELEGATIONS[i]
 		_station(row[0])
+		_check_actor_heights("present_" + String(row[0]))
 		if i == 0:
 			_choose(DELEGATIONS[2][1])
 			_check(link.entry().record.relic_mask == 0, "Wrong villagers cannot speak for the first delegation")
@@ -368,6 +387,7 @@ func _main_route() -> void:
 			await _capture("basin")
 		_choose("continue")
 	_station("seal")
+	_check_actor_heights("seal_ceremony")
 	await _press_seal(true)
 	_check(not link.entry().record.done, "Lifting the wooden stamp early leaves the ending unsigned")
 	await _press_seal(false)

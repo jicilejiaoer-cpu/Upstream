@@ -31,6 +31,11 @@
     "resume_label": "继续修屋",
     "revisit_label": "重访图书馆"
   },
+  "periods": [
+    {"label": "回到 2017 年秋"},
+    {"when": "beam_repaired", "label": "2018 年 6 月"},
+    {"when": "done", "label": "2018 年 6 月"}
+  ],
   "keepsake": {"id": "lu_ban_rubbing", "title": "鲁班木杖拓尺", "subtitle": "2018 年 6 月 · 东坞礼堂", "unlock_key": "done", "summary": "老蒋把百年木杖上的墨线亲手拓在宣纸上。展开尺页，还能量出东坞旧礼堂十一开间主梁的三处榫口尺寸。"},
   "fixtures": {
     "ready": {

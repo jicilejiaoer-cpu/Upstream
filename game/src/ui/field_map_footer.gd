@@ -15,6 +15,10 @@ var _copy: Dictionary
 var _marked := ""
 var _annotation := ""
 var _sample := false
+var _entry_full_text := ""
+var _entry_compact_text := ""
+var _last_paper := Rect2()
+var _last_window := Vector2.ZERO
 
 
 func build(words: Dictionary) -> void:
@@ -76,7 +80,26 @@ func _label(button: Button, id: String, text: String, color: Color) -> Label:
 
 
 func set_entry_text(resume: bool) -> void:
-	actions.enter.text = _copy["continue"] if resume else _copy.enter
+	_entry_full_text = String(_copy["continue"] if resume else _copy.enter)
+	_entry_compact_text = ""
+	actions.enter.text = _entry_full_text
+	actions.enter.accessibility_name = _entry_full_text
+	actions.enter.tooltip_text = ""
+	if _last_window.x > 0.0:
+		fit(_last_paper, _last_window)
+
+
+func set_entry_action(entry_info: Dictionary) -> void:
+	var full := String(entry_info.get("label", ""))
+	if full.is_empty():
+		full = String(_copy.enter)
+	_entry_full_text = full
+	_entry_compact_text = String(entry_info.get("compact_label", ""))
+	actions.enter.text = _entry_full_text
+	actions.enter.accessibility_name = _entry_full_text
+	actions.enter.tooltip_text = String(entry_info.get("tooltip", ""))
+	if _last_window.x > 0.0:
+		fit(_last_paper, _last_window)
 
 
 func set_sample_active(on: bool) -> void:
@@ -116,6 +139,8 @@ func _record(id: String, value: String, amount: int, detail: String) -> void:
 
 
 func fit(paper: Rect2, window: Vector2) -> void:
+	_last_paper = paper
+	_last_window = window
 	var tall := window.aspect() < .91
 	var sx := paper.size.x / 1586.0
 	var sy := paper.size.y / 992.0
@@ -136,19 +161,53 @@ func fit(paper: Rect2, window: Vector2) -> void:
 	var nav_u := sx * (2.0 if tall else 1.0)
 	var enter := actions.enter
 	var archive := actions.archive
-	archive.size = Vector2(126, 45) * nav_u
-	enter.size = Vector2(176, 45) * nav_u
-	for button in [archive, enter]:
-		button.add_theme_font_size_override("font_size", maxi(12,roundi(22 * nav_u)))
+	var font_px := maxi(12, roundi(22 * nav_u))
+	archive.add_theme_font_size_override("font_size", font_px)
+	var archive_text_w := PEN.get_string_size(archive.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
+	archive.size = Vector2(maxf(126.0 * nav_u, ceilf(archive_text_w) + 20.0 * nav_u), 45.0 * nav_u)
+
+	var desired_text := _entry_full_text if not _entry_full_text.is_empty() else enter.text
+	var enter_font_px := font_px
 	if tall:
-		var lower := minf(window.y - archive.size.y * .62, (paper.end.y + window.y) * .5)
 		var gap := 15.0 * nav_u
+		var max_row_w := maxf(220.0, window.x - 24.0 * nav_u)
+		var max_enter_w := maxf(140.0 * nav_u, max_row_w - archive.size.x - gap)
+		var text_w := PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		if text_w + 22.0 * nav_u > max_enter_w and not _entry_compact_text.is_empty():
+			desired_text = _entry_compact_text
+			text_w = PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		while text_w + 16.0 * nav_u > max_enter_w and enter_font_px > 12:
+			enter_font_px -= 1
+			text_w = PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		enter.text = desired_text
+		enter.add_theme_font_size_override("font_size", enter_font_px)
+		enter.size = Vector2(clampf(ceilf(text_w) + 22.0 * nav_u, 176.0 * nav_u, max_enter_w), 45.0 * nav_u)
+		var lower := minf(window.y - archive.size.y * .62, (paper.end.y + window.y) * .5)
 		var left := (window.x - archive.size.x - enter.size.x - gap) * .5
 		archive.position = Vector2(left, lower - archive.size.y * .5).round()
 		enter.position = Vector2(left + archive.size.x + gap, lower - enter.size.y * .5).round()
 	else:
-		archive.position = paper.position + Vector2(812.0 * sx, 927.0 * sy) - archive.size * .5
-		enter.position = paper.position + Vector2(993.0 * sx, 927.0 * sy) - enter.size * .5
+		# Keep clear of the printed 500m scale bar starting around paper x=1368.
+		var right_limit := paper.position.x + 1352.0 * sx
+		var archive_left := paper.position.x + 812.0 * sx - archive.size.x * .5
+		var gap := 22.0 * sx
+		var min_enter_left := archive_left + archive.size.x + gap
+		var max_enter_w := maxf(176.0 * nav_u, right_limit - min_enter_left)
+		var text_w := PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		if text_w + 24.0 * nav_u > max_enter_w and not _entry_compact_text.is_empty():
+			desired_text = _entry_compact_text
+			text_w = PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		while text_w + 18.0 * nav_u > max_enter_w and enter_font_px > 12:
+			enter_font_px -= 1
+			text_w = PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
+		enter.text = desired_text
+		enter.add_theme_font_size_override("font_size", enter_font_px)
+		enter.size = Vector2(clampf(ceilf(text_w) + 26.0 * nav_u, 176.0 * nav_u, max_enter_w), 45.0 * nav_u)
+		var row_y := paper.position.y + 927.0 * sy
+		archive.position = Vector2(archive_left, row_y - archive.size.y * .5).round()
+		var default_enter_left := paper.position.x + 993.0 * sx - enter.size.x * .5
+		var enter_left := clampf(default_enter_left, min_enter_left, right_limit - enter.size.x)
+		enter.position = Vector2(enter_left, row_y - enter.size.y * .5).round()
 	queue_redraw()
 
 

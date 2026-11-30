@@ -418,8 +418,18 @@ func _check_visit(link: Node, journal: Node) -> void:
 	_check(not pins.is_empty() and charter_pin.get("id") == "fund_charter" and charter_pin.get("badge") == "!", "Manifest map_pins expose pending task pins with exclamation badges")
 	var meta: Dictionary = link.task_meta("spring_thunder")
 	_check(meta.get("act_name") == "第二幕" and "惊蛰" in String(meta.get("eyebrow", "")) and meta.get("title") == "春雷夜巡", "task_meta derives act, year, and title from manifest without hardcoding IDs")
+	var hall_prep_meta: Dictionary = link.task_meta("east_hall_beam", Rules.initial_state())
+	var hall_done_meta: Dictionary = link.task_meta("east_hall_beam", {"tasks": {"east_hall_beam": {"beam_repaired": true, "done": true}}})
+	_check(hall_prep_meta.get("year_tag") == "回到 2017 年秋" and hall_done_meta.get("year_tag") == "2018 年 6 月",
+			"east_hall_beam entry period shows 2017 autumn flashback before repair and 2018 June after repair")
+	var school_prep_meta: Dictionary = link.task_meta("nature_school_bell", Rules.initial_state())
+	var school_wetland_meta: Dictionary = link.task_meta("nature_school_bell", {"tasks": {"nature_school_bell": {"school_planned": true}}})
+	var school_open_meta: Dictionary = link.task_meta("nature_school_bell", {"tasks": {"nature_school_bell": {"school_planned": true, "wetland_built": true}}})
+	_check(school_prep_meta.get("year_tag") == "2018 年秋" and school_wetland_meta.get("year_tag") == "2019 年夏" and school_open_meta.get("year_tag") == "2019 年秋",
+			"nature_school_bell period transitions cleanly from 2018 autumn to 2019 summer and 2019 autumn")
 	var guide: Dictionary = link.act_guide(Rules.initial_state())
 	_check(guide.get("act_name") == "第一幕" and int(guide.get("total_in_act", 0)) == 3 and int(guide.get("done_in_act", 0)) == 0 and not String(guide.get("next_pin_id", "")).is_empty(), "act_guide summarizes current act progress and next pending pin")
+	_check_primary_entry(link, journal)
 	var gallery: Dictionary = link.keepsake_gallery(Rules.initial_state())
 	_check(int(gallery.get("total_count", 0)) == 13 and int(gallery.get("unlocked_count", -1)) == 0 and not bool(gallery.get("ending", {}).get("unlocked", true)), "keepsake_gallery exposes all 13 keepsake wall slots and locked ending archive on fresh state")
 	# Verify reveal_after and reveal_on_spring pin gating dynamically.
@@ -475,6 +485,66 @@ func _check_visit(link: Node, journal: Node) -> void:
 	link.begin("chen_accounts")
 	_check(link.entry().site.is_empty() and link.entry().resume.is_empty(), "One task never resumes another task's pose")
 	link.end()
+
+
+func _check_primary_entry(link: Node, journal: Node) -> void:
+	var saved_task: String = journal.last_task
+	var saved_site: String = journal.last_site
+	journal.last_task = ""
+	journal.last_site = ""
+	var fresh: Dictionary = link.primary_entry(Rules.initial_state())
+	_check(fresh.get("mode") == "enter_walk" and String(fresh.get("label", "")).is_empty(), "Fresh state keeps default village entry")
+
+	journal.last_task = "old_walk"
+	journal.last_site = "market"
+	var walk_resume: Dictionary = link.primary_entry(Rules.initial_state())
+	_check(walk_resume.get("mode") == "resume_walk" and "继续·" in String(walk_resume.get("label", "")), "Old village walk without story progress resumes last landmark")
+
+	journal.last_task = "chen_accounts"
+	journal.last_site = "market"
+	var mid_task: Dictionary = link.primary_entry({"tasks": {"chen_accounts": {"compensation": true}}})
+	_check(mid_task.get("mode") == "resume_task" and mid_task.get("task_id") == "chen_accounts" and "继续·" in String(mid_task.get("label", "")), "Unfinished story task shows in-place continue label")
+
+	# Act 2 completed (spring_thunder done at lake) -> Act 3 (east_hall_beam)
+	journal.last_task = "spring_thunder"
+	journal.last_site = "lake"
+	var act2_done := {
+		"spring": true,
+		"tasks": {
+			"chen_accounts": {"done": true},
+			"reservoir_sample": {"done": true},
+			"fund_charter": {"done": true},
+			"shanshui_ledger": {"done": true},
+			"spring_thunder": {"done": true},
+		},
+	}
+	var to_act3: Dictionary = link.primary_entry(act2_done)
+	_check(to_act3.get("mode") == "next_task" and to_act3.get("task_id") == "east_hall_beam"
+			and "前往下一章·破礼堂的新大梁" in String(to_act3.get("label", "")) and bool(to_act3.get("last_task_completed", false)),
+			"Finishing Act 2 routes primary entry directly to Act 3 (east_hall_beam) instead of completed spring_thunder")
+
+	# Act 3 mid-act (east_hall_beam done -> nature_school_bell)
+	journal.last_task = "east_hall_beam"
+	journal.last_site = "library"
+	var act3_mid := act2_done.duplicate(true)
+	act3_mid.tasks["east_hall_beam"] = {"done": true}
+	var mid_act3: Dictionary = link.primary_entry(act3_mid)
+	_check(mid_act3.get("mode") == "next_task" and mid_act3.get("task_id") == "nature_school_bell"
+			and "前往·废弃小学的上课铃" in String(mid_act3.get("label", "")),
+			"Mid-act primary entry points to the next pending quest pin")
+
+	# All 13 tasks completed -> explicitly labeled revisit
+	var all_done_tasks := {}
+	for id: String in link.tasks():
+		if link.tasks()[id].get("map_pin") is Dictionary:
+			all_done_tasks[id] = {"done": true}
+	journal.last_task = "five_villages_river"
+	journal.last_site = "hall"
+	var finished: Dictionary = link.primary_entry({"spring": true, "tasks": all_done_tasks})
+	_check(finished.get("mode") == "revisit_task" and "回访·" in String(finished.get("label", "")), "Completed campaign labels primary entry explicitly as revisit")
+
+	journal.last_task = saved_task
+	journal.last_site = saved_site
 
 
 func _check_map(link: Node, store: Node, preferences: Node) -> void:

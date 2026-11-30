@@ -16,7 +16,8 @@ const TABLE := Vector3(0,0,1.85)
 const DAIS := Vector3(0,0,4.53)
 const TEA := Vector3(105,0,-.33)
 const LEAF := Vector3(98.43,1.42,-.99)
-const HOME := [Vector3(-3.30,0,-.42),Vector3(-1.19,0,-.43),Vector3(1.15,0,-.43),Vector3(3.31,0,-.42)]
+const HOME := [Vector3(-3.30,0,-.58),Vector3(-1.19,0,-.58),Vector3(1.15,0,-.58),Vector3(3.31,0,-.58)]
+const COURTYARD_FLOOR_Y := -0.015
 const TRACK := [0.,.085,.17,.24,.31,.40,.47,.55,.63,.72,.78,.842,.864,.900,.94,1.0]
 const CAMERA := [Vector3(-2.7,3.2,5.1),Vector3(1.1,6.5,7.3),Vector3(18.3,5.5,6.0),Vector3(31.2,3.6,3.9),
 	Vector3(43.9,4.1,4.7),Vector3(57.7,5.1,5.7),Vector3(69.3,4.3,5.3),Vector3(83.7,4.1,5.3),
@@ -42,6 +43,8 @@ var _palette: Dictionary
 var _actors: Dictionary
 var _rigs: Dictionary
 var _homes: Dictionary
+var _foot_offsets: Dictionary = {}
+var _platform_surfaces: Array[Dictionary] = []
 var _labels: Array[Node3D] = []
 var _seal_party := false
 var _built := false
@@ -89,7 +92,23 @@ func walkable(x: float,z: float) -> bool:
 	if absf(x)<.80 and absf(z-DAIS.z)<.54: return false
 	return true
 
-func ground_height(_x:float,_z:float) -> float: return 0.
+func ground_height(x:float,z:float) -> float: return surface_height(x,z)
+
+func surface_height(x:float,z:float) -> float:
+	var h := COURTYARD_FLOOR_Y
+	for surf: Dictionary in _platform_surfaces:
+		if x >= float(surf.min_x) and x <= float(surf.max_x) and z >= float(surf.min_z) and z <= float(surf.max_z):
+			h = maxf(h, float(surf.top_y))
+	return h
+
+func actor_ids() -> Array:
+	return _actors.keys()
+
+func actor_foot_y(id: String) -> float:
+	if not _actors.has(id):
+		return 0.0
+	var actor: Node3D = _actors[id]
+	return actor.position.y + float(_foot_offsets.get(id, 0.0))
 
 func relic_center(village:String,index:int=0) -> Vector3:
 	var i := VILLAGES.find(village)*2+clampi(index,0,1)
@@ -112,8 +131,9 @@ func _ready() -> void:
 		"paper":_tone("#e4d4ae"),"linen":_tone("#b89f78"),"red":_tone("#934c3c"),"ink":_tone("#423e32"),
 		"bamboo":_tone("#a59168"),"leaf":_tone("#638148"),"vein":_tone("#a0a45b"),"water":_tone("#50847f",.31,.09),
 		"pale":_tone("#a7cbc0",.28,.10),"jade":_tone("#acc1ad",.35),"tea":_tone("#94804b",.24),"gold":_tone("#c69c59",.43,.29)}
-	_model(self,"hall","CultureHall",Vector3(0,-.12,-8.48))
+	var hall := _model(self,"hall","CultureHall",Vector3(0,-.12,-8.48))
 	_box(self,Vector3(0,-.22,2.6),Vector3(29,.41,24),_palette.stone)
+	_measure_platform_surfaces(hall)
 	_stage.name = "RiverAssembly"
 	_people.name = "MeetingPeople"
 	_country.name = "SpringJourney"
@@ -134,7 +154,7 @@ func _ready() -> void:
 
 func _make_seal() -> void:
 	_table(_stage,DAIS,1.13,.84,.70)
-	_table(_stage,DAIS+Vector3(-.72,0,-.035),.56,.529,.49)
+	_table(_stage,DAIS+Vector3(-1.02,0,.38),.52,.529,.46)
 	var deed := _box(_stage,DAIS+Vector3(0,.849,0),Vector3(.90,.012,.59),_palette.paper)
 	deed.name = "FiveVillageDeed"
 	var title := _label(_stage,"黄湖五村  ·  山水联署",DAIS+Vector3(0,.858,-.208),.00088,Color("#4d4838"))
@@ -145,10 +165,9 @@ func _make_seal() -> void:
 	_box(_stage,Vector3(0.45,2.86,-1.12),Vector3(5.80,.51,.082),_palette.red)
 	_label(_stage,"黄湖流域  ·  五村山水联席会",Vector3(0.45,2.87,-1.071),.00370,Color("#fae7bc"))
 	for x in [-2.35,3.25]:
-		_rod(_stage,Vector3(x,0,-1.12),Vector3(x,3.25,-1.12),.062,_palette.dark)
-	for side in [-1,1]:
-		for j in 3:
-			_table(_stage,Vector3(side*(4.45+j*1.12),0,-1.35),.85,.45,.41)
+		_rod(_stage,Vector3(x,surface_height(x,-1.12),-1.12),Vector3(x,3.25,-1.12),.062,_palette.dark)
+	for bx: float in [-4.65,-6.35,-7.47,4.65,5.77,6.89]:
+		_table(_stage,Vector3(bx,surface_height(bx,-1.35),-1.35),.85,.45,.41)
 
 func _make_relics() -> void:
 	for i in 8:
@@ -202,13 +221,84 @@ func _folio(parent:Node3D,art:String,size:Vector2,tilt:float) -> void:
 	_box(support,Vector3.ZERO,Vector3(size.x+.011,size.y+.011,.014),_palette.dark)
 	_face(support,"Page",Vector3(0,0,.009),size,_printed(art))
 
+func _measure_platform_surfaces(hall: Node3D) -> void:
+	_platform_surfaces.clear()
+	for raw in hall.find_children("*", "MeshInstance3D", true, false):
+		var mi := raw as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := _relative_transform(hall, mi)
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s)
+			var mname := mat.resource_name if mat else ""
+			var walkable_terrace := (mi.name.begins_with("前庭") and mname == "soil") or (mi.name.begins_with("村民礼堂") and mname == "pave")
+			if not walkable_terrace:
+				continue
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			if verts.is_empty():
+				continue
+			var mn := Vector3(1e9, 1e9, 1e9)
+			var mx := Vector3(-1e9, -1e9, -1e9)
+			for v: Vector3 in verts:
+				var w := xf * v
+				mn = mn.min(w)
+				mx = mx.max(w)
+			_platform_surfaces.append({
+				"name": "%s/%s" % [mi.name, mname],
+				"min_x": mn.x, "max_x": mx.x,
+				"min_z": mn.z, "max_z": mx.z,
+				"top_y": mx.y,
+			})
+
+
+func _relative_transform(ancestor: Node3D, node: Node3D) -> Transform3D:
+	var xf := node.transform
+	var cur := node.get_parent()
+	while cur != null and cur != ancestor and cur is Node3D:
+		xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return ancestor.transform * xf
+
+
+func _measure_foot_offset(actor: Node3D) -> float:
+	var min_y := 1e9
+	for raw in actor.find_children("*", "MeshInstance3D", true, false):
+		var mi := raw as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var cur: Node = mi
+		while cur != null and cur != actor and cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+			cur = cur.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				min_y = minf(min_y, (xf * v).y)
+	return min_y if min_y < 1e8 else 0.0
+
+
+func _place_actor(id: String, xz: Vector2, look_xz: Vector2) -> void:
+	var actor: Node3D = _actors[id]
+	var y := surface_height(xz.x, xz.y) - float(_foot_offsets.get(id, 0.0))
+	actor.position = Vector3(xz.x, y, xz.y)
+	var look_target := Vector3(look_xz.x, y, look_xz.y)
+	if actor.position.distance_squared_to(look_target) > 0.0001:
+		actor.look_at(look_target, Vector3.UP, true)
+
+
 func _make_people() -> void:
+	var neighbor_rows := [
+		[Vector2(-4.25, -1.72), Vector2(-4.85, -1.72), Vector2(-5.42, -1.72)],
+		[Vector2(-6.83, -0.78), Vector2(-7.55, -0.78), Vector2(-8.27, -0.78)],
+		[Vector2(4.48, -1.72), Vector2(5.18, -1.72), Vector2(5.88, -1.72)],
+		[Vector2(6.83, -0.78), Vector2(7.55, -0.78), Vector2(8.27, -0.78)],
+	]
 	for i in 4:
 		_new_actor(DELEGATES[i],HOME[i],1.0,i*.19)
 		for j in 3:
-			var side:float = -1 if i<2 else 1
-			var at:=Vector3(side*(4.35+(i%2)*2.48+.72*j),0,-1.72+(i%2)*1.08)
-			_new_actor(NEIGHBORS[i][j],at,1.0,j*.26+i*.13)
+			var pt: Vector2 = neighbor_rows[i][j]
+			_new_actor(NEIGHBORS[i][j],Vector3(pt.x,0,pt.y),1.0,j*.26+i*.13)
 	_reset_people()
 
 func _new_actor(id:String,at:Vector3,factor:float,phase:float) -> void:
@@ -216,7 +306,8 @@ func _new_actor(id:String,at:Vector3,factor:float,phase:float) -> void:
 	var rig:=FieldNpcRig.new(person,&"",phase)
 	_actors[id]=person
 	_rigs[id]=rig
-	_homes[id]=at
+	_foot_offsets[id]=_measure_foot_offset(person)*factor
+	_homes[id]=Vector2(at.x,at.z)
 
 func _home_pose(id:String) -> void:
 	var rig:FieldNpcRig=_rigs[id]
@@ -225,9 +316,8 @@ func _home_pose(id:String) -> void:
 
 func _reset_people() -> void:
 	for id:String in _actors:
-		var actor:Node3D=_actors[id]
-		actor.position=_homes[id]
-		actor.look_at(Vector3(actor.position.x*.55,0,6.88),Vector3.UP,true)
+		var home_xz: Vector2 = _homes[id]
+		_place_actor(id, home_xz, Vector2(home_xz.x * 0.55, 6.88))
 		_home_pose(id)
 
 func present_village(village:String) -> void:
@@ -236,14 +326,16 @@ func present_village(village:String) -> void:
 	var i:=VILLAGES.find(village)
 	if i<0: return
 	var left:float=-1 if i<2 else 1
-	var start:=Vector3(left*3.26,0,.92 if i%2==0 else 2.52)
+	var start:=Vector2(left*3.26, .92 if i%2==0 else 2.52)
+	var row_dz: float = -0.78 if i%2==0 else -1.08
 	var members:Array=[DELEGATES[i]]
 	members.append_array(NEIGHBORS[i])
+	var eye := focus_eye(village)
 	for j in members.size():
-		var actor:Node3D=_actors[members[j]]
-		actor.position=start+Vector3(left*(.84*(j%2)),-.002,-1.08*(j/2))
-		actor.look_at(Vector3(focus_eye(village).x,0,focus_eye(village).z),Vector3.UP,true)
-		if j==0 and _rigs[members[j]].has_pose(&"talk"): _rigs[members[j]].set_pose(&"talk",true)
+		var member_id := String(members[j])
+		var target_xz := start + Vector2(left*(.84*(j%2)), row_dz*(j/2))
+		_place_actor(member_id, target_xz, Vector2(eye.x, eye.z))
+		if j==0 and _rigs[member_id].has_pose(&"talk"): _rigs[member_id].set_pose(&"talk",true)
 
 func show_seal_ceremony(active:bool) -> void:
 	_seal_party=active
@@ -251,17 +343,16 @@ func show_seal_ceremony(active:bool) -> void:
 	if not active: return
 	var group:=["delegate_wang","delegate_hu","wang","delegate_ci","delegate_qing"]
 	for i in 5:
-		var angle:=deg_to_rad(-97.+48.5*i)
-		var actor:Node3D=_actors[group[i]]
-		actor.position=DAIS+Vector3(sin(angle)*.755,0,-cos(angle)*.687)
-		actor.look_at(DAIS,Vector3.UP,true)
+		var angle:=deg_to_rad(-78.+39.*i)
+		var pos_xz := Vector2(DAIS.x + sin(angle)*.82, DAIS.z - cos(angle)*.72)
+		_place_actor(group[i], pos_xz, Vector2(DAIS.x, DAIS.z))
 	set_seal_press(0.)
 
 func set_seal_press(amount:float) -> void:
 	if not public_seal: return
 	var t:=clampf(amount,0,1)
 	if sealed:
-		public_seal.position=DAIS+Vector3(-.68,.53,-.035)
+		public_seal.position=DAIS+Vector3(-.98,.53,.38)
 	else:
 		public_seal.position=DAIS+Vector3(0,lerpf(.978,.859,t),0)
 	if _seal_party:
