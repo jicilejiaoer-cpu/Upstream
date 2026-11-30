@@ -1,0 +1,556 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="shared_top"]
+[ext_resource type="PackedScene" path="res://components/field_visit/meter_strip.tscn" id="shared_meter"]
+[ext_resource type="PackedScene" path="res://components/field_visit/journal_drawer.tscn" id="shared_journal"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="shared_dialogue"]
+
+[ext_resource type="Script" path="res://tasks/spring_sanctuary/spring_sanctuary.gd" id="1_script"]
+[ext_resource type="Theme" path="res://tasks/spring_sanctuary/sanctuary_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://tasks/spring_sanctuary/assets/models/spring_sanctuary_world.glb" id="3_world"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="4_walker"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_medium.ttf" id="5_font_med"]
+[ext_resource type="Texture2D" path="res://tasks/spring_sanctuary/assets/textures/sanctuary_seal_stamp.webp" id="6_seal_tex"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="7_font_reg"]
+
+[sub_resource type="Shader" id="TopFeatherShader"]
+code = "shader_type canvas_item;
+void fragment() {
+	float t = clamp(1.0 - UV.y, 0.0, 1.0);
+	float curve = t * t * (3.0 - 2.0 * t);
+	COLOR = vec4(6.0 / 255.0, 10.0 / 255.0, 10.0 / 255.0, pow(curve, 1.35) * 0.54);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="TopFeatherMat"]
+shader = SubResource("TopFeatherShader")
+
+[sub_resource type="Shader" id="WatermarkVeilShader"]
+code = "shader_type canvas_item;
+void fragment() {
+	float rx = pow(clamp(1.0 - UV.x, 0.0, 1.0), 1.65);
+	float ry = sin(clamp(UV.y, 0.0, 1.0) * 3.14159265);
+	COLOR = vec4(5.0 / 255.0, 9.0 / 255.0, 10.0 / 255.0, rx * pow(ry, 0.55) * 0.36);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="WatermarkVeilMat"]
+shader = SubResource("WatermarkVeilShader")
+
+[sub_resource type="StyleBoxFlat" id="LetterboxTopStyle"]
+bg_color = Color(0.016, 0.024, 0.024, 0.98)
+border_width_bottom = 1
+border_color = Color(0.76, 0.64, 0.4, 0.24)
+
+[sub_resource type="StyleBoxFlat" id="LetterboxBottomStyle"]
+bg_color = Color(0.016, 0.024, 0.024, 0.98)
+border_width_top = 1
+border_color = Color(0.76, 0.64, 0.4, 0.24)
+
+[sub_resource type="FontVariation" id="SpeakerFont"]
+base_font = ExtResource("5_font_med")
+spacing_glyph = 2
+
+[sub_resource type="FontVariation" id="TitleFont"]
+base_font = ExtResource("5_font_med")
+spacing_glyph = 1
+
+[node name="SpringSanctuary" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnv" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.819152, -0.356202, 0.449356, 0, 0.783693, 0.621148, -0.573576, -0.508815, 0.641964, 0, 16, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 0.58
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 52.0
+
+[node name="SkyFill" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(-0.819152, 0.32899, -0.469846, 0, 0.819152, 0.573576, 0.573576, 0.469846, -0.67101, 0, 12, 0)
+light_color = Color(0.64, 0.85, 0.84, 1)
+light_energy = 0.2
+
+[node name="SanctuaryProbe" type="ReflectionProbe" parent="."]
+cull_mask = 1
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -2)
+update_mode = 0
+intensity = 0.42
+max_distance = 48.0
+size = Vector3(64, 24, 64)
+ambient_mode = 1
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 46.0
+far = 260.0
+
+[node name="SanctuaryWorld" parent="." instance=ExtResource("3_world")]
+unique_name_in_owner = true
+
+[node name="PlayerWalker" parent="." instance=ExtResource("4_walker")]
+unique_name_in_owner = true
+automatic_input = false
+
+[node name="WaypointsRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="EcologyRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="HUD" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="PinLayer" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RoamHUD" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BioRoamOverlay" type="VBoxContainer" parent="HUD/RoamHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 40.0
+offset_top = 126.0
+offset_right = 496.0
+offset_bottom = 270.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="BioRoamTag" type="Label" parent="HUD/RoamHUD/BioRoamOverlay"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.722, 0.486, 0.96)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.78)
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SpeakerFont")
+theme_override_font_sizes/font_size = 14
+
+[node name="BioRoamTitle" type="Label" parent="HUD/RoamHUD/BioRoamOverlay"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.945, 0.895, 0.98)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.78)
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 18
+
+[node name="BioRoamBody" type="Label" parent="HUD/RoamHUD/BioRoamOverlay"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.89, 0.84, 0.92)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.84)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.76)
+theme_override_constants/line_spacing = 3
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+
+[node name="PromptPill" type="HBoxContainer" parent="HUD/RoamHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -188.0
+offset_right = 260.0
+offset_bottom = -156.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="PromptLabel" type="Label" parent="HUD/RoamHUD/PromptPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.86, 0.68, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.78)
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="PromptBtn" type="Button" parent="HUD/RoamHUD/PromptPill"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="RoamActionsCol" type="VBoxContainer" parent="HUD/RoamHUD"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -456.0
+offset_top = -276.0
+offset_right = -44.0
+offset_bottom = -168.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="BtnBioRoam" type="Button" parent="HUD/RoamHUD/RoamActionsCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(412, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SealButton"
+text = ""
+
+[node name="BtnEnterNearest" type="Button" parent="HUD/RoamHUD/RoamActionsCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(412, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SealButton"
+text = ""
+
+[node name="ContemplationLayer" type="Control" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LetterboxTop" type="Panel" parent="HUD/ContemplationLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 132.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("LetterboxTopStyle")
+
+[node name="LetterboxBottom" type="Panel" parent="HUD/ContemplationLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -132.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("LetterboxBottomStyle")
+
+[node name="CinematicCaption" type="Label" parent="HUD/ContemplationLayer/LetterboxBottom"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 46.0
+offset_right = -46.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.82, 0.79, 0.7, 0.72)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WatermarkVeil" type="ColorRect" parent="HUD/ContemplationLayer"]
+unique_name_in_owner = true
+material = SubResource("WatermarkVeilMat")
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -324.0
+offset_right = 620.0
+offset_bottom = -134.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="PoemWatermark" type="VBoxContainer" parent="HUD/ContemplationLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -312.0
+offset_right = 590.0
+offset_bottom = -146.0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 5
+
+[node name="HeaderLine" type="HBoxContainer" parent="HUD/ContemplationLayer/PoemWatermark"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="VistaOrderTag" type="Label" parent="HUD/ContemplationLayer/PoemWatermark/HeaderLine"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.722, 0.486, 0.9)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = SubResource("SpeakerFont")
+theme_override_font_sizes/font_size = 13
+
+[node name="VistaSeasonTag" type="Label" parent="HUD/ContemplationLayer/PoemWatermark/HeaderLine"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.86, 0.78, 0.88)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 13
+
+[node name="VistaPoemTitle" type="Label" parent="HUD/ContemplationLayer/PoemWatermark"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.969, 0.949, 0.902, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.86)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.78)
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 25
+
+[node name="VistaPoemLines" type="Label" parent="HUD/ContemplationLayer/PoemWatermark"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.905, 0.845, 0.9)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.84)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.76)
+theme_override_constants/line_spacing = 4
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("7_font_reg")
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+
+[node name="VistaEcoNote" type="Label" parent="HUD/ContemplationLayer/PoemWatermark"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.87, 0.81, 0.84)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.84)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.05, 0.74)
+theme_override_constants/line_spacing = 3
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 2
+
+[node name="VistaSealCluster" type="HBoxContainer" parent="HUD/ContemplationLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -204.0
+offset_right = -46.0
+offset_bottom = -146.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 18
+
+[node name="StampStatusLabel" type="Label" parent="HUD/ContemplationLayer/VistaSealCluster"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SealStampRect" type="TextureRect" parent="HUD/ContemplationLayer/VistaSealCluster"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+pivot_offset = Vector2(23, 23)
+mouse_filter = 2
+texture = ExtResource("6_seal_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BtnStampVista" type="Button" parent="HUD/ContemplationLayer/VistaSealCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.94, 0.44, 0.35, 0.98)
+theme_override_colors/font_disabled_color = Color(0.88, 0.74, 0.48, 0.94)
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.62, 1)
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 16
+
+[node name="BtnBioVista" type="Button" parent="HUD/ContemplationLayer/VistaSealCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.76, 0.89, 0.82, 0.92)
+theme_override_colors/font_hover_color = Color(0.98, 0.95, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="BtnExitVista" type="Button" parent="HUD/ContemplationLayer/VistaSealCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="TopBar" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 78.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopFeather" type="ColorRect" parent="HUD/TopBar"]
+material = SubResource("TopFeatherMat")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HeaderRow" type="HBoxContainer" parent="HUD/TopBar"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 20.0
+offset_right = -210.0
+offset_bottom = 56.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="SealMark" type="Control" parent="HUD/TopBar/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="HUD/TopBar/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.875, 0.788, 0.96)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_colors/font_outline_color = Color(0.035, 0.055, 0.055, 0.78)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_constants/shadow_outline_size = 4
+theme_override_fonts/font = SubResource("TitleFont")
+theme_override_font_sizes/font_size = 19
+
+[node name="Spacer" type="Control" parent="HUD/TopBar/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="NavCluster" type="HBoxContainer" parent="HUD/TopBar/HeaderRow"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="NavMist" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="NavCreek" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="NavRidge" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="NavFirefly" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="BtnViewMode" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="BtnMood" type="Button" parent="HUD/TopBar/HeaderRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Dialogue" parent="HUD" instance=ExtResource("shared_dialogue")]
+unique_name_in_owner = true
+visible = false
+
+[node name="MeterStrip" parent="HUD" instance=ExtResource("shared_meter")]
+unique_name_in_owner = true
+offset_top = 74.0
+
+[node name="TopRightActions" parent="HUD" instance=ExtResource("shared_top")]
+unique_name_in_owner = true
+
+[node name="JournalDrawer" parent="HUD" instance=ExtResource("shared_journal")]
+unique_name_in_owner = true

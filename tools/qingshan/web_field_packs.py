@@ -320,7 +320,7 @@ def first_task_shared_assets(game, manifests):
 
 def select_groups(source, game):
     manifests = read_manifests(source)
-    if manifests.keys() & {"village_map", "field_core", "field_shared", "village_exhibits", "desktop_book", "record_objects"} or any(
+    if manifests.keys() & {"village_map", "field_core", "field_shared", "village_exhibits", "village_exploration", "desktop_book", "record_objects"} or any(
         name.startswith("arrival_photo_") for name in manifests
     ):
         raise PackError("A task ID collides with a reserved Web resource pack")
@@ -374,6 +374,18 @@ def select_groups(source, game):
             return task
         if PurePosixPath(virtual).suffix.lower() not in MEDIA:
             return None
+        if virtual.startswith(("assets/fonts/lxgw_wenkai_", "assets/audio/sfx/ui_")) or virtual in {
+            "assets/audio/bgm/bgm_desk_scroll.ogg",
+            "assets/audio/sfx/map_echo_chime.wav",
+            "assets/audio/sfx/curtain_xuan_ink.wav",
+        }:
+            return "village_map"
+        if virtual.startswith(("assets/models/qingshan_village/", "assets/audio/vo/village_")) or virtual == "assets/models/characters/protagonist_explorer.glb":
+            return "village_exploration"
+        # Speech is resolved through the voice manifest, outside the static dependency graph.
+        for prefix, task_id in (("chen_", FIRST_TASK), ("res_", "reservoir_sample"), ("wang_", "fund_charter"), ("sanctuary_", "spring_sanctuary"), ("council_", "watershed_council")):
+            if task_id in manifests and virtual.startswith("assets/audio/vo/" + prefix):
+                return task_id
         if virtual.startswith(("assets/field_entry/", "assets/fonts/")):
             return None
         if virtual in DESKTOP_BOOK:
@@ -386,6 +398,10 @@ def select_groups(source, game):
             return "record_objects"
         if virtual.startswith(("assets/field_atlas/", "assets/field_desk/", "assets/field_records/", "assets/field_menu/")):
             return "village_map"
+        if FIRST_TASK in manifests and virtual in {
+            "assets/audio/sfx/abacus_bead_cascade.wav", "assets/audio/sfx/lantern_silk_ignite.wav",
+        }:
+            return FIRST_TASK
         if virtual in core_shared:
             return "field_core"
         return "field_shared"
@@ -512,8 +528,9 @@ def split(html_path, game):
                 key: (core_packs if key == FIRST_TASK and "field_core" in tasks else shared_packs)
                 for key in manifests
             }
-            if "village_exhibits" in tasks:
-                dependencies["village_exhibits"] = shared_packs
+            for destination in ("village_exhibits", "village_exploration"):
+                if destination in tasks:
+                    dependencies[destination] = shared_packs
             manifest = {"version": 1, "tasks": tasks, "dependencies": dependencies}
             encoded = (
                 json.dumps(

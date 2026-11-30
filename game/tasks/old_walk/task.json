@@ -3,6 +3,7 @@
   "title": "老青山村走访",
   "scene": "res://scenes/world/old_qingshan.tscn",
   "order": 0,
+  "exploration_station": "stele",
   "sites": [
     "library",
     "school",

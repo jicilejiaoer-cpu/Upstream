@@ -65,9 +65,13 @@ func open_page(id: String, state: Dictionary) -> void:
 		_showing.kill()
 	if not EntryPreferences.reduced_motion:
 		var end: Vector2 = $Leaf.position
-		$Leaf.position.x += minf(54.0, size.x * .04)
-		_showing = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_showing.tween_property($Leaf, "position", end, .18)
+		$Leaf.position.x += minf(48.0, size.x * .038)
+		$Leaf.modulate.a = 0.0
+		_showing = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_showing.tween_property($Leaf, "position", end, .22)
+		_showing.tween_property($Leaf, "modulate:a", 1.0, .18)
+	else:
+		$Leaf.modulate.a = 1.0
 	if id == "archive":
 		_focus_loop([%MenuJournal, %MenuSettings, %MenuDeveloper, %MenuCover, %SpringSample, %BackMap])
 	else:
@@ -146,6 +150,11 @@ func _start_sample() -> void:
 	$Leaf.hide()
 	%SampleBand.show()
 	%Replay.hide()
+	if not EntryPreferences.reduced_motion:
+		%SampleBand.modulate.a = 0.0
+		create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(%SampleBand, "modulate:a", 1.0, 0.20)
+	else:
+		%SampleBand.modulate.a = 1.0
 	%SampleTitle.text = _words.sampleTag
 	%SampleLine.text = _words.sampleStart
 	%EndSample.text = _words.sampleExit

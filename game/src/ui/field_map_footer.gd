@@ -3,12 +3,12 @@ extends Control
 const Rules = preload("res://src/sim/chapter_map.gd")
 const Meter = preload("res://src/ui/field_map_meter.gd")
 const RECORDS := ["fund", "hearth", "water"]
-const PEN := preload("res://assets/field_desk/register/visit_hand.ttf")
+const PEN := preload("res://assets/fonts/lxgw_wenkai_regular.ttf")
 const STOVE := preload("res://assets/field_atlas/icons/hearth.png")
 const WATER := preload("res://assets/field_atlas/icons/water.png")
-const INK := Color("494b3b")
-const OXIDE := Color("884731")
-const CELADON := Color("547668")
+const INK := Color("26342d")
+const OXIDE := Color("963824")
+const CELADON := Color("2b6e5f")
 
 var actions: Dictionary[String, Button] = {}
 var _copy: Dictionary
@@ -19,6 +19,7 @@ var _entry_full_text := ""
 var _entry_compact_text := ""
 var _last_paper := Rect2()
 var _last_window := Vector2.ZERO
+var _explore_status := ""
 
 
 func build(words: Dictionary) -> void:
@@ -47,6 +48,11 @@ func build(words: Dictionary) -> void:
 	var archive := _button("archive")
 	archive.text = _copy.archive
 	archive.add_to_group("village_journal_opener")
+	var explore := _button("explore_village")
+	explore.text = _copy.exploration.label
+	explore.accessibility_name = _copy.exploration.label
+	explore.tooltip_text = _copy.exploration.hint
+	explore.add_theme_color_override("font_color", CELADON)
 
 
 func _button(id: String) -> Button:
@@ -58,9 +64,11 @@ func _button(id: String) -> Button:
 	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	for key in ["hover", "pressed", "focus"]:
 		var touch := StyleBoxFlat.new()
-		touch.bg_color = Color("9a6e330b")
-		touch.border_width_bottom = 1
-		touch.border_color = Color("9c7055b0")
+		touch.bg_color = Color("2b6e5f14")
+		touch.border_width_bottom = 2
+		touch.border_color = Color("b28c4ed8")
+		touch.corner_radius_top_left = 4
+		touch.corner_radius_top_right = 4
 		button.add_theme_stylebox_override(key, touch)
 	add_child(button)
 	actions[id] = button
@@ -102,10 +110,22 @@ func set_entry_action(entry_info: Dictionary) -> void:
 		fit(_last_paper, _last_window)
 
 
+func show_exploration_progress(progress: float, failed := false) -> void:
+	var explore := actions.explore_village
+	var words: Dictionary = _copy.exploration
+	explore.disabled = progress >= 0.0 and not failed
+	_explore_status = words.retry if failed else (String(words.loading) % roundi(progress * 100.0) if explore.disabled else "")
+	explore.tooltip_text = words.error if failed else words.hint
+	explore.accessibility_description = explore.tooltip_text
+	if _last_window.x > 0.0:
+		fit(_last_paper, _last_window)
+
+
 func set_sample_active(on: bool) -> void:
 	_sample = on
-	for id in ["enter", "archive"]:
-		actions[id].visible = not on
+	for id in ["enter", "archive", "explore_village"]:
+		if actions.has(id):
+			actions[id].visible = not on
 
 
 func present(state: Dictionary, preview: bool) -> void:
@@ -161,7 +181,12 @@ func fit(paper: Rect2, window: Vector2) -> void:
 	var nav_u := sx * (2.0 if tall else 1.0)
 	var enter := actions.enter
 	var archive := actions.archive
+	var explore := actions.explore_village
+	explore.text = _explore_status if not _explore_status.is_empty() else (_copy.exploration.compact if tall else _copy.exploration.label)
 	var font_px := maxi(12, roundi(22 * nav_u))
+	explore.add_theme_font_size_override("font_size", font_px)
+	var explore_w := PEN.get_string_size(explore.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
+	explore.size = Vector2(maxf(126.0 * nav_u, ceilf(explore_w) + 20.0 * nav_u), 45.0 * nav_u)
 	archive.add_theme_font_size_override("font_size", font_px)
 	var archive_text_w := PEN.get_string_size(archive.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	archive.size = Vector2(maxf(126.0 * nav_u, ceilf(archive_text_w) + 20.0 * nav_u), 45.0 * nav_u)
@@ -171,7 +196,7 @@ func fit(paper: Rect2, window: Vector2) -> void:
 	if tall:
 		var gap := 15.0 * nav_u
 		var max_row_w := maxf(220.0, window.x - 24.0 * nav_u)
-		var max_enter_w := maxf(140.0 * nav_u, max_row_w - archive.size.x - gap)
+		var max_enter_w := maxf(140.0 * nav_u, max_row_w - archive.size.x - explore.size.x - 2.0 * gap)
 		var text_w := PEN.get_string_size(desired_text, HORIZONTAL_ALIGNMENT_LEFT, -1, enter_font_px).x
 		if text_w + 22.0 * nav_u > max_enter_w and not _entry_compact_text.is_empty():
 			desired_text = _entry_compact_text
@@ -183,7 +208,9 @@ func fit(paper: Rect2, window: Vector2) -> void:
 		enter.add_theme_font_size_override("font_size", enter_font_px)
 		enter.size = Vector2(clampf(ceilf(text_w) + 22.0 * nav_u, 176.0 * nav_u, max_enter_w), 45.0 * nav_u)
 		var lower := minf(window.y - archive.size.y * .62, (paper.end.y + window.y) * .5)
-		var left := (window.x - archive.size.x - enter.size.x - gap) * .5
+		var start := (window.x - explore.size.x - archive.size.x - enter.size.x - 2.0 * gap) * .5
+		explore.position = Vector2(start, lower - explore.size.y * .5).round()
+		var left := start + explore.size.x + gap
 		archive.position = Vector2(left, lower - archive.size.y * .5).round()
 		enter.position = Vector2(left + archive.size.x + gap, lower - enter.size.y * .5).round()
 	else:
@@ -205,6 +232,7 @@ func fit(paper: Rect2, window: Vector2) -> void:
 		enter.size = Vector2(clampf(ceilf(text_w) + 26.0 * nav_u, 176.0 * nav_u, max_enter_w), 45.0 * nav_u)
 		var row_y := paper.position.y + 927.0 * sy
 		archive.position = Vector2(archive_left, row_y - archive.size.y * .5).round()
+		explore.position = Vector2(archive_left - gap - explore.size.x, row_y - explore.size.y * .5).round()
 		var default_enter_left := paper.position.x + 993.0 * sx - enter.size.x * .5
 		var enter_left := clampf(default_enter_left, min_enter_left, right_limit - enter.size.x)
 		enter.position = Vector2(enter_left, row_y - enter.size.y * .5).round()

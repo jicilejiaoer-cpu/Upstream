@@ -1,0 +1,71 @@
+{
+  "id": "spring_sanctuary",
+  "scene": "spring_sanctuary.tscn",
+  "order": 40,
+  "rules": "rules.gd",
+  "sites": [
+    "nature"
+  ],
+  "map_pin": {
+    "point": [
+      2400,
+      720
+    ],
+    "avatar": "assets/portraits/sanctuary_keeper_avatar.webp",
+    "title": "青山四景 · 寻幽赏景",
+    "subtitle": "自主漫游 · 驻足观山听水",
+    "who": "自然学校向导 · 林知夏",
+    "place": "东坞竹岭 · 四时生态步道",
+    "summary": "顺着东坞竹岭的青石古道缓步入山：北湾烟波浮竹筏，西涧苔石听竹泉，东岭木亭揽青绿群峰，南谷古樟看暮色流萤。无需匆忙赶路，随时驻足静观山林呼吸，在踏勘诗笺上钤下四枚风物印记。",
+    "objectives": [
+      {
+        "key": "vista_mist",
+        "text": "漫步北湾龙坞烟波台，凭青石栈桥观竹筏垂柳与库湾清波"
+      },
+      {
+        "key": "vista_creek",
+        "text": "走过西涧单孔石板小桥，驻足聆听翠竹林间苔石叠水清音"
+      },
+      {
+        "key": "vista_ridge",
+        "text": "拾级登临东岭四角飞檐揽胜木亭，凭美人靠远眺层峦青绿"
+      },
+      {
+        "key": "vista_firefly",
+        "text": "步入南谷千年古樟流萤坪，在靛青暮色中静赏林间流萤微光"
+      }
+    ],
+    "enter_label": "踏入生态步道",
+    "resume_label": "继续寻幽赏景",
+    "revisit_label": "重游青山四景",
+    "reveal_after": [
+      "spring_thunder"
+    ]
+  },
+  "fixtures": {
+    "partial": {
+      "tasks": {
+        "spring_sanctuary": {
+          "vista_mist": true,
+          "vista_creek": true
+        }
+      }
+    },
+    "done": {
+      "tasks": {
+        "spring_sanctuary": {
+          "vista_mist": true,
+          "vista_creek": true,
+          "vista_ridge": true,
+          "vista_firefly": true,
+          "done": true
+        }
+      }
+    }
+  },
+  "exploration_station": "ravine",
+  "optional": true,
+  "preload": [
+    "content.json"
+  ]
+}

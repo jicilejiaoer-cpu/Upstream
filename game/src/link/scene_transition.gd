@@ -172,7 +172,7 @@ func hide_preview() -> void:
 	_curtain_mat.set_shader_parameter("cover", 0.0)
 
 
-func enter_task(task_id: String, home_scene: String, back_label := "回到村图", on_fail := Callable()) -> bool:
+func enter_task(task_id: String, home_scene: String, back_label := "回到村图", on_fail := Callable(), site := "") -> bool:
 	if busy:
 		return false
 	var paths := TaskLink.resources(task_id)
@@ -182,7 +182,7 @@ func enter_task(task_id: String, home_scene: String, back_label := "回到村图
 	var eyebrow := String(meta.get("eyebrow", ""))
 	var title := String(meta.get("title", task_id))
 	var place := String(meta.get("place", ""))
-	_run_transition(paths, eyebrow, title, place, on_fail, task_id, {"home": home_scene, "back": back_label})
+	_run_transition(paths, eyebrow, title, place, on_fail, task_id, {"home": home_scene, "back": back_label, "site": site})
 	return true
 
 

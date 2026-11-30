@@ -15,9 +15,9 @@ void fragment() {
 	float faded = 1.0 - smoothstep(0.0, 0.08, min(edge.x, edge.y));
 	vec2 grain_cell = floor(UV * vec2(940.0, 588.0));
 	float grain = fract(sin(dot(grain_cell, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-	float tone = clamp(smoothstep(0.0, 0.9, density) + 0.035 * faded + 0.022 * grain, 0.0, 1.0);
-	ALBEDO = mix(vec3(0.18, 0.165, 0.14), vec3(0.87, 0.80, 0.67), tone);
-	ROUGHNESS = 0.98;
+	float tone = clamp(smoothstep(0.02, 0.92, density) + 0.032 * faded + 0.018 * grain, 0.0, 1.0);
+	ALBEDO = mix(vec3(0.13, 0.155, 0.145), vec3(0.91, 0.86, 0.75), tone);
+	ROUGHNESS = 0.90;
 }"
 
 [sub_resource type="ShaderMaterial" id="SitePrint"]
@@ -26,12 +26,16 @@ shader = SubResource("PhotographicPaper")
 
 [sub_resource type="Environment" id="Room"]
 background_mode = 1
-background_color = Color(0.16, 0.12, 0.09, 1)
+background_color = Color(0.12, 0.14, 0.12, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.88, 0.91, 0.96, 1)
-ambient_light_energy = 0.36
+ambient_light_color = Color(0.78, 0.86, 0.85, 1)
+ambient_light_energy = 0.44
 reflected_light_source = 1
-tonemap_mode = 0
+tonemap_mode = 3
+tonemap_exposure = 1.02
+glow_enabled = true
+glow_intensity = 0.12
+glow_hdr_threshold = 1.40
 
 [node name="FieldBook" type="Control"]
 anchors_preset = 15
@@ -56,7 +60,7 @@ size = Vector2i(1280, 800)
 handle_input_locally = false
 own_world_3d = true
 render_target_update_mode = 2
-msaa_3d = 1
+msaa_3d = 2
 
 [node name="Room" type="WorldEnvironment" parent="Frame/Stage"]
 environment = SubResource("Room")
@@ -65,11 +69,17 @@ environment = SubResource("Room")
 unique_name_in_owner = true
 
 [node name="Window" type="DirectionalLight3D" parent="Frame/Stage"]
-rotation_degrees = Vector3(-48, -34, 0)
-light_color = Color(0.99, 0.965, 0.93, 1)
-light_energy = 0.54
+rotation_degrees = Vector3(-42, -32, 0)
+light_color = Color(1.0, 0.93, 0.82, 1)
+light_energy = 0.88
 shadow_enabled = true
-shadow_opacity = 0.68
+shadow_opacity = 0.62
+
+[node name="SkyBounce" type="DirectionalLight3D" parent="Frame/Stage"]
+rotation_degrees = Vector3(-30, 142, 0)
+light_color = Color(0.68, 0.84, 0.86, 1)
+light_energy = 0.22
+shadow_enabled = false
 shadow_bias = 0.012
 shadow_normal_bias = 0.12
 directional_shadow_mode = 0

@@ -71,3 +71,7 @@ walk_back={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322)]
 }
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"

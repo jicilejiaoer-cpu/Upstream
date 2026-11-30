@@ -2,6 +2,17 @@
   "enter": "走进青山村　→",
   "continue": "继续走访　→",
   "archive": "手记目录",
+  "exploration": {
+    "label": "实景漫游 [R]",
+    "compact": "实景漫游",
+    "hint": "进入青山村三维实景，寻访乡邻（快捷键 R）",
+    "loading": "载入 %d%%",
+    "retry": "重试漫游",
+    "error": "村落资料未能载入，按此重试。",
+    "place": "浙北天目余脉 · 龙坞水源溪谷",
+    "title": "青山村",
+    "subtitle": "三维实景漫游 · 寻访乡邻与溪谷"
+  },
   "unseen": "待访",
   "fund": "资金",
   "hearth": "烟火",

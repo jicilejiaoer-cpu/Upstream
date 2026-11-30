@@ -1,7 +1,7 @@
 extends Control
 ## Ink-wash portrait and task status badge on the village panorama.
 
-const SERIF_FONT := preload("res://components/field_visit/qingshan_serif.tres")
+const TITLE_FONT := preload("res://assets/fonts/lxgw_wenkai_medium.ttf")
 const INK_DROP_DURATION := 1.45
 
 var pin_data: Dictionary = {}
@@ -18,6 +18,7 @@ var _badge_center := Vector2.ZERO
 var _badge_radius := 12.0
 var _medallion_center := Vector2.ZERO
 var _anchor_local := Vector2.ZERO
+var _leader_offset := Vector2.ZERO
 var _plate_rect := Rect2()
 var _title_font_px := 13
 var _title_font: Font
@@ -26,7 +27,7 @@ var _title_font: Font
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_title_font = SERIF_FONT
+	_title_font = TITLE_FONT
 
 
 func _process(delta: float) -> void:
@@ -119,6 +120,12 @@ func fit_at(anchor: Vector2, unit_x: float, view_zoom: float, narrow: bool) -> R
 	return hit
 
 
+func place_label(at: Vector2) -> void:
+	_leader_offset = position - at
+	position = at
+	queue_redraw()
+
+
 func _draw() -> void:
 	if size.x <= 0.0 or pin_data.is_empty():
 		return
@@ -146,9 +153,10 @@ func _draw() -> void:
 			draw_circle(mc, lerpf(r * 1.02, r * 1.45, ease2), Color(0.780, 0.220, 0.145, alpha2 * 0.20), true, -1.0, true)
 
 	# Geographic anchor tack and delicate ink leader line.
-	draw_line(_anchor_local, Vector2(_anchor_local.x, _plate_rect.end.y), Color("704b34d8"), stroke, true)
-	draw_circle(_anchor_local, maxf(2.0, 3.2 * _unit / zoom_comp), Color("a83a27"), true, -1.0, true)
-	draw_arc(_anchor_local, maxf(3.2, 5.2 * _unit / zoom_comp), 0.0, TAU, 20, Color("a83a2768"), stroke * 0.8, true)
+	var tack := _anchor_local + _leader_offset
+	draw_line(Vector2(_anchor_local.x, _plate_rect.end.y), tack, Color("704b34b8"), stroke, true)
+	draw_circle(tack, maxf(2.0, 3.2 * _unit / zoom_comp), Color("a83a27"), true, -1.0, true)
+	draw_arc(tack, maxf(3.2, 5.2 * _unit / zoom_comp), 0.0, TAU, 20, Color("a83a2768"), stroke * 0.8, true)
 
 	# Soft paper drop shadow beneath medallion.
 	draw_circle(mc + Vector2(1.4, 2.8) * _unit / zoom_comp, r * 1.01, Color(0.18, 0.14, 0.09, 0.24), true, -1.0, true)
@@ -161,8 +169,9 @@ func _draw() -> void:
 
 	# Hover glow halo around the ink-wash portrait.
 	if _hovered:
-		draw_arc(mc, r + 3.2 * _unit / zoom_comp, 0.0, TAU, 36, Color("b83825cc"), stroke * 1.6, true)
-	draw_arc(mc, r + 0.5 * _unit / zoom_comp, 0.0, TAU, 36, Color("5a4431cc"), stroke, true)
+		draw_arc(mc, r + 5.0 * _unit / zoom_comp, 0.0, TAU, 36, Color("2e7d6c66"), stroke * 2.1, true)
+		draw_arc(mc, r + 2.6 * _unit / zoom_comp, 0.0, TAU, 36, Color("c9a255e0"), stroke * 1.5, true)
+	draw_arc(mc, r + 0.5 * _unit / zoom_comp, 0.0, TAU, 36, Color("2a594fcc"), stroke, true)
 
 	# Aged-paper nameplate tag directly beneath portrait.
 	var is_done := bool(pin_data.get("done", false))

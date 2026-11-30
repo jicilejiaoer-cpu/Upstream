@@ -12,6 +12,16 @@ var failures: Array[String] = []
 var arrival_id := 0
 
 
+class PendingRoamingPack extends "res://src/link/field_resource_packs.gd":
+	signal received(ok: bool)
+	var requests := PackedStringArray()
+
+	func prepare(id: String, report := Callable()) -> bool:
+		requests.append(id)
+		report.call(0.42)
+		return await received
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -117,6 +127,64 @@ func _return_to_map() -> bool:
 	return await _map_visible(true)
 
 
+func _check_pin_layout() -> void:
+	var link := root.get_node("TaskLink")
+	var completed := {}
+	for id: String in link.tasks():
+		completed[id] = {"done": true}
+	var states: Array[Dictionary] = [link.snapshot(), {"spring": true, "tasks": completed}]
+	var map := load(PANORAMA).instantiate() as Control
+	root.add_child(map)
+	map.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	for window: Vector2 in [Vector2(1280, 720), Vector2(390, 844), Vector2(768, 900)]:
+		map.size = window
+		for state in states:
+			map.set_growth_snapshot(state)
+			for zoom: float in [1.0, 2.4]:
+				map._chart.reset()
+				map._chart.zoom_by(zoom)
+				var occupied: Array[Rect2] = []
+				for site: String in map._sites:
+					occupied.append(map._hit_rects[site])
+				for task_id: String in map.visible_task_pin_ids():
+					var key := "task:" + task_id
+					var hit: Rect2 = map._hit_rects[key]
+					for obstacle in occupied:
+						_check(not hit.intersects(obstacle), "Visible pin %s overlaps at %s and zoom %.1f" % [task_id, window, zoom])
+					occupied.append(hit)
+					var point: Vector2 = map.screen_point(key)
+					if map.chart_rect().has_point(point):
+						_check(map._pick(point - map._chart.global_position) == key, "Visible %s pin picks its own task at %s" % [task_id, window])
+		var footer: Control = map.get_node("Footer")
+		var explore: Button = footer.actions.explore_village
+		_check(Rect2(Vector2.ZERO, window).encloses(explore.get_rect()), "Roaming button fits at %s" % window)
+		for neighbor: Button in [footer.actions.archive, footer.actions.enter]:
+			_check(not explore.get_rect().intersects(neighbor.get_rect()), "Roaming button clears %s at %s" % [neighbor.name, window])
+	map.free()
+
+
+func _check_roaming_download(hub: Control) -> void:
+	var link := root.get_node("TaskLink")
+	var original_loader = link._field_packs
+	var delayed := PendingRoamingPack.new()
+	link._field_packs = delayed
+	var button: Button = hub.panorama.get_node("Footer").actions.explore_village
+	await _key(KEY_R)
+	await _key(KEY_R)
+	_check(delayed.requests == PackedStringArray(["village_exploration"]) and button.disabled and "42%" in button.text,
+			"The R shortcut requests the exploration pack once and displays progress")
+	delayed.received.emit(false)
+	_check(current_scene == hub and not button.disabled and root.gui_get_focus_owner() == button,
+			"Failure leaves the panorama open and focuses the roaming retry button")
+	await _item("explore_village")
+	hub.activate_item("archive")
+	delayed.received.emit(true)
+	_check(current_scene == hub and hub.records.visible and delayed.requests.size() == 2 and not button.disabled,
+			"Clicking retry starts a new request and opening the journal cancels a late scene change")
+	link._field_packs = original_loader
+	hub.records.close_page()
+
+
 func _exercise_routes() -> void:
 	var hub = current_scene
 	var map: Control = hub.get_node("Panorama")
@@ -156,6 +224,7 @@ func _exercise_routes() -> void:
 			"The three readings float at the upper edge of the survey")
 	await _capture("village_hub")
 	await _choose_free_exploration()
+	await _check_roaming_download(hub)
 	root.get_node("EntryPreferences").set_reduced_motion(true)
 	await _contents_button("%MenuCover")
 	if not await _map_visible(false):
@@ -405,6 +474,7 @@ func _run() -> void:
 		_check(not FileAccess.file_exists(store.map_save_path) and not FileAccess.file_exists(store.save_path),
 				"Touring must not create a campaign or task checkpoint")
 		await _check_guided_entry(path)
+		_check_pin_layout()
 	unload_current_scene()
 	# Let the audio mixer release the stopped ambience even on uncapped headless frames.
 	for frame in 6:

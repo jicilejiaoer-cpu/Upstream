@@ -32,6 +32,18 @@ static func make_player(parent: Node, stream_path: String, volume_db := SFX_DB, 
 	return p
 
 
+## A location soundtrack uses one Music-bus player so voice ducking also covers clip transitions.
+static func make_score(parent: Node, stream_path: String) -> AudioStreamPlayer:
+	var score := make_player(parent, stream_path, -13.0, "LocationScore")
+	score.bus = OrientalSfxSuite.safe_bus("Music")
+	score.add_to_group(&"field_task_score")
+	if score.stream is AudioStreamInteractive:
+		score.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	if score.stream != null and not is_headless():
+		score.play()
+	return score
+
+
 static func play_sfx(player: AudioStreamPlayer) -> void:
 	if is_headless() or player == null or player.stream == null:
 		return

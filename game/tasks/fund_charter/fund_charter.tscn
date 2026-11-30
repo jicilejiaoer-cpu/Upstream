@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://tasks/fund_charter/fund_charter.gd" id="1_script"]
 [ext_resource type="Theme" path="res://components/field_visit/task_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/bamboo_courtyard_world.glb" id="3_world"]
+[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/courtyard_understory.glb" id="understory"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/bamboo_ledger.glb" id="4_ledger"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wooden_abacus.glb" id="5_abacus"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/pledge_slip.glb" id="6_pledge"]
@@ -20,8 +21,8 @@
 [ext_resource type="AudioStream" path="res://tasks/fund_charter/assets/sound/seal_release_cancel.wav" id="19_cancel"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/wang_kangyun.glb" id="20_wang"]
 [ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="21_player"]
-[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/villager_rep.glb" id="22_villager"]
-[ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/trust_witness.glb" id="23_witness"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/villager_rep.glb" id="22_villager"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/trust_witness.glb" id="23_witness"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/clue_herbicide_basket.glb" id="24_clue_herbicide"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/clue_tuition_slip.glb" id="25_clue_tuition"]
 [ext_resource type="PackedScene" path="res://tasks/fund_charter/assets/models/clue_billhook_vest.glb" id="26_clue_billhook"]
@@ -61,6 +62,8 @@ far = 220.0
 
 [node name="MiniWorld" parent="." instance=ExtResource("3_world")]
 unique_name_in_owner = true
+
+[node name="CourtyardUnderstory" parent="." instance=ExtResource("understory")]
 
 [node name="PlayerWalker" parent="." instance=ExtResource("21_player")]
 automatic_input = false

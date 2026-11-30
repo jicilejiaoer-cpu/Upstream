@@ -5,12 +5,18 @@ enum Page { COVER, TURNING, MAP }
 
 const HUB := "res://scenes/ui/village_hub.tscn"
 const WebStart = preload("res://src/ui/field_web_start.gd")
+const VILLAGE_WORLD := "res://scenes/world/qingshan_village.tscn"
+const SceneCurtain = preload("res://src/ui/scene_curtain.gd")
 const ECHO_SECONDS := 1.5
+static var _explore_launch_consumed := false
 static var _returning_from_visit := false
 static var _known_pin_ids: PackedStringArray = PackedStringArray()
 static var _has_known_pins := false
 
 var page := Page.COVER
+var _explore_request := 0
+var _explore_loading := false
+var _crossing_to_village := false
 var _reveal: Tween
 var _echo: Tween
 var _resume_after_turn := false
@@ -48,6 +54,7 @@ func _ready() -> void:
 	$SaveNotice.text = copy.unsaved
 	if not (OS.has_feature("web") or WebStart.uses_light_desk):
 		_mount_desktop_book(copy)
+	OrientalSfxSuite.attach_scene(self)
 	panorama.chosen.connect(activate_item)
 	records.dismissed.connect(_leave_records)
 	records.navigate.connect(activate_item)
@@ -64,7 +71,11 @@ func _ready() -> void:
 	if not TaskLink.take_return().is_empty() or turn == "return":
 		_returning_from_visit = true
 		_came_from_task = true
-	if not _returning_from_visit and WebStart.developer_requested():
+	if not _explore_launch_consumed and "--explore-village" in OS.get_cmdline_user_args():
+		_explore_launch_consumed = true
+		_display_map(false, false)
+		_enter_exploration.call_deferred()
+	elif not _returning_from_visit and WebStart.developer_requested():
 		_display_map(false, false)
 		activate_item("developer")
 	elif _returning_from_visit or ProjectSettings.get_setting("field_records/start_on_map", false):
@@ -125,6 +136,7 @@ func _show_cover() -> void:
 		page = Page.TURNING
 		get_tree().change_scene_to_file.call_deferred(WebStart.DESK)
 		return
+	$Sound.set_cover_open(true)
 	if _reveal:
 		_reveal.kill()
 	page = Page.COVER
@@ -144,6 +156,7 @@ func _show_cover() -> void:
 
 
 func _display_map(from_book: bool, mark_opened := true) -> void:
+	$Sound.set_cover_open(false)
 	volume_button.hide()
 	# An automatic return to the village keeps the map inert throughout the turn.
 	page = Page.TURNING if _resume_after_turn else Page.MAP
@@ -259,7 +272,7 @@ func _restart_journal() -> void:
 
 
 func activate_item(id: String) -> void:
-	if prompt.visible or volume_panel.visible or menu.visible or records.visible or task_card.visible or developer_panel.visible or arrival.busy:
+	if _crossing_to_village or prompt.visible or volume_panel.visible or menu.visible or records.visible or task_card.visible or developer_panel.visible or arrival.busy:
 		return
 	if page == Page.COVER:
 		if id == "book":
@@ -279,14 +292,20 @@ func activate_item(id: String) -> void:
 		return
 	if page != Page.MAP:
 		return
+	if _explore_loading and id != "explore_village":
+		_explore_request += 1
+		_explore_loading = false
+		panorama.show_exploration_progress(-1.0)
 	if id == "first_visit_guide":
 		panorama.open_first_visit_guide()
 		return
 	if panorama.first_visit_guide.visible:
 		panorama.close_first_visit_guide()
 	match id:
+		"explore_village":
+			_enter_exploration()
 		"archive", "fund", "hearth", "water":
-			$Sound.turn_page()
+			$Sound.play_scroll_unfurl()
 			records.open_page(id, TaskLink.snapshot())
 			WebStart.mark_drawn(records, "qingshan-journal-open")
 		"developer":
@@ -323,13 +342,49 @@ func activate_item(id: String) -> void:
 				var task_id := id.trim_prefix("task:")
 				var pin := TaskLink.map_pin(task_id)
 				if not pin.is_empty():
-					$Sound.turn_page()
+					$Sound.play_jade_pin()
 					task_card.open_pin(pin)
 				return
 			var origin: Rect2 = panorama.item_rect(id)
 			if origin.has_area():
 				$Sound.turn_page()
 				arrival.travel(id, origin)
+
+
+func _enter_exploration() -> void:
+	if _explore_loading or _crossing_to_village or SceneTransition.busy:
+		return
+	_explore_loading = true
+	_explore_request += 1
+	var request := _explore_request
+	$Sound.turn_page()
+	_explore_progress(0.0, request)
+	var ready := await TaskLink.prepare_exploration_resources(_explore_progress.bind(request))
+	if request != _explore_request or not is_inside_tree():
+		return
+	_explore_loading = false
+	if not ready or not ResourceLoader.exists(VILLAGE_WORLD):
+		_explore_failed()
+		return
+	_crossing_to_village = true
+	if EntryPreferences.reduced_motion or FieldAudio.is_headless():
+		if get_tree().change_scene_to_file(VILLAGE_WORLD) != OK:
+			_explore_failed()
+		return
+	var words: Dictionary = panorama.exploration_titles()
+	SceneCurtain.transition_to_scene(get_tree(), VILLAGE_WORLD, words.place, words.title, words.subtitle,
+			func() -> bool: return _crossing_to_village, _explore_failed)
+
+
+func _explore_progress(progress: float, request: int) -> void:
+	if request == _explore_request and _explore_loading and is_inside_tree():
+		panorama.show_exploration_progress(progress)
+
+
+func _explore_failed() -> void:
+	_crossing_to_village = false
+	panorama.show_exploration_progress(-1.0, true)
+	panorama.focus_item("explore_village")
 
 
 func _enter_task(task_id: String) -> void:
@@ -366,6 +421,7 @@ func _play_feedback() -> void:
 			return
 		panorama.set_growth_snapshot(TaskLink.display_snapshot())
 		if not EntryPreferences.reduced_motion and _react(event):
+			$Sound.play_echo_chime()
 			_echo = create_tween()
 			_echo.tween_interval(ECHO_SECONDS)
 			_echo.tween_callback(_end_echo)
@@ -495,8 +551,13 @@ func _return_to_archive() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if page != Page.MAP or arrival.busy or menu.visible or prompt.visible or task_card.visible:
+	if _crossing_to_village or page != Page.MAP or arrival.busy or menu.visible or prompt.visible or task_card.visible:
 		return
+	if not records.visible and not developer_panel.visible and event is InputEventKey and event.pressed and not event.echo:
+		if (event.keycode == KEY_R or event.physical_keycode == KEY_R) and not (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+			get_viewport().set_input_as_handled()
+			activate_item("explore_village")
+			return
 	if panorama.first_visit_guide.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		panorama.dismiss_first_visit_guide()

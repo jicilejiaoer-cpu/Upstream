@@ -19,21 +19,21 @@ void fragment() {
 	vec3 cold = light * vec3(1.006, .998, .981);
 	int palette = int(floor(parcel.r * 3.0 + 0.5));
 	// Most tiled roofs stay charcoal or blue-grey. A few courtyards have clay tiles.
-	vec3 tile = vec3(.25, .345, .36);
-	vec3 wall = vec3(.91, .81, .63);
-	vec3 timber = vec3(.49, .27, .135);
+	vec3 tile = vec3(.21, .32, .35);
+	vec3 wall = vec3(.93, .85, .70);
+	vec3 timber = vec3(.46, .28, .15);
 	if (palette == 1) {
-		tile = vec3(.595, .305, .195);
-		wall = vec3(.95, .885, .765);
-		timber = vec3(.32, .34, .235);
+		tile = vec3(.56, .29, .19);
+		wall = vec3(.96, .90, .79);
+		timber = vec3(.30, .34, .24);
 	} else if (palette == 2) {
-		tile = vec3(.295, .33, .31);
-		wall = vec3(.83, .69, .50);
-		timber = vec3(.48, .235, .15);
+		tile = vec3(.24, .31, .30);
+		wall = vec3(.86, .74, .56);
+		timber = vec3(.45, .25, .16);
 	} else if (palette == 3) {
-		tile = vec3(.325, .365, .40);
-		wall = vec3(.90, .86, .73);
-		timber = vec3(.46, .30, .17);
+		tile = vec3(.27, .35, .40);
+		wall = vec3(.93, .89, .78);
+		timber = vec3(.44, .30, .18);
 	}
 	if (kind >= 3.0) {
 		wall = mix(wall, vec3(.94, .905, .82), .72); // Refinished lime plaster.

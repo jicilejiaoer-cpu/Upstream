@@ -10,6 +10,26 @@ var _touch_id := -1
 var _yaw := 0.0
 var _record_version := 0
 var _preparing := false
+var _vel_yaw := 0.0
+
+
+func _ready() -> void:
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _tracking or _touch_id >= 0 or not is_instance_valid(_pivot) or EntryPreferences.reduced_motion:
+		if absf(_vel_yaw) < 0.001:
+			set_process(false)
+		return
+	if absf(_vel_yaw) > 0.002:
+		_yaw += _vel_yaw * delta
+		_pivot.rotation.y = _yaw
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_vel_yaw = lerpf(_vel_yaw, 0.0, clampf(delta * 6.5, 0.0, 1.0))
+	else:
+		_vel_yaw = 0.0
+		set_process(false)
 
 
 func set_record(art: String, description: String, hint: String) -> void:
@@ -33,6 +53,8 @@ func release_object() -> void:
 	_tracking = false
 	_touch_id = -1
 	_yaw = 0.0
+	_vel_yaw = 0.0
+	set_process(false)
 
 
 func _show_model() -> bool:
@@ -70,18 +92,26 @@ func _show_model() -> bool:
 	_pivot.scale = Vector3.ONE * 2.0 / maxf(.001, bound.size.length())
 	var environment := Environment.new()
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#ffefdc")
-	environment.ambient_light_energy = .48
+	environment.ambient_light_color = Color("#e8efe9")
+	environment.ambient_light_energy = 0.42
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure = 1.04
 	_viewport.world_3d.environment = environment
 	var light := DirectionalLight3D.new()
 	_viewport.add_child(light)
-	light.rotation_degrees = Vector3(-55, -25, 0)
-	light.light_energy = .85
+	light.rotation_degrees = Vector3(-46, -28, 0)
+	light.light_color = Color("#fff2dc")
+	light.light_energy = 1.05
 	var rim := DirectionalLight3D.new()
 	_viewport.add_child(rim)
-	rim.rotation_degrees = Vector3(-28, 145, 0)
-	rim.light_color = Color("#d9e4db")
-	rim.light_energy = .38
+	rim.rotation_degrees = Vector3(-24, 148, 0)
+	rim.light_color = Color("#b4d8d6")
+	rim.light_energy = 0.46
+	var bounce := DirectionalLight3D.new()
+	_viewport.add_child(bounce)
+	bounce.rotation_degrees = Vector3(38, 20, 0)
+	bounce.light_color = Color("#f0dec0")
+	bounce.light_energy = 0.18
 	var cam := Camera3D.new()
 	_viewport.add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -122,7 +152,11 @@ func _gui_input(event: InputEvent) -> void:
 			_turn(0.0)
 		accept_event()
 	elif event is InputEventMouseMotion and _tracking:
-		_turn((event.position.x - _down.x) * .016)
+		var step: float = (event.position.x - _down.x) * .016
+		_turn(step)
+		_vel_yaw = clampf(step * 28.0, -4.5, 4.5)
+		if not EntryPreferences.reduced_motion:
+			set_process(true)
 		_down = event.position
 		accept_event()
 	elif event is InputEventScreenTouch and (event.index == _touch_id or _touch_id < 0):

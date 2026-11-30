@@ -42,6 +42,7 @@ func _run() -> void:
 	preferences.reduced_motion = true
 
 	_check_packages(link)
+	_check_stations(link)
 	_check_history(link)
 	_check_first_visit_preferences(folder)
 	_check_boundary(link)
@@ -111,6 +112,26 @@ func _check_history(link: Node) -> void:
 	page.decision = "change"
 	_check(record.choice == "protect" and link._published_history(records, []).is_empty(), "Reading history keeps producer and consumer records isolated")
 	manifests.erase("_journal_probe")
+
+
+func _check_stations(link: Node) -> void:
+	var catalog: Dictionary = link.tasks()
+	var example := Rules.spring_preview()
+	_check(example.spring and example.tokens == 6 and example.tasks == Rules.initial_state().tasks and example.revision == 0, "The read-only spring ledger has example funds and no completed visits")
+	var by_station := {}
+	for id: String in catalog:
+		if not catalog[id].has("exploration_station"):
+			continue
+		var station := String(catalog[id].exploration_station)
+		_check(not station.is_empty() and not by_station.has(station), "Each village station has a unique owner: " + station)
+		by_station[station] = id
+		_check(link.task_at_station(station) == id, "3D travel selects the declared task: " + id)
+	_check(link.task_at_station("").is_empty() and link.task_at_station("unregistered").is_empty(), "Unknown stations cannot launch another task")
+	if not by_station.is_empty():
+		var station: String = by_station.keys()[0]
+		catalog["_duplicate_station_probe"] = {"exploration_station": station}
+		_check(link.task_at_station(station).is_empty(), "An ambiguous station never launches an unrelated field")
+		catalog.erase("_duplicate_station_probe")
 
 
 func _check_packages(link: Node) -> void:
@@ -341,6 +362,7 @@ func _check_boundary(link: Node) -> void:
 			_check(other == id or ("\"%s\"" % other) not in rules, "tasks/%s rules name the task %s. Rules stay inside their own record. Put the order in task.json as \"requires\": {\"<action>\": [\"%s\"]}" % [id, other, other])
 	var map_scripts := {}
 	_scene_scripts(HUB, map_scripts, {})
+	_scene_scripts("res://scenes/world/qingshan_village.tscn", map_scripts, {})
 	var to_store := RegEx.create_from_string("GameStore\\.\\w*(map_|_map)\\w*")
 	for path: String in map_scripts:
 		var source := FileAccess.get_file_as_string(path)
@@ -609,10 +631,15 @@ func _check_volumes(link: Node, store: Node, journal: Node) -> void:
 			"The existing ending and keepsakes are available in volume one")
 	var loads := [0]
 	link.checkpoint_loaded.connect(func() -> void: loads[0] += 1)
+	link.remember_map_view("village", {"camera": {"x": 4.0}})
+	var view: Dictionary = link.map_view("village")
+	view.camera.x = 99.0
+	_check(link.map_view("village").camera.x == 4.0, "Changing a returned camera pose leaves the stored map pose intact")
 	if not link.new_volume():
 		_check(false, "Create the second campaign volume")
 		return
 	_check_volume_rows(link, [1, 2], 2)
+	_check(link.map_view("village").is_empty(), "Opening a different volume clears the transient roaming viewpoint")
 	_check(store.map_save_path != original_map and journal.save_path != original_journal,
 			"Each volume owns its chapter checkpoint and walking journal")
 	_check(link.snapshot() == Rules.initial_state() and journal.has_opened and journal.visited.is_empty()

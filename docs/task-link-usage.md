@@ -172,3 +172,5 @@ godot --headless --path game --script res://tests/village_hub_test.gd
 - 不改别人的任务目录，规则里不写别的任务的 ID。
 - 一个任务一个现场场景，内部换景不切换场景。
 - 满足这三条的分支可以按任意顺序合并。
+
+三维漫游使用清单的 `exploration_station` 登记驻点。地图先等待 `TaskLink.prepare_exploration_resources()`，再以 `task_at_station(驻点名)` 取唯一任务，进入现场前等待其资源包。选玩现场写 `"optional": true` 并沿用同一分册的登记与回访。[驻点与存档契约](task-link.md#三维漫游驻点与选玩任务)

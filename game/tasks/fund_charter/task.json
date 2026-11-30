@@ -1,5 +1,6 @@
 {
   "id": "fund_charter",
+  "exploration_station": "wang_slope",
   "order": 3,
   "scene": "fund_charter.tscn",
   "rules": "rules.gd",

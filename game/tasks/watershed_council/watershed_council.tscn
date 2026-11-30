@@ -1,0 +1,308 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/field_visit/top_right_actions.tscn" id="shared_top"]
+[ext_resource type="PackedScene" path="res://components/field_visit/meter_strip.tscn" id="shared_meter"]
+[ext_resource type="PackedScene" path="res://components/field_visit/journal_drawer.tscn" id="shared_journal"]
+[ext_resource type="PackedScene" path="res://components/field_dialogue/dialogue_overlay.tscn" id="shared_dialogue"]
+
+[ext_resource type="Script" path="res://tasks/watershed_council/watershed_council.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://tasks/watershed_council/assets/models/auditorium_council_world.glb" id="2_world"]
+[ext_resource type="Shader" path="res://tasks/watershed_council/council_ink_veil.gdshader" id="3_veil_shader"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="4_font_reg"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_medium.ttf" id="5_font_med"]
+
+[sub_resource type="ShaderMaterial" id="TopVeilMat"]
+shader = ExtResource("3_veil_shader")
+shader_parameter/ink_color = Color(0.024, 0.036, 0.036, 0.62)
+shader_parameter/fade_down = true
+shader_parameter/curve_power = 1.55
+
+[sub_resource type="StyleBoxFlat" id="CinnabarStampStyle"]
+bg_color = Color(0.64, 0.16, 0.13, 0.90)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+content_margin_left = 3.0
+content_margin_top = 2.0
+content_margin_right = 3.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="CinemaBarTopStyle"]
+bg_color = Color(0.02, 0.028, 0.028, 0.98)
+border_width_bottom = 1
+border_color = Color(0.847, 0.729, 0.494, 0.30)
+
+[sub_resource type="StyleBoxFlat" id="CinemaBarBottomStyle"]
+bg_color = Color(0.02, 0.028, 0.028, 0.98)
+border_width_top = 1
+border_color = Color(0.847, 0.729, 0.494, 0.30)
+
+[node name="WatershedCouncil" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnv" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.241922, -0.586824, 0.772654, 0, 0.79653, 0.604599, -0.970296, -0.146266, 0.192578, 9.5, 6.2, 1.5)
+light_color = Color(1, 0.925, 0.79, 1)
+light_energy = 1.05
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 36.0
+
+[node name="HallSkyBounce" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.5, 0.433013, -0.75, 0, 0.866025, 0.5, 0.866025, 0.25, -0.433013, -6, 5, -3)
+light_color = Color(0.62, 0.76, 0.78, 1)
+light_energy = 0.22
+
+[node name="SandboxKeyLight" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.173648, 0.984808, 0, -0.984808, 0.173648, 0.25, 4.15, 0.55)
+light_color = Color(1, 0.91, 0.75, 1)
+light_energy = 1.35
+spot_range = 9.5
+spot_attenuation = 1.15
+spot_angle = 52.0
+spot_angle_attenuation = 1.8
+
+[node name="HallProbe" type="ReflectionProbe" parent="."]
+cull_mask = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
+update_mode = 0
+intensity = 0.52
+max_distance = 28.0
+size = Vector3(22, 11, 20)
+box_projection = true
+ambient_mode = 2
+ambient_color = Color(0.68, 0.76, 0.74, 1)
+ambient_color_energy = 0.38
+
+[node name="SandboxProbe" type="ReflectionProbe" parent="."]
+cull_mask = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
+update_mode = 0
+intensity = 0.62
+max_distance = 12.0
+size = Vector3(5.6, 3.4, 5.6)
+box_projection = true
+ambient_mode = 2
+ambient_color = Color(0.76, 0.74, 0.66, 1)
+ambient_color_energy = 0.30
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 43.0
+near = 0.08
+far = 120.0
+
+[node name="AuditoriumWorld" parent="." instance=ExtResource("2_world")]
+unique_name_in_owner = true
+
+[node name="AtmosphereFX" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="HUD" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SandboxCalloutLayer" type="Control" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MainCouncilHUD" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopInkVeil" type="ColorRect" parent="HUD/MainCouncilHUD"]
+material = SubResource("TopVeilMat")
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 94.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopBarRow" type="HBoxContainer" parent="HUD/MainCouncilHUD"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 16.0
+offset_right = -208.0
+offset_bottom = 64.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="TitleCluster" type="HBoxContainer" parent="HUD/MainCouncilHUD/TopBarRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="TinyVermilionSeal" type="PanelContainer" parent="HUD/MainCouncilHUD/TopBarRow/TitleCluster"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("CinnabarStampStyle")
+
+[node name="SealGlyph" type="Label" parent="HUD/MainCouncilHUD/TopBarRow/TitleCluster/TinyVermilionSeal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.93, 0.86, 0.96)
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleStack" type="VBoxContainer" parent="HUD/MainCouncilHUD/TopBarRow/TitleCluster"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="HallTitle" type="Label" parent="HUD/MainCouncilHUD/TopBarRow/TitleCluster/TitleStack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937, 0.914, 0.863, 0.98)
+theme_override_colors/font_shadow_color = Color(0.02, 0.03, 0.03, 0.82)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 19
+
+[node name="HallSubTitle" type="Label" parent="HUD/MainCouncilHUD/TopBarRow/TitleCluster/TitleStack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.63, 0.56, 0.86)
+theme_override_fonts/font = ExtResource("4_font_reg")
+theme_override_font_sizes/font_size = 11
+
+[node name="Spacer" type="Control" parent="HUD/MainCouncilHUD/TopBarRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="NavCluster" type="HBoxContainer" parent="HUD/MainCouncilHUD/TopBarRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 14
+
+[node name="NavHall" type="Button" parent="HUD/MainCouncilHUD/TopBarRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 14
+
+[node name="NavSandbox" type="Button" parent="HUD/MainCouncilHUD/TopBarRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 14
+
+[node name="NavSeal" type="Button" parent="HUD/MainCouncilHUD/TopBarRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 14
+
+[node name="NavVista" type="Button" parent="HUD/MainCouncilHUD/TopBarRow/NavCluster"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_font_med")
+theme_override_font_sizes/font_size = 14
+
+[node name="ContemplateOverlay" type="Control" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CinemaTopBar" type="Panel" parent="HUD/ContemplateOverlay"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 132)
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 132.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("CinemaBarTopStyle")
+
+[node name="TopWhisper" type="Label" parent="HUD/ContemplateOverlay/CinemaTopBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_right = -42.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.76, 0.71, 0.61, 0.78)
+theme_override_fonts/font = ExtResource("4_font_reg")
+theme_override_font_sizes/font_size = 13
+vertical_alignment = 1
+
+[node name="CinemaBottomBar" type="Panel" parent="HUD/ContemplateOverlay"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 132)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -132.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("CinemaBarBottomStyle")
+
+[node name="BottomWhisper" type="Label" parent="HUD/ContemplateOverlay/CinemaBottomBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_right = -42.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.87, 0.83, 0.74, 0.88)
+theme_override_fonts/font = ExtResource("4_font_reg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Dialogue" parent="HUD" instance=ExtResource("shared_dialogue")]
+unique_name_in_owner = true
+visible = false
+
+[node name="MeterStrip" parent="HUD" instance=ExtResource("shared_meter")]
+unique_name_in_owner = true
+offset_top = 74.0
+
+[node name="TopRightActions" parent="HUD" instance=ExtResource("shared_top")]
+unique_name_in_owner = true
+
+[node name="JournalDrawer" parent="HUD" instance=ExtResource("shared_journal")]
+unique_name_in_owner = true

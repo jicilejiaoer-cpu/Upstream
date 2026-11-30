@@ -40,6 +40,7 @@ const ENDING_CATALOG := {
 var _field_packs := FieldPacks.new()
 var _visit: Dictionary = {}
 var _returned: Dictionary = {}
+var _map_views: Dictionary = {}
 var _serial := 0
 var _volumes: ChapterVolumes
 var _bound_id := 1
@@ -70,6 +71,8 @@ func configure_volume_storage(legacy_map: String, legacy_journal: String) -> boo
 	if not readable and _volumes != null and legacy_map == _volumes.legacy_map and legacy_journal == _volumes.legacy_visits:
 		_readable_volume = false
 		return false
+	if _volumes == null or legacy_map != _volumes.legacy_map or legacy_journal != _volumes.legacy_visits:
+		_map_views.clear()
 	_volumes = storage
 	_readable_volume = readable
 	if id == 1 and GameStore.map_save_path == legacy_map and OldVisit.save_path == legacy_journal:
@@ -89,6 +92,7 @@ func _check_volume_paths() -> void:
 
 
 func _bind_volume(id: int) -> void:
+	_map_views.clear()
 	_bound_id = id
 	_bound_map = _volumes.map_path(id)
 	_bound_visits = _volumes.visits_path(id)
@@ -158,6 +162,29 @@ func tasks_at(site: String) -> Array[String]:
 	return found
 
 
+## Each 3D station has one explicit manifest owner, even when several stories share a map site.
+func task_at_station(station: String) -> String:
+	if station.is_empty():
+		return ""
+	var match_id := ""
+	for id: String in tasks():
+		if tasks()[id].get("exploration_station", "") != station:
+			continue
+		if not match_id.is_empty():
+			return ""
+		match_id = id
+	return match_id
+
+
+## Transient camera/foot position while returning between maps in this volume.
+func remember_map_view(map_scene: String, view: Dictionary) -> void:
+	_map_views[map_scene] = view.duplicate(true)
+
+
+func map_view(map_scene: String) -> Dictionary:
+	return _map_views.get(map_scene, {}).duplicate(true)
+
+
 ## What a map loads before it changes scene: the task scene first, then the
 ## resources that scene only reaches through its own tables.
 func resources(task: String) -> PackedStringArray:
@@ -177,6 +204,11 @@ func prepare_field_resources(task: String, progress := Callable()) -> bool:
 ## The archive exhibits and the old village share the same optional download.
 func prepare_village_resources(progress := Callable()) -> bool:
 	return await _field_packs.prepare("village_exhibits", progress)
+
+
+## Mount the 3D village before loading its scene and embedded character resources on Web.
+func prepare_exploration_resources(progress := Callable()) -> bool:
+	return await _field_packs.prepare("village_exploration", progress)
 
 
 ## Manifest-declared task pins rendered directly on the panoramic village map.
@@ -339,7 +371,7 @@ func act_guide(source_state: Dictionary = {}) -> Dictionary:
 		act_counts.append({"done": 0, "total": 0})
 	for id: String in all_manifests:
 		var manifest: Dictionary = all_manifests[id]
-		if not (manifest.get("map_pin") is Dictionary):
+		if manifest.get("optional", false) or not (manifest.get("map_pin") is Dictionary):
 			continue
 		var order := int(manifest.get("order", DEFAULT_ORDER))
 		var idx := _act_index_for_order(order)
@@ -359,7 +391,7 @@ func act_guide(source_state: Dictionary = {}) -> Dictionary:
 				current_idx = i
 				break
 
-	var visible_pins := map_pins(snap)
+	var visible_pins := map_pins(snap).filter(func(pin: Dictionary) -> bool: return not all_manifests[pin.id].get("optional", false))
 	var pending_pins: Array[Dictionary] = []
 	for pin: Dictionary in visible_pins:
 		if not bool(pin.get("done", false)):
@@ -424,7 +456,7 @@ func primary_entry(source_state: Dictionary = {}) -> Dictionary:
 	var last_task := OldVisit.last_task
 	var last_site := OldVisit.last_site
 
-	var last_is_story: bool = not last_task.is_empty() and all_tasks.has(last_task) and all_tasks[last_task].get("map_pin") is Dictionary
+	var last_is_story: bool = not last_task.is_empty() and all_tasks.has(last_task) and not all_tasks[last_task].get("optional", false) and all_tasks[last_task].get("map_pin") is Dictionary
 	var last_done: bool = bool(records.get(last_task, {}).get("done", false)) if last_is_story else false
 	var last_sites: Array = all_tasks[last_task].get("sites", []) if last_is_story and all_tasks[last_task].get("sites") is Array else []
 	var last_site_valid: bool = last_is_story and (last_site.is_empty() or last_site in last_sites)
@@ -451,7 +483,7 @@ func primary_entry(source_state: Dictionary = {}) -> Dictionary:
 	var has_story_progress := int(guide.get("total_done", 0)) > 0 or last_is_story
 	if not has_story_progress:
 		for id: String in all_tasks:
-			if not (all_tasks[id].get("map_pin") is Dictionary):
+			if all_tasks[id].get("optional", false) or not (all_tasks[id].get("map_pin") is Dictionary):
 				continue
 			var rec: Dictionary = records.get(id, {})
 			for key: String in rec:
@@ -545,7 +577,7 @@ func keepsake_gallery(source_state: Dictionary = {}) -> Dictionary:
 	var ids: Array[String] = []
 	for id: String in manifests:
 		var ks: Variant = manifests[id].get("keepsake")
-		if ks is Dictionary and not ks.is_empty():
+		if ks is Dictionary and not ks.is_empty() and not manifests[id].get("optional", false):
 			ids.append(id)
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var oa := float(manifests[a].get("order", DEFAULT_ORDER))

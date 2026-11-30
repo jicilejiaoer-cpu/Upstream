@@ -106,6 +106,8 @@
 
 ---
 
+三维驻点在任务清单用 `exploration_station` 唯一登记。选玩任务还须填写 `optional: true`。沙盘的拨款和消费使用本任务的记录字段，善水启动资金统一经主线公账入账。
+
 ## 五、规则 `rules.gd` 与数值红线
 
 ```gdscript

@@ -9,21 +9,37 @@ resource_local_to_scene = true
 shader = ExtResource("2")
 
 [sub_resource type="StyleBoxFlat" id="Paper"]
-bg_color = Color(0.961, 0.933, 0.845, 0.97)
-border_color = Color(0.39, 0.34, 0.25, 0.65)
-border_width_bottom = 1
-content_margin_left = 18.0
-content_margin_right = 14.0
-content_margin_top = 8.0
-content_margin_bottom = 8.0
-corner_radius_top_left = 2
-corner_radius_bottom_right = 2
+bg_color = Color(0.972, 0.946, 0.868, 0.97)
+border_color = Color(0.70, 0.57, 0.36, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+shadow_color = Color(0.04, 0.10, 0.09, 0.30)
+shadow_size = 16
+shadow_offset = Vector2(0, 5)
+content_margin_left = 20.0
+content_margin_right = 16.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="Track"]
-bg_color = Color(0.38, 0.39, 0.30, 0.35)
+bg_color = Color(0.24, 0.32, 0.28, 0.28)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
 
 [sub_resource type="StyleBoxFlat" id="Ink"]
-bg_color = Color(0.54, 0.25, 0.16, 1)
+bg_color = Color(0.64, 0.23, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
 
 [node name="FieldArrival" type="Control"]
 visible = false
@@ -38,7 +54,7 @@ script = ExtResource("1")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.105, 0.133, 0.102, 1)
+color = Color(0.06, 0.11, 0.10, 1)
 
 [node name="Print" type="TextureRect" parent="."]
 expand_mode = 1

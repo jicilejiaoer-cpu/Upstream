@@ -16,6 +16,8 @@ Qoder 高校创造大赛三人协作项目。以青山村为背景的生态模�
 
 进村后可环看建筑，选「落地步行」或按 V，沿旧村道路自由行走。「返回主地图」会回到展开的地图，已走过的地点有「已访」印记。「继续走访」可恢复上次的地点和步行位置。本入口只记录游览，主线任务和圆桌进度独立保存。[第一幕实机](game/screenshots/old_qingshan.png)
 
+在全景图按 R 或选「实景漫游」可走进青山村。在六处驻点靠近人物或村碑，按 E 进入对应现场，办完回到原处，按 M 可回全景图。石扶梯「青山四景」与新礼堂「议事沙盘」可选玩。善水公账一次拨付 33 枚启动筹码，礼堂沙盘在公账到账后开放，推演支出记在沙盘自己的账上。[实景漫游](game/screenshots/v8_exploration.png)
+
 地图下缘的「手记目录」可打开村志。翻到「地标今昔」，旋转旧址模型并对照现代建筑及实景照片，也可去「故事回看」，点播《冬雨入山》《竹根与暗渠》《一盏苦茶》。在设置里可调整音量、字幕和减弱动效。[村志](game/screenshots/field_desk_journal.png) · [素材总览](game/screenshots/asset_gallery.png) · [剧情演绎](game/screenshots/story_theater.png)
 
 九处地标有独立的三维素材包。每处包含发展前后的 Blender 文件、可导入游戏的 GLB、同机位对照图及历史依据。[素材使用指南](demos/qingshan-landmarks/README.md) · [发展前后总览](demos/qingshan-landmarks/新旧对照总览.jpg)

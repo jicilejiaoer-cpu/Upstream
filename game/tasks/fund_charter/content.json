@@ -33,6 +33,7 @@
     "warmth": "烟火 %d",
     "warmth_pending": "烟火 待访",
     "fund": "资金余额 %d 万",
+    "tokens_with_balance": "筹码 %%d 枚（%d 万元）",
     "vetoes": "否决印 %d 次"
   },
   "buttons": {

@@ -14,8 +14,9 @@ signal route_finished(reached: bool)
 
 const ACCELERATION := 7.0
 const BRAKING := 10.0
-const WALK_STRIDE := 1.48
-const JOG_STRIDE := 2.13
+@export var walk_stride := 1.48
+@export var jog_stride := 2.13
+@export var appearance_scene: PackedScene
 const ARRIVAL_RADIUS := 0.038
 
 var pose: StringName = &"idle"
@@ -28,6 +29,14 @@ var _can_step: Callable
 @onready var _animation: AnimationPlayer = $Appearance.find_child("AnimationPlayer", true, false)
 
 func _ready() -> void:
+	if appearance_scene != null:
+		var original := $Appearance as Node3D
+		var appearance := appearance_scene.instantiate() as Node3D
+		appearance.transform = original.transform
+		original.free()
+		appearance.name = "Appearance"
+		add_child(appearance)
+		_animation = appearance.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for clip: StringName in [&"idle", &"walk", &"jog"]:
 		_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(&"idle")
@@ -151,4 +160,4 @@ func set_ground_speed(speed: float) -> void:
 	if pose == &"idle":
 		_animation.speed_scale = 0.0 if reduced_motion else 1.0
 	else:
-		_animation.speed_scale = speed * _animation.current_animation_length / (JOG_STRIDE if jogging else WALK_STRIDE)
+		_animation.speed_scale = speed * _animation.current_animation_length / (jog_stride if jogging else walk_stride)

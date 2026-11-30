@@ -1,0 +1,94 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/world/qingshan_village.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://characters/fieldworker/fieldworker.tscn" id="2_player"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_regular.ttf" id="3_font_reg"]
+[ext_resource type="FontFile" path="res://assets/fonts/lxgw_wenkai_medium.ttf" id="4_font_med"]
+
+[ext_resource type="PackedScene" path="res://assets/models/characters/protagonist_explorer.glb" id="5_explorer"]
+
+[sub_resource type="Environment" id="DefaultEnv"]
+background_mode = 1
+background_color = Color(0.73, 0.85, 0.82, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.64, 0.82, 0.83, 1)
+ambient_light_sky_contribution = 0.68
+ambient_light_energy = 0.48
+tonemap_mode = 3
+tonemap_exposure = 0.83
+glow_enabled = true
+glow_intensity = 0.22
+glow_bloom = 0.06
+glow_hdr_threshold = 0.92
+fog_enabled = true
+fog_light_color = Color(0.75, 0.86, 0.83, 1)
+fog_light_energy = 0.88
+fog_sun_scatter = 0.18
+fog_density = 0.0022
+fog_aerial_perspective = 0.38
+fog_sky_affect = 0.14
+
+[node name="QingshanVillage" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnv" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+environment = SubResource("DefaultEnv")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.809017, 0.220188, -0.544985, 0, 0.927184, 0.374607, 0.587785, -0.303063, 0.750108, 0, 32, 0)
+light_color = Color(1, 0.94, 0.82, 1)
+light_energy = 0.86
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 148.0
+
+[node name="SkyBounceLight" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(-0.809017, -0.241845, 0.535898, 0, 0.913545, 0.406737, -0.587785, 0.329057, -0.739074, 0, 22, 0)
+light_color = Color(0.64, 0.84, 0.85, 1)
+light_energy = 0.28
+
+[node name="ValleyProbe" type="ReflectionProbe" parent="."]
+cull_mask = 1
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 10, -6)
+update_mode = 0
+intensity = 0.44
+max_distance = 185.0
+size = Vector3(280, 56, 260)
+ambient_mode = 1
+
+[node name="VillageWorldRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="StationsRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="EcologyRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="PlayerWalker" parent="." instance=ExtResource("2_player")]
+unique_name_in_owner = true
+automatic_input = false
+appearance_scene = ExtResource("5_explorer")
+walk_stride = 1.78
+jog_stride = 2.34
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 48.0
+near = 0.08
+far = 480.0
+
+[node name="HUD" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

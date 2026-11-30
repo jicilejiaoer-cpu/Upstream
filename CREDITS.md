@@ -118,3 +118,9 @@
 ## 五村流域沙盘
 
 黄湖镇山水沙盘按美国地质调查局 SRTM 高程雕成 35 米等高层。游戏内使用 89 × 65 个采样点，模型与取样脚本随任务提供。村名标牌与共治水路为展陈示意，位置参照镇域规划。木桌采用项目已有的村庄木料贴图。[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [地形署名](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) · [黄湖镇国土空间总体规划公示](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3095/site/attach/0/86c11da2edf749a88360cf84c74d3393.pdf)
+
+## 实景漫游与任务声画
+
+青山村的漫游场景、村民动作、角色普通话配音、算盘和青瓷等器物声景、八首场景音乐由队友随 v8 交付。人物沿用项目的 MakeHuman 角色体系。交付资料将《青山晨卷》《竹坡清岚》《樟下立契》《故村风物》标为非商业原创曲，使用 FluidSynth 与 FluidR3_GM 音色渲染。器物拟音及自然声景按交付资料标注的 CC0 / MIT 分发。[语音与字幕索引](game/data/voice_manifest.json) · [MakeHuman 素材许可](https://www.makehumancommunity.org/about/license.html)
+
+界面手写体 Upstream Field Hand 的两个字重从霞鹜文楷 Lite 按游戏所用文字提取，随包保留 SIL Open Font License 1.1 与版权声明。[霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) · [Klee](https://github.com/fontworks-fonts/Klee) · [随包许可](game/assets/fonts/OFL.txt)
